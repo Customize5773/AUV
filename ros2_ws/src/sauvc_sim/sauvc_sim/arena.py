@@ -407,6 +407,15 @@ def build_world(arena, cameras=True, lane=1, lateral_offset=0.0, yaw=0.0,
         x,y,z,roll,pitch,heading=map(float,vehicle.findtext('pose').split())
         world.find("model[@name='payload_ball']/pose").text=numbers((
             x+PICKUP_X*math.cos(heading),y+PICKUP_X*math.sin(heading),z+PICKUP_Z,0,0,heading))
+        if compact:
+            # Team payload prototype: 75 g spherical body and a 25 g internal
+            # insert (7 mm radius), centred 12 mm below the geometric centre.
+            inertial=world.find("model[@name='payload_ball']/link/inertial")
+            tag(inertial,'pose',numbers((0,0,-.003,0,0,0)))
+            axial=.4*(.075*.02**2+.025*.007**2)
+            transverse=axial+.075*.003**2+.025*.009**2
+            for axis,value in (('ixx',transverse),('iyy',transverse),('izz',axial)):
+                inertial.find('inertia/'+axis).text=str(value)
     ET.indent(sdf)
     return ET.tostring(sdf, encoding='unicode', xml_declaration=True)
 

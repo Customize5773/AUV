@@ -85,6 +85,16 @@ def striped_posts(parts):
     return [s for s in stacks if s['stripes'] >= 2 and s['bbox'][3]-s['bbox'][1] >= 15]
 
 
+def on_red_drum(red, bbox):
+    """Require red drum surface immediately outside the white ball silhouette."""
+    left, top, right, bottom = bbox
+    width, height = right - left, bottom - top
+    pad = max(3, round(.15 * min(width, height)))
+    border = red[max(0, top-pad):bottom+pad, max(0, left-pad):right+pad]
+    red_pixels = border.sum() - red[top:bottom, left:right].sum()
+    return red_pixels > .5 * (border.size - width * height)
+
+
 def drum_floor_edge(rgb, red):
     # Sample the bright base to shaded inner-wall transition across the drum.
     xs=np.arange(4,rgb.shape[1]-4,10)
@@ -186,7 +196,8 @@ def detect_objects(data, width, height, step, encoding='rgb8', camera='front', a
             w,h = r-l,b-t
             if (0<l<r<width and 0<t<b<height and 18<=min(w,h)<=max(w,h)<=130
                     and .8<=w/h<=1.25 and .65<obj['area_px']/(w*h)<.9):
-                balls.append(candidate('payload_ball',obj['bbox'],width,height))
+                if not pickup_geometry or on_red_drum(masks['red'], obj['bbox']):
+                    balls.append(candidate('payload_ball',obj['bbox'],width,height))
         if len(balls)==1:
             if pickup_geometry:
                 balls[0]['drum_floor_edge_px']=drum_floor_edge(rgb,masks['red'])

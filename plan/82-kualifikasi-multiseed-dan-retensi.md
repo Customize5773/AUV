@@ -30,3 +30,7 @@ Kontak teramati saat menutup pada percobaan maju dan naik. Bola kemudian terting
 | 2 offset | 22,030 s | 3/3 |
 
 12/12 misi selesai dan 11/12 diterima. Tercepat 21,370 s (jalur 1 nominal, seed 91). Median memakai seluruh pelintasan sah. Untuk jalur 1 offset, median dari dua run dengan shutdown bersih saja adalah 23,178 s. Pada seed 91 untuk pose tersebut, proses qualification keluar −11 setelah DONE. Satu pengulangan di luar matriks juga DONE tetapi Gazebo keluar −9. Penyebab kedua terminasi belum diketahui. [Ringkasan dan hasil per run](../ros2_ws/evidence/qualification-seeds-pov-20261120/summary.json).
+
+### Ulangan GUI jalur 1, 30 November 2026
+
+Pada pengujian awal, launch berakhir saat controller masih STOP. Pada ulangan menggunakan domain ROS dan partisi Gazebo tersendiri, referee mengukur pelintasan penuh kedua 20,978 s sejak start, surface 23,666 s dan stop 28,188 s. Controller mencapai DONE. Pemeriksa melihat kedua jendela POV beserta subscriber kamera depan dan bawah, menyimpan passed=true dan shutdown_clean=true, tanpa cleanup paksa. Penyebab sesi awal berakhir di STOP belum teridentifikasi. [Hasil GUI dan POV](../ros2_ws/evidence/nov30-4YYW/qual/check.json)

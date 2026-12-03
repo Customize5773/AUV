@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Laptop: activate AUV-Link, wait for SSH, then open the remote project."""
+"""Laptop: connect to roverhyd, wait for SSH, then open the remote project."""
 import shutil
 import subprocess
 import sys
@@ -17,9 +17,9 @@ def connect():
     active = run("nmcli", "-g", "GENERAL.CONNECTION", "device", "show", "wlp0s20f3")
     if active.returncode:
         raise RuntimeError(active.stderr.strip())
-    if active.stdout.strip() != "AUV-Link":
-        print("Mengaktifkan AUV-Link. Wi-Fi internet laptop akan terputus.", flush=True)
-        result = run("nmcli", "--wait", "20", "connection", "up", "AUV-Link")
+    if active.stdout.strip() != "roverhyd":
+        print("Menyambungkan laptop ke Wi-Fi roverhyd.", flush=True)
+        result = run("nmcli", "--wait", "20", "connection", "up", "roverhyd")
         if result.returncode:
             raise RuntimeError(result.stderr.strip())
     print("Menunggu SSH Jetson (maksimal sekitar 2 menit)...", flush=True)
@@ -29,7 +29,7 @@ def connect():
         result = run(
             "ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
             "-o", "ConnectTimeout=5", "-o", "ConnectionAttempts=1",
-            "-o", "HostName=10.42.77.2", "auv-wifi",
+            "auv-wifi",
             "test -d /home/aero/AUV || exit 42",
         )
         if result.returncode == 0:
@@ -46,7 +46,7 @@ def connect():
             raise RuntimeError(error)
         time.sleep(3)
     raise RuntimeError(
-        f"{error}\nPastikan Jetson menyala dan profil boot sudah diterapkan. "
+        f"{error}\nPastikan Jetson terhubung ke roverhyd dan HostName auv-wifi sesuai IP DHCP terbaru. "
         "Gunakan Ethernet untuk diagnosis; jangan pindah Wi-Fi selama akses."
     )
 
