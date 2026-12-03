@@ -1,12 +1,12 @@
 # Cara menjalankan kualifikasi dan ARENA SAUVC 2027
 
-Diperbarui **19 November 2026**. Halaman rulebook resmi dicek 19 November dan masih menampilkan **2027.3.2**, diperbarui penyelenggara 30 Oktober. Pemeriksaan repo resmi terhadap arsip dilakukan 18 November: [bukti repo/arsip](../doc/sources/rulebook-check-20261118.json); [pemeriksaan halaman 19 November](evidence/qualification-start-20261119/rulebook-check.json).
+Diperbarui **30 November 2026**. Acuan lomba pada pemeriksaan 30 November adalah **2027.4.1**. Revisi 23 November memperjelas perubahan kendaraan setelah pengiriman video. Profil tugas dan skor yang tercatat pada hasil simulator memakai **2027.3.2**. [Rulebook resmi](https://sauvc.org/rulebook/)
 
 **Konfigurasi terbaru:** batang gripper 8 cm dari bawah hull ke atas telapak, titik grip `(0, 0, −0,21) m`. Tetap di tengah dan tanpa slider. Kepala terinspirasi Newton memakai dua rahang capit berongga, gigi kecil, rumah aktuator hitam serta pin biru. Bentuk ini bukan emulasi aktuator Newton asli. Kamera bawah tetap 16 cm di depan pusat body.
 
-Dua rahang kini bergerak saat release/grip; release menunggu posisi buka aktual. Build, **202 tes** serta uji native normal/macet lulus. [Aktuasi dan video](../plan/81-aktuasi-rahang-dan-release-terukur.md). ARENA blue drum terbaru lulus dengan exit 0; bukti kualifikasi jalur 3 dan 202 tes pada source/aset yang sama diverifikasi ulang melalui [verifikasi akhir](evidence/gripper-completion-20261119/verification.json). Rincian pada laporan 81; hasil rahang rigid sebelumnya tersimpan pada laporan 80. Pickup dasar drum belum didukung dengan batang pendek ini; clearance −17 cm. Hasil extended laporan 79 adalah versi panjang sebelumnya.
+Untuk demo dari **satu terminal**, pilih [kualifikasi atau ARENA blue drum dengan kedua POV](#7-verifikasi-otomatis-dengan-gazebo-dan-kedua-pov). Untuk menjatuhkan bola dan mengambilnya kembali dari drum pinger, gunakan [ARENA extended dengan badan kompak](#uji-integrasi-badan-kompak-dari-starting-zone).
 
-Gunakan **tiga terminal**: satu untuk simulator, satu untuk POV depan, dan satu untuk POV bawah. Pilih salah satu misi pada Terminal 1.
+Untuk tampilan manual, gunakan **tiga terminal**: satu untuk simulator, satu untuk POV depan, dan satu untuk POV bawah. Pilih salah satu misi pada Terminal 1.
 
 **Tampilan atas arena** ada di jendela Gazebo; atur sudut pandangnya dengan mouse. Kamera AUV yang tersedia adalah **kamera depan dan bawah**, bukan kamera atas. Perintah POV di panduan ini menampilkan label deteksi.
 
@@ -153,7 +153,7 @@ Kontrol memilih estimasi posisi dari hidrofon virtual ketika masih segar. Jika e
 
 ### ABORT: fixed_gripper_unreachable
 
-Pesan ini sesuai batas batang pendek saat ini: titik grip z = −0,21 m menghasilkan clearance nominal −17 cm. Gunakan blue drum tanpa extended, atau pratinjau `autonomous:=false`. Mengulang misi dengan geometri yang sama tidak menambah jangkauan.
+Pesan ini berlaku pada badan default dengan batang 8 cm dan celah nominal −17 cm. Untuk menjalankan pickup penuh, gunakan profil kompak `--compact --extended` di bagian akhir panduan.
 
 ### Misi abort karena stale_front / stale_bottom
 
@@ -166,27 +166,33 @@ Panduan ini untuk simulator. Kualifikasi dan ARENA autonomous visual memakai mod
 
 ## 7. Verifikasi otomatis dengan Gazebo dan kedua POV
 
-Perintah berikut menjalankan pemeriksa untuk **pengulangan baru**. Penerimaan terpilih revisi fixed terbaru ada pada laporan 79; contoh lane/kondisi di bawah tidak semuanya dijalankan ulang. Penguji menyimpan bukti dan menutup simulator/viewer. Gunakan folder output baru dan hentikan launch lain pada domain/partition yang sama dahulu. `--pov` memerlukan `--gui`.
+Pilih satu perintah di bawah setelah build pada bagian 1. Pemeriksa membuka Gazebo dan kedua jendela kamera, merekam hasil, lalu menutup ketiganya. Biarkan semua jendela terbuka sampai perintah selesai. Setiap blok membuat direktori hasil baru.
 
 Kualifikasi dengan Gazebo dan kedua POV:
 
 ```bash
 cd /home/rasya/AUV/ros2_ws
-export ROS_DOMAIN_ID=222
-export IGN_PARTITION=sauvc_gui_verification
-bash tools/ros.sh python tools/check_qualification.py --edition 2027 --vehicle-model dynamic --gui --pov --lane 1 --output evidence/gui-fixed-qualification-01/check.json
+mkdir -p evidence
+run=$(mktemp -d evidence/qual-gui-XXXXXX)
+echo "$run/check.json"
+export ROS_DOMAIN_ID=151
+export IGN_PARTITION="sauvc_${run##*/}"
+bash tools/ros.sh python tools/check_qualification.py --edition 2027 --vehicle-model dynamic --gui --pov --lane 1 --output "$run/check.json"
 ```
 
 ARENA blue drum dengan Gazebo dan kedua POV, **jalankan sesudah pengujian kualifikasi selesai**:
 
 ```bash
 cd /home/rasya/AUV/ros2_ws
-export ROS_DOMAIN_ID=222
-export IGN_PARTITION=sauvc_gui_verification
-bash tools/ros.sh python tools/check_arena.py --edition 2027 --vehicle-model dynamic --gui --pov --output evidence/gui-fixed-blue-01/check.json
+mkdir -p evidence
+run=$(mktemp -d evidence/blue-gui-XXXXXX)
+echo "$run/check.json"
+export ROS_DOMAIN_ID=152
+export IGN_PARTITION="sauvc_${run##*/}"
+bash tools/ros.sh python tools/check_arena.py --edition 2027 --vehicle-model dynamic --gui --pov --output "$run/check.json"
 ```
 
-Viewer yang keluar selama run menggagalkan verifikasi tampilan. Extended tidak dapat dipakai sebagai penerimaan misi lengkap pada batang pendek ini; kasus tersebut ditolak sebelum thrust.
+Pada demo kualifikasi jalur 1 tanggal 30 November, pemeriksa mencatat `state=DONE`, `passed=true`, `pov_verified=true` dan `shutdown_clean=true`. Dari start, pelintasan penuh kedua tercatat pada 20,978 s, surface pada 23,666 s dan stop pada 28,188 s. Jika launch berakhir saat `STOP`, periksa `error` di JSON dan proses pertama yang keluar di `check.log`. [Bukti demo](evidence/nov30-4YYW/qual/check.json)
 
 Model dinamis kini memakai penahan fisik virtual saat preflight. Kalibrasi bias DVL horizontal memerlukan sinyal `deployment_held=true`; penahan dilepas pada thrust pertama dan tidak dipasang kembali saat stop. Setelah DIVE, perintah gerak atau pelepasan penahan, estimasi bias dibekukan. Sampel tidak cukup berarti koreksi tidak diterapkan. Ini memodelkan kendaraan yang benar-benar ditahan saat penempatan, bukan kalibrasi saat bebas hanyut. Perintah launch tetap sama. Rincian: [laporan 31](../plan/31-kalibrasi-dvl-dalam-arus.md). Prosedur serta konfirmasi penahan belum divalidasi pada AUV fisik.
 
@@ -261,6 +267,8 @@ Terminal 3 — observer ROS dan sampel host:
 bash tools/ros.sh python tools/ros_transport_probe.py --output evidence/diag-manual-001/ros.jsonl
 ```
 
+Pada ARENA, probe ROS juga merekam pergantian `arena/state` dan pesan `guard/fault` sebagai baris `kind=transition` dengan timestamp monotonic laptop. Cocokkan waktu penerimaan fault dengan `state/health` dan kedatangan `sensors` pada kedua probe. Bandingkan kejadian ketika `TO_SQUARE` masih aktif dengan peringatan sesudah `DONE` saat simulator ditutup.
+
 Setelah penguji selesai, Ctrl+C pada kedua observer agar berkas ditutup. Analisis offline:
 
 ```bash
@@ -309,16 +317,36 @@ Bukti optik sebelum revisi gripper fixed: profil ringan 0,025/m dan dua fixture 
 
 ### Uji integrasi badan kompak dari starting zone
 
-Jalankan dari folder `ros2_ws`. Profil ini memakai badan bawah radius 25 cm dan gripper tetap 8 cm. Hasil lengkap tersimpan di berkas keluaran. Periksa `passed`, `extended_proof`, `physical_retention`, `surfacing_square_verified` dan `shutdown_clean`. [Run penerimaan drum pinger 3 dengan pengukuran kamera](evidence/compact-start/visual-yaw-aCjx/mission.json).
+Profil kompak memakai badan bawah radius 25 cm, gripper tengah tetap 8 cm, dan margin pickup 5 mm. Untuk mengulang **drum pinger 4, seed 42** dari starting zone, jalankan blok ini setelah build. Seed 42 adalah default pemeriksa.
 
 ```bash
-bash tools/ros.sh python tools/check_arena.py --compact --extended --vehicle-model dynamic --pinger-drum 3 --output evidence/compact-start/local/mission.json
+cd /home/rasya/AUV/ros2_ws
+mkdir -p evidence
+run=$(mktemp -d evidence/drum4-XXXXXX)
+export ROS_DOMAIN_ID=153
+export IGN_PARTITION="sauvc_${run##*/}"
+echo "$run/mission.json"
+bash tools/ros.sh python tools/check_arena.py --edition 2027 --compact --extended --vehicle-model dynamic --pinger-drum 4 --output "$run/mission.json"
 ```
 
-Untuk menonton lintasan yang sama di Gazebo dengan POV depan dan bawah berlabel, tambahkan `--gui --pov`. Gunakan folder baru agar laporan headless sebelumnya tetap tersedia.
+Untuk melihat Gazebo dan kedua POV dari satu terminal, ulangi blok dengan tambahan `--gui --pov` sebelum `--output`. Untuk drum 3, ganti `--pinger-drum 4` menjadi `--pinger-drum 3`.
+
+Misi lengkap lulus bila JSON mencatat `passed`, `extended_proof`, `physical_retention`, `surfacing_square_verified` dan `shutdown_clean` semuanya bernilai `true`. Jika abort, baca `reason` dan `history` di `mission-controller.json` dalam direktori yang sama.
+
+Pada dua run drum 4 dengan pusat massa bola simulasi 3 mm lebih rendah, perpindahan horizontal antara release dan kembalinya AUV adalah 0,28 dan 0,22 mm. Kedua pickup berhasil. Run pertama mencapai DONE; run kedua abort karena `stale_sensors` saat menuju Square. [Perbandingan posisi](evidence/nov30-4YYW/placement.json) · [Misi lengkap](evidence/nov30-4YYW/drum4-ballast/mission.json) · [Laporan 83](../plan/83-pickup-live-dan-transfer-square.md)
+
+Jika kendaraan berhenti di `ALIGN_PICKUP`, periksa `reason` dan `pickup_fix_count` pada laporan pengendali. Setelah bola terlihat, posisi visual yang berumur lebih dari 0,5 s membuat pengendali menahan gerak. Jika pengamatan tidak pulih selama lebih dari 3 s, alasannya `pickup_ball_track_lost`. Alasan `pickup_clearance_unverified` berarti pengendali belum mendapat celah aman untuk turun dengan margin 5 mm. Untuk membedakan gangguan optik dari gangguan sensor navigasi, bandingkan POV bawah dengan health estimator pada interval state yang sama. [Contoh kehilangan posisi dan pemulihan](evidence/alignment-vision-CVi2/optical-loss.json) · [Contoh bola dekat dinding](evidence/alignment-vision-CVi2/live-updated-250/result.json)
+
+Untuk menyimpan apa yang benar-benar dilihat kamera, buka terminal kedua saat misi berjalan. Gunakan domain ROS yang sama dengan terminal misi. Mulai rekaman sebelum `ALIGN_PICKUP`, lalu tekan Ctrl+C setelah pickup atau abort.
 
 ```bash
-bash tools/ros.sh python tools/check_arena.py --compact --extended --vehicle-model dynamic --pinger-drum 3 --gui --pov --output evidence/compact-start/local-gui/mission.json
+cd /home/rasya/AUV/ros2_ws
+export ROS_DOMAIN_ID=153
+bag="evidence/pickup-rgb-$(date +%Y%m%d-%H%M%S)"
+bash tools/ros.sh bag record --compression-mode file --compression-format zstd \
+  -o "$bag" /sauvc/camera_bottom/image_raw /sauvc/perception/bottom \
+  /sauvc/arena/state /sauvc/state/health
+bash tools/ros.sh bag info "$bag"
 ```
 
-Sebagai pembanding saat menonton, [grafik run headless](evidence/compact-start/visual-yaw-aCjx/misi-lengkap.png) menampilkan lintasan AUV serta tinggi gripper dan bola sejak release hingga stop.
+Periksa bahwa keempat topik memiliki pesan. Citra mentah dan deteksi dapat dicocokkan melalui timestamp gambar, sedangkan state menunjukkan tahap misi. [Contoh ringkasan bag teruji](evidence/alignment-vision-CVi2/bag-info.txt)

@@ -1,6 +1,6 @@
 # Posisi kita — simulasi ROS SAUVC
 
-Diperbarui **24 November 2026**. Ini ringkasan utama untuk mengikuti progres; laporan bernomor menyimpan rincian dan bukti historis.
+Diperbarui **30 November 2026**. Ini ringkasan utama untuk mengikuti progres; laporan bernomor menyimpan rincian dan bukti historis.
 
 **Tujuan:** menguji misi autonomous berdasarkan rulebook sebelum dipindahkan ke AUV nyata. Kualifikasi mengejar waktu tercepat dengan pelintasan yang sah; ARENA menyelesaikan tugas dan skor. Bukti saat ini masih pada simulator.
 
@@ -8,7 +8,13 @@ Diperbarui **24 November 2026**. Ini ringkasan utama untuk mengikuti progres; la
 
 [Unduh PNG](doc/diagrams/status-simulasi-sauvc.png) · [SVG untuk diperbesar](doc/diagrams/status-simulasi-sauvc.svg) · [Sumber diagram](doc/diagrams/status-simulasi-sauvc.dot)
 
-**Rulebook: halaman resmi dicek 19 November tetap 2027.3.2.** Pemeriksaan repo/arsip pada 18 November: versi publik tetap 2027.3.2 (30 Oktober), repo resmi identik dengan arsip; tidak ada migrasi aturan baru. [Bukti](doc/sources/rulebook-check-20261118.json).
+**Acuan lomba aktif 2027.4.1**, diperiksa 30 November 2026. Revisi 23 November memperjelas batas perubahan kendaraan setelah pengiriman video. Aturan misi dan skor sama dengan profil simulator 2027.3.2 yang tercantum pada hasil run. [Rulebook resmi](https://sauvc.org/rulebook/) · [Perubahan panitia](https://github.com/sauvc/rulebook/pull/28/files).
+
+**Penerimaan setelah perbaikan pengamatan bola, 30 November.** Drum 4 seed 42 mencapai DONE pada 3/3 misi. Ketiganya membawa bola yang sama ke Surfacing Square tanpa fixed joint, mencatat penalti nol, mematikan thruster dan menutup Gazebo dengan bersih. Waktu simulasi thrust–surface drum 4 adalah 258,696–259,136 s. Regresi drum 3 seed 42 juga mencapai DONE, 265,158 s, penalti nol dan shutdown bersih. Selama tiga transfer drum 4, seluruh 7.722 nomor urut telemetri Gazebo teramati pada sisi ROS. Umur sensor estimator tertinggi 54,8 ms. Penyebab unik jeda sensor historis masih terbuka. [Hasil misi](ros2_ws/evidence/alignment-vision-CVi2/acceptance.json) · [Transfer sensor](ros2_ws/evidence/alignment-vision-CVi2/transfer.json) · [Perbaikan dan batas uji](plan/83-pickup-live-dan-transfer-square.md).
+
+**Ulangan sebelumnya pada drum 4 seed 42 dengan observer native dan ROS.** Dari tiga misi, dua mencapai DONE dengan bola sampai surface dan tiga shutdown bersih. Kedua perjalanan menuju Square yang dimulai berhasil. Run lainnya timeout saat alignment setelah pembaruan posisi visual bola berhenti. Abort stale_sensors lama berasal dari masukan sensor estimator yang berhenti diperbarui; lapisan asal jeda masih terbuka. [Perbandingan tiga ulangan](ros2_ws/evidence/square-transport-HTgN/comparison.json) · [Laporan 83](plan/83-pickup-live-dan-transfer-square.md).
+
+**Penerimaan 30 November.** Kualifikasi jalur 1 dengan Gazebo GUI dan kedua POV mencapai DONE, dengan pelintasan kedua 20,978 s dan shutdown bersih. Pada drum pinger 4 seed 42, model bola kompak dengan pusat massa 3 mm lebih rendah bergeser 0,28 dan 0,22 mm antara release dan kembalinya AUV. Kedua pickup berhasil; satu misi mencapai DONE dan satu abort karena stale_sensors dalam perjalanan ke Square. Validasi fisik masih menunggu kapal. [Demo kualifikasi](ros2_ws/evidence/nov30-4YYW/qual/check.json) · [Laporan ARENA](plan/83-pickup-live-dan-transfer-square.md).
 
 **Regresi setelah pengaman pickup, 24 November.** Drum 3 seed 42 dan drum 4 seed 91 lulus hingga surface dan stop. Pada drum 4 seed 42, dua percobaan berhenti sebelum turun setelah bola bergeser keluar dari posisi yang memenuhi margin. Fixture offset 25 cm juga berhenti sebelum benturan. Konsistensi posisi bola sesudah release di drum 4 masih terbuka. [Bukti pascapengaman](ros2_ws/evidence/compact-start/guard-wLKo/verification.json).
 
@@ -135,7 +141,7 @@ Hasil tiga misi pada bagian riwayat di bawah adalah **versi slider 17 November**
 - **Kasus yang baru ditutup:** kualifikasi pada atenuasi sintetis 0,10/m yang sebelumnya `gate_lost` kini lulus di tiga jalur terpilih. Ini uji tambahan, bukan syarat rulebook. Perbaikannya memakai median warna pada fallback; kecepatan dan pengaman tetap.
 - **Belum dibuktikan:** seluruh kondisi kolam dan misi pada AUV fisik. Kapal belum selesai. Refraksi, partikel dan gelombang bukan pekerjaan wajib proyek saat ini.
 
-Bukti versi slider: [laporan 74](plan/74-gripper-tengah-pendek-dan-bola-awal.md) dan [verifikasi gripper](ros2_ws/evidence/gripper-centered-20261116/verification.json). Penerimaan 13 run sebelum perubahan gripper ada di [laporan 73](plan/73-konsistensi-setelah-perbaikan-antrean-kamera.md). Diagnosis kamera, tiga GUI dan depth fault ada di [laporan 72](plan/72-antrean-pasangan-rgb-depth-dan-pov.md). Riwayat demonstrasi dan batch 15 run ada pada [laporan 71](plan/71-demonstrasi-dan-konsistensi-revisi-optik.md). Perbaikan detektor ada pada [laporan 70](plan/70-kualifikasi-optik-010-dan-median-warna.md) dan [69](plan/69-rulebook-dan-perbaikan-halo-biru-arena.md). Acuan aktif 2027.3.2, terakhir dicek 18 November: [bukti rulebook](doc/sources/rulebook-check-20261118.json).
+Bukti versi slider: [laporan 74](plan/74-gripper-tengah-pendek-dan-bola-awal.md) dan [verifikasi gripper](ros2_ws/evidence/gripper-centered-20261116/verification.json). Penerimaan 13 run sebelum perubahan gripper ada di [laporan 73](plan/73-konsistensi-setelah-perbaikan-antrean-kamera.md). Diagnosis kamera, tiga GUI dan depth fault ada di [laporan 72](plan/72-antrean-pasangan-rgb-depth-dan-pov.md). Riwayat demonstrasi dan batch 15 run ada pada [laporan 71](plan/71-demonstrasi-dan-konsistensi-revisi-optik.md). Perbaikan detektor ada pada [laporan 70](plan/70-kualifikasi-optik-010-dan-median-warna.md) dan [69](plan/69-rulebook-dan-perbaikan-halo-biru-arena.md). Acuan saat pengujian tersebut 2027.3.2, dicek 18 November: [bukti rulebook](doc/sources/rulebook-check-20261118.json).
 
 ## Riwayat gripper dengan slider — digantikan pilihan fixed
 

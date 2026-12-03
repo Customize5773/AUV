@@ -25,7 +25,9 @@ Repositori persiapan AUV tim HydroShips: operasi Jetson melalui VS Code Remote S
 
 **Fokus kualifikasi 0,10/m selesai pada kasus yang diuji:** tiga jalur, baseline jernih dan regresi ARENA diterima; 195 tes unit lulus. Ringkasan aktif dan diagram diperbarui pada [STATUS.md](STATUS.md); bukti terperinci pada [laporan 70](plan/70-kualifikasi-optik-010-dan-median-warna.md).
 
-**Profil default kini SAUVC 2027.3.2**, berdasarkan [source resmi terkunci](doc/sources/rulebook-2027.3.2/README.md) dan audit perbedaan seluruh bagian terhadap 2027.2.1. Aturan tugas/skor/geometri tidak berubah; perubahan isi ada pada keanggotaan tim. Tiga kualifikasi dan dua misi ARENA lulus pada [laporan 41](plan/41-audit-dan-migrasi-rulebook-2027-3-2.md). Riwayat migrasi awal arena 2027 tetap pada laporan 24; fixture 2026 tersedia sebagai regresi eksplisit.
+**Acuan lomba aktif SAUVC 2027.4.1** (diperiksa 30 November). Revisi ini memperjelas perubahan AUV yang diizinkan setelah penyerahan video. [Rulebook resmi](https://sauvc.org/rulebook/) · [Perubahan resmi](https://github.com/sauvc/rulebook/pull/28/files).
+
+Profil simulasi tugas dan skor memakai baseline 2027.3.2, berdasarkan [source resmi terkunci](doc/sources/rulebook-2027.3.2/README.md) dan audit perbedaan seluruh bagian terhadap 2027.2.1. Aturan tugas/skor/geometri tidak berubah; perubahan isi ada pada keanggotaan tim. Tiga kualifikasi dan dua misi ARENA lulus pada [laporan 41](plan/41-audit-dan-migrasi-rulebook-2027-3-2.md). Riwayat migrasi awal arena 2027 tetap pada laporan 24; fixture 2026 tersedia sebagai regresi eksplisit.
 
 | Bagian | Status dan batas hasil |
 | --- | --- |

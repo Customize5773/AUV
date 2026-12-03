@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import unittest
 import numpy as np
 from sauvc_sim.object_detection import detect_objects, components
@@ -166,3 +167,39 @@ def test_pickup_geometry_uses_shaded_wall_below_bright_red_base():
     assert all(20<=x<200 and abs(y-90)<=2 for x,y in points)
     rgb[red]=(116,17,18)
     assert drum_floor_edge(rgb,red)==[]
+
+
+def test_compact_pickup_selects_only_one_ball_surrounded_by_red():
+    image = np.zeros((180, 240, 3), dtype=np.uint8)
+    y, x = np.indices(image.shape[:2])
+    image[15:105, 65:155] = (220, 15, 15)
+    for cx in (45, 195):
+        image[(x-cx)**2 + (y-145)**2 <= 13**2] = 205
+
+    def balls():
+        report = detect_objects(image.tobytes(), 240, 180, 720, camera='bottom', pickup_geometry=True)
+        return [obj['center_px'] for obj in report['detections'] if obj['label']=='payload_ball']
+
+    assert balls() == []
+    image[(x-90)**2 + (y-60)**2 <= 13**2] = 205
+    assert balls() == [[90., 60.]]
+    image[(x-132)**2 + (y-60)**2 <= 13**2] = 205
+    assert balls() == []
+
+
+def test_compact_pickup_under_vehicle_reflections_in_gazebo():
+    # Same reconstructed pose at 220 s, with the payload present or removed.
+    fixture = Path(__file__).with_name('fixtures') / 'compact-drum-pickup.npz'
+    with np.load(fixture) as frames:
+        for scene in ('with_ball', 'empty'):
+            rgb = frames[scene]
+            height, width, _ = rgb.shape
+            result = detect_objects(rgb.tobytes(), width, height, width * 3,
+                                    camera='bottom', pickup_geometry=True)
+            balls = [obj for obj in result['detections'] if obj['label'] == 'payload_ball']
+            if scene == 'empty':
+                assert balls == []
+            else:
+                assert len(balls) == 1
+                # The independently projected ball centre is (319.87, 58.42).
+                np.testing.assert_allclose(balls[0]['center_px'], [319.87, 58.42], atol=2.)
