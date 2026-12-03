@@ -410,3 +410,19 @@ def test_near_wall_pickup_reobserves_then_aborts_above_rim():
         assert command==(0.,0.,0.,0.)
         assert not c.grip
     assert c.reason=='pickup_clearance_unverified'
+
+
+def test_compact_alignment_holds_on_stale_fix_and_recovers_or_aborts():
+    c=ArenaController(extended=True,edition='2027',physical=True,compact=True)
+    c.started=0.
+    c.change('ALIGN_PICKUP',1.)
+    c.goal=c.ball_fix=[22.,16.97,-1.96]
+    c.acquisition_goal=c.visual_drum_center=[22.,17.]
+    c.ball_fix_time=2.
+    pose=(22.,16.97,-1.4,.5)
+    assert c.command(pose,2.6,{})==(0.,0.,0.,0.)
+    assert c.state=='ALIGN_PICKUP' and not c.grip
+    c.ball_fix_time=3.
+    assert c.command(pose,3.,{})[3]<0
+    assert c.command(pose,6.1,{})==(0.,0.,0.,0.)
+    assert c.state=='ABORT' and c.reason=='pickup_ball_track_lost' and not c.grip

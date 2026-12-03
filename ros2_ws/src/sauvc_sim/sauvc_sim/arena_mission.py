@@ -422,7 +422,8 @@ class ArenaController:
                 self.change('ABORT',t,'fixed_gripper_unreachable');return zero
             dx,dy=self.goal[0]-(x+PICKUP_X*math.cos(yaw)),self.goal[1]-(y+PICKUP_X*math.sin(yaw))
             if self.compact and self.state!='LIFT_PICKUP':
-                if self.state=='DESCEND_PICKUP' and not self.grip and t-self.ball_fix_time>.5:
+                tracking = self.ball_fix is not None or self.state=='DESCEND_PICKUP'
+                if tracking and not self.grip and t-self.ball_fix_time>.5:
                     if t-self.ball_fix_time>3.:
                         self.change('ABORT',t,'pickup_ball_track_lost')
                     return zero
