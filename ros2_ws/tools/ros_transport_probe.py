@@ -9,6 +9,7 @@ from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import String
 from sensor_msgs.msg import Image
 from rclpy.qos import qos_profile_sensor_data
+from sauvc_sim.runtime import STATUS_QOS
 
 
 def image_record(camera,msg,now):
@@ -38,6 +39,18 @@ def main():
             return callback
         for topic in ('sensors','dynamics/telemetry','state/health'):
             node.create_subscription(String,'/sauvc/'+topic,receive(topic),10)
+        # Capture transitions on the same monotonic clock as the sensor arrivals.
+        def transition(topic):
+            previous=None
+            def record(msg):
+                nonlocal previous
+                if msg.data!=previous:
+                    write(dict(kind='transition',topic=topic,wall_s=time.monotonic(),value=msg.data))
+                    out.flush()
+                    previous=msg.data
+            return record
+        for topic in ('arena/state','guard/fault'):
+            node.create_subscription(String,'/sauvc/'+topic,transition(topic),STATUS_QOS)
         def camera_receive(camera):
             def callback(msg):
                 packet=json.loads(msg.data);stamp=packet.get('stamp',{})

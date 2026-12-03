@@ -134,6 +134,16 @@ class ArenaTest(unittest.TestCase):
         with self.assertRaises(ValueError): build_world('finals',blue_drum=0,edition='2026')
         with self.assertRaises(ValueError): build_world('finals',scene_variant=2,edition='2026')
 
+    def test_compact_payload_ballast_keeps_external_geometry(self):
+        for compact in (False, True):
+            world = ET.fromstring(build_world('finals', extended=True, compact=compact)).find('world')
+            link = world.find("model[@name='payload_ball']/link")
+            self.assertEqual(float(link.findtext('collision/geometry/sphere/radius')), .02)
+            self.assertEqual(float(link.findtext('inertial/mass')), .1)
+            pose = link.findtext('inertial/pose', '0 0 0 0 0 0')
+            self.assertEqual(float(pose.split()[2]), -.003 if compact else 0.)
+            self.assertIsNone(world.find("model[@name='blue_flare_ball']/link/inertial/pose"))
+
     def test_invalid_arena_rejected_and_camera_disable_removes_renderer(self):
         with self.assertRaises(ValueError):
             build_world('../unknown',edition='2026')
