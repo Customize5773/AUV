@@ -1,125 +1,131 @@
-# Akses Jetson langsung dari laptop — AUV-Link
+# Akses Jetson lewat Wi-Fi roverhyd
 
-Laptop membuat hotspot **AUV-Link**, Jetson menyambung ke laptop. Tidak memerlukan router, hotspot HP, atau internet untuk SSH.
+Alur aktif: **laptop → MiFi roverhyd → Jetson**. Laptop Ubuntu ini, laptop Windows, dan Jetson sama-sama terhubung ke MiFi; kedua laptop tidak membuat hotspot. Laptop Windows dapat mengakses Jetson tanpa laptop Ubuntu menyala. Jika akses bersamaan, hindari mengedit file atau menjalankan program kendali yang sama secara bersamaan.
 
-| Perangkat | Alamat |
+| Pengaturan | Nilai |
 | --- | --- |
-| Laptop (hotspot) | `10.42.77.1` |
-| Jetson (Wi-Fi) | `10.42.77.2` |
-| Jetson (Ethernet cadangan) | `192.168.2.2` |
+| Wi-Fi | `roverhyd` |
+| User Jetson | `aero` |
+| IP Wi-Fi Jetson saat diperiksa | `192.168.100.148` (DHCP, bisa berubah) |
+| Alias SSH laptop | `auv-wifi` |
+| Folder proyek Jetson | `/home/aero/AUV` |
+| Ethernet cadangan Jetson | `192.168.2.2` |
 
-Profil sudah disiapkan. Akun Jetson: `aero`; alias SSH laptop: `auv-wifi`.
+## 1. Persiapan
 
-## Cara praktis: Hubungkan Jetson (24 November 2026)
+1. Nyalakan MiFi dan Jetson.
+2. Sambungkan laptop ke Wi-Fi **roverhyd**.
+3. Tunggu Jetson tersambung otomatis. Profil roverhyd sudah memakai autoconnect, prioritas 100, dan retry tanpa batas; autoconnect AUV-Link dinonaktifkan.
 
-Cari **Hubungkan Jetson** di menu aplikasi laptop, atau jalankan:
+Internet tidak diperlukan untuk SSH lokal. GitHub, unduhan VS Code Server, dan sebagian extension membutuhkan internet melalui MiFi.
+
+## 2. Laptop Ubuntu ini: buka VS Code
+
+Pada laptop Ubuntu yang sudah disiapkan, pilih **Hubungkan Jetson** di menu aplikasi, atau jalankan:
 
 ```bash
 python3 /home/rasya/AUV/tools/connect_jetson.py
 ```
 
-Launcher mengaktifkan AUV-Link hanya jika belum aktif, menunggu SSH hingga sekitar dua menit, memeriksa folder proyek, lalu membuka VS Code. Hotspot tidak otomatis aktif setiap laptop boot agar Wi-Fi internet tidak diambil alih tanpa diminta. Simpan instruksi sebelum klik: chat dapat offline saat hotspot aktif. Jika key SSH memakai passphrase, muat ke ssh-agent terlebih dahulu; launcher tidak meminta password SSH interaktif.
+Launcher menyambungkan laptop ke roverhyd jika perlu, menunggu SSH sekitar dua menit, memeriksa folder proyek, lalu membuka VS Code. Jika gagal, baca pesan di terminal. Jika SSH key memakai passphrase, muat key ke ssh-agent terlebih dahulu.
 
-**Profil boot sudah diterapkan dan diverifikasi lewat Ethernet pada 24 November 2026.** Perintah instalasi yang telah dijalankan (tidak perlu diulang):
-
-```bash
-ssh -t aero@192.168.2.2 'sudo bash /home/aero/configure-jetson.sh'
-```
-
-Hasil pemeriksaan langsung: autoconnect AUV-Link `yes`, priority `100`, retries `0` (tanpa batas), power saving `2` (nonaktif), IP `10.42.77.2/24`. Semua lima profil Wi-Fi lain memiliki autoconnect `no` (profil/password tidak dihapus). Koneksi aktif tidak diputus oleh script; Jetson masih memakai Wi-Fi lab saat verifikasi. Untuk transisi pertama, gunakan langkah Ethernet pada bagian 3 setelah hotspot laptop aktif; pada boot berikutnya Jetson diharapkan menunggu AUV-Link.
-
-Rollback pengaturan profil Jetson ke nilai sebelum perubahan:
-
-```bash
-ssh -t aero@192.168.2.2 'sudo bash /home/aero/rollback-jetson.sh'
-```
-
-Salinan setup/rollback ada di laptop pada `~/.local/state/auv-link/`. Uji logika launcher: `python3 tools/test_connect_jetson.py` (5 tes lulus; tidak menyentuh jaringan). Uji jaringan dan boot ulang setelah penerapan masih perlu dilakukan.
-
-Untuk penerimaan: setelah akses pertama berhasil, cabut Ethernet dan periksa SSH serta folder melalui VS Code. Kemudian simpan pekerjaan dan uji beberapa nyala ulang terkontrol dengan AUV-Link tetap aktif. Catat hasil SSH tiap percobaan; jangan menyimpulkan andal hanya dari status Wi-Fi connected.
-
-## 1. Aktifkan koneksi
-
-**Matikan hotspot HP "Realme" selama pengujian/akses.** Jangan sambungkan Wi-Fi laptop ke jaringan lain: itu menghentikan AUV-Link. Chat internet dapat offline selama akses berlangsung.
-
-Jalankan dari terminal **laptop**:
-
-```bash
-nmcli --wait 20 connection up AUV-Link
-```
-
-Nyalakan Jetson setelah hotspot siap, lalu tunggu koneksi otomatis. Jika Jetson sudah menyala dan masih memakai jaringan lain, gunakan langkah Ethernet di bawah.
-
-Uji sebelum membuka VS Code:
+Alternatif manual, dengan extension **Remote - SSH** dari Microsoft terpasang:
 
 ```bash
 ssh -o ConnectTimeout=10 auv-wifi 'hostname; ls -ld /home/aero/AUV'
 ```
 
-Lanjut hanya jika muncul `aero` dan informasi folder `/home/aero/AUV`.
-
-## 2. Buka VS Code
-
-Pasang extension **Remote - SSH** dari Microsoft, lalu jalankan di laptop:
+Jika muncul `aero` dan informasi folder, lanjut:
 
 ```bash
 code --new-window --remote ssh-remote+auv-wifi /home/aero/AUV
 ```
 
-Indikator kiri bawah harus **SSH: auv-wifi**. Jika folder belum terbuka: **File → Open Folder…** → `/home/aero/AUV`.
+Indikator kiri bawah harus **SSH: auv-wifi**. Jika folder belum terbuka, pilih **File → Open Folder… → /home/aero/AUV**. Terminal dan file pada jendela remote berada di Jetson; folder laptop tidak otomatis ikut berubah.
 
-**Terminal → New Terminal** menjalankan perintah di Jetson. File yang diedit berada di Jetson; salinan laptop tidak otomatis berubah. Pertahankan AUV-Link selama bekerja.
+## 3. Laptop Windows: setup sekali, lalu akses
 
-Untuk terminal saja:
+1. Sambungkan Wi-Fi Windows ke **roverhyd**.
+2. Pasang **Visual Studio Code** dan extension **Remote - SSH** dari Microsoft.
+3. Buka **PowerShell**, periksa SSH:
+
+   ```powershell
+   ssh -V
+   ```
+
+   Jika perintah tidak ditemukan, cari **Optional Features** di Settings dan pasang **OpenSSH Client**. Tidak perlu memasang SSH Server di Windows. [Panduan Microsoft](https://learn.microsoft.com/en-us/windows/terminal/tutorials/ssh).
+
+4. Uji akses (ganti IP jika DHCP berubah):
+
+   ```powershell
+   ssh aero@192.168.100.148
+   ```
+
+   Pada koneksi pertama, cocokkan fingerprint dengan Jetson melalui akses yang sudah dipercaya. Dari laptop Ubuntu yang sudah bisa masuk:
+
+   ```bash
+   ssh auv-wifi 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub'
+   ```
+
+   Masukkan password akun **aero** jika diminta, bukan password Wi-Fi. Setelah masuk, periksa `hostname` dan `ls -ld /home/aero/AUV`, lalu ketik `exit`.
+
+5. Di VS Code Windows tekan **Ctrl+Shift+P → Remote-SSH: Add New SSH Host…**, masukkan `ssh aero@192.168.100.148`, dan pilih konfigurasi pengguna Windows. Kemudian pilih **Remote-SSH: Connect to Host…** → alamat Jetson → **Linux** → **Open Folder… → /home/aero/AUV**.
+
+Agar bisa memakai nama `auv-wifi` juga, buka **Remote-SSH: Open SSH Configuration File…**, pilih `C:\Users\NAMA_USER\.ssh\config`, lalu ubah/tambahkan blok host berikut (hindari duplikasi):
+
+```sshconfig
+Host auv-wifi
+    HostName 192.168.100.148
+    User aero
+    ServerAliveInterval 15
+    ServerAliveCountMax 3
+```
+
+Selanjutnya dari PowerShell:
+
+```powershell
+ssh auv-wifi
+```
+
+Atau langsung membuka proyek jika perintah `code` tersedia:
+
+```powershell
+code --new-window --remote ssh-remote+auv-wifi /home/aero/AUV
+```
+
+Konfigurasi Windows sengaja tidak memakai `IdentityFile` atau `HostKeyAlias` laptop Ubuntu. Jika login password ditolak, public key milik Windows perlu didaftarkan melalui akses Ubuntu yang sudah bekerja. Jangan menyalin private key Ubuntu. Launcher Python berbasis `nmcli` hanya untuk laptop Ubuntu, bukan Windows.
+
+## 4. SSH terminal saja (kedua laptop)
 
 ```bash
 ssh auv-wifi
 cd /home/aero/AUV
 ```
 
-### Jika muncul `Failed to download VS Code Server`
+Ketik `exit` untuk keluar. Di VS Code gunakan **Remote: Close Remote Connection** untuk menutup sesi remote.
 
-SSH dapat sudah berhasil, tetapi komponen VS Code untuk versi laptop belum lengkap di Jetson. Persiapkan komponen tersebut saat laptop memiliki internet dan Jetson terhubung melalui Ethernet; jangan mengubah profil Wi-Fi untuk memperbaiki error unduhan ini. Buka proyek melalui Ethernet terlebih dahulu:
+## 5. Jika gagal tersambung
 
-```bash
-code --new-window --remote ssh-remote+192.168.2.2 /home/aero/AUV
-```
+- **Timeout / No route to host:** periksa daya MiFi/Jetson, jaringan roverhyd, dan IP terbaru pada daftar perangkat MiFi.
+- **IP berubah:** edit `HostName` pada blok `Host auv-wifi` di `~/.ssh/config` Ubuntu atau `C:\Users\NAMA_USER\.ssh\config` Windows. Jika memakai kedua laptop, perbarui keduanya. Reservasi DHCP di MiFi belum disiapkan.
+- **Permission denied:** periksa akun `aero`, password atau SSH key. Jangan menyalin private key ke laptop lain.
+- **Host key berubah:** verifikasi identitas Jetson sebelum mengganti key yang tersimpan.
+- **Failed to download VS Code Server:** pastikan laptop/Jetson punya akses internet untuk memasang komponen yang sesuai versi VS Code; ini berbeda dari kegagalan SSH.
 
-Remote-SSH biasanya mencoba unduhan di Jetson lalu beralih mengunduh di laptop dan menyalinnya. Setelah instalasi lengkap, akses AUV-Link dapat memakai server yang sama tanpa mengunduh ulang. Pembaruan versi VS Code laptop dapat memerlukan komponen versi baru; extension tertentu juga memerlukan internet. [Dokumentasi resmi](https://code.visualstudio.com/docs/remote/ssh).
-
-**Perbaikan 24 November 2026:** server ARM64 `1.147.0`, commit `8a14f0cc1b08d531eb83255ea3764ae22aa932b5`, sudah tersedia di Jetson, tetapi CLI untuk commit itu belum ada. CLI resmi diunduh di laptop dan dipasang sebagai `~/.vscode-server/code-8a14f0cc1b08d531eb83255ea3764ae22aa932b5`; SHA-256 salinan cocok. Log uji VS Code melalui Ethernet menemukan instalasi yang ada dan berhasil membuat sesi remote tanpa unduhan ulang. Pengujian ulang melalui AUV-Link setelah perbaikan masih menunggu pengguna.
-
-## 3. Jika Jetson belum tersambung
-
-Pasang Ethernet laptop–Jetson sementara. Pastikan hotspot HP mati, lalu jalankan berurutan dari laptop:
+Jika perlu pemulihan, pasang Ethernet **laptop Ubuntu ini–Jetson**; alamat Ethernet sudah dikonfigurasi pada laptop ini. Jalankan dari Ubuntu:
 
 ```bash
-nmcli --wait 20 connection up AUV-Link
-ssh -t aero@192.168.2.2 'sudo nmcli --wait 60 connection up AUV-Link'
-ssh -o ConnectTimeout=10 auv-wifi 'hostname; ls -ld /home/aero/AUV'
+ssh -t aero@192.168.2.2 'sudo nmcli --wait 60 connection up roverhyd'
+ssh aero@192.168.2.2 'ip -4 addr show wlP1p1s0'
 ```
 
-Masukkan password `sudo` akun `aero`. Pesan `Connection to 192.168.2.2 closed` setelah aktivasi berhasil adalah normal.
+Masukkan password sudo akun `aero` saat diminta. Sesuaikan alias laptop dengan IP yang tampil, lalu ulangi tes SSH.
 
-Setelah SSH wireless berhasil, cabut Ethernet dan ulangi tes SSH sebelum membuka VS Code. Jangan mengaktifkan ulang hotspot laptop di antara aktivasi Jetson dan tes SSH.
-
-Jika masih gagal, periksa:
-
-```bash
-nmcli device status
-ip route get 10.42.77.2
-ssh aero@192.168.2.2 'nmcli device status; ip -4 addr show wlP1p1s0'
-```
-
-Kedua perangkat harus memakai `AUV-Link`. Rute laptop ke Jetson harus langsung melalui `wlp0s20f3` dari `10.42.77.1`, bukan melalui gateway Realme atau Wi-Fi lab.
-
-## Konfigurasi alias laptop
-
-Blok yang sudah disiapkan di `~/.ssh/config`:
+Konfigurasi alias yang sudah disiapkan pada **laptop Ubuntu ini**:
 
 ```sshconfig
 Host auv-wifi
-    HostName 10.42.77.2
+    HostName 192.168.100.148
     HostKeyAlias 192.168.2.2
     User aero
     IdentityFile ~/.ssh/id_ed25519
@@ -128,18 +134,10 @@ Host auv-wifi
     ServerAliveCountMax 3
 ```
 
-`HostKeyAlias` memakai identitas Jetson yang sudah dikenal melalui Ethernet pada laptop ini. Jika ada peringatan perubahan host key, verifikasi identitas Jetson; jangan menonaktifkan pemeriksaannya.
+`HostKeyAlias` memakai identitas Jetson yang sudah dikenal melalui Ethernet pada laptop ini. Konfigurasi key ini bukan template siap pakai untuk laptop baru.
 
-## Selesai bekerja
+**Status 3 Desember 2026:** koneksi roverhyd, SSH, folder proyek, sesi VS Code, DNS dan HTTPS GitHub berhasil diperiksa. Laptop saat uji mengutamakan USB MiFi; Jetson memakai Wi-Fi. Akses dari laptop Windows, uji tanpa seluruh kabel, dan pemulihan setelah reboot belum dilakukan.
 
-Ketik `exit` untuk menutup SSH, atau pilih **Remote: Close Remote Connection** di VS Code. Untuk kembali ke internet melalui hotspot HP, hidupkan hotspot HP lalu jalankan:
-
-```bash
-nmcli connection up "realme Note 60"
-```
-
-Ini menghentikan AUV-Link dan memutus SSH. Jika perlu internet bersamaan dengan AUV-Link, gunakan jalur internet lain, misalnya USB tethering HP ke laptop; pengaturan tersebut belum diuji di sini.
-
-**Status 20 November 2026:** pengguna mengonfirmasi alur AUV-Link berhasil setelah hotspot HP dimatikan. Pemulihan otomatis setelah reboot dan keberhasilan tanpa Ethernet belum dikonfirmasi secara terpisah.
+Metode hotspot AUV-Link sudah digantikan. Jangan menjalankan `configure-jetson.sh` lama karena script itu menonaktifkan autoconnect profil Wi-Fi lain.
 
 Panduan operasi: [CARA-OPERASI-SSH.md](CARA-OPERASI-SSH.md).
