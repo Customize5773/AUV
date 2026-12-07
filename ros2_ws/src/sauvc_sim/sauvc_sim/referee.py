@@ -2,10 +2,7 @@
 import math
 from sauvc_sim.vehicle_geometry import STOWED_CORNERS
 from sauvc_sim.arena import floor_z
-
-
-def wrap(angle):
-    return math.atan2(math.sin(angle), math.cos(angle))
+from auv_autonomy.geometry import wrap
 
 
 def envelope(pose):

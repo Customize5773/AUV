@@ -1,14 +1,11 @@
 """Training collision bounds from the packaged visual mesh, in FLU metres."""
 from itertools import product
-import json
 import math
-from pathlib import Path
 
-_metadata=json.loads((Path(__file__).parent/'meshes/sauvc_2027_v1.json').read_text())
-# OBJ coordinates are exported at six decimal places.
-HULL_MIN,HULL_MAX=(tuple(round(float(v),6) for v in row) for row in _metadata['output_bounds'])
-if not all(math.isfinite(a) and math.isfinite(b) and a<b for a,b in zip(HULL_MIN,HULL_MAX)):
-    raise ValueError('invalid vehicle mesh bounds')
+# Batas badan AUV (FLU, meter) dari mesh sauvc_2027_v1, 6 desimal seperti ekspor OBJ.
+# Simulator memverifikasi kecocokan dengan mesh pada test_vehicle_geometry.
+HULL_MIN=(-0.259243,-0.193438,-0.1)
+HULL_MAX=(0.259243,0.193438,0.1)
 HULL_SIZE=tuple(b-a for a,b in zip(HULL_MIN,HULL_MAX))
 HULL_CENTER=tuple((a+b)/2 for a,b in zip(HULL_MIN,HULL_MAX))
 HULL_CORNERS=tuple(product(*zip(HULL_MIN,HULL_MAX)))

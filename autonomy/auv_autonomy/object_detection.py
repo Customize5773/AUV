@@ -2,7 +2,7 @@
 import math
 import numpy as np
 
-from sauvc_sim.gate_detection import decode_rgb, detect_gate
+from auv_autonomy.gate_detection import decode_rgb, detect_gate
 
 
 def components(mask, min_area=8):

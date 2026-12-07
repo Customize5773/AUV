@@ -4,7 +4,7 @@ Inputs are noisy sensor measurements, never pose/orientation ground truth.
 The deployment mark supplies the initial XY prior; a surveyed qualification gate
 can correct translation during the outbound camera approach.
 """
-from sauvc_sim.vehicle_geometry import qualification_start_x
+from auv_autonomy.vehicle_geometry import qualification_start_x
 import math
 
 
@@ -21,7 +21,7 @@ class StateEstimator:
         self.gate_innovation=None
         self.gate_confirmations=0
         self.gate_corrections=0
-        from sauvc_sim.rules2027 import LANES
+        from auv_autonomy.rules2027 import LANES
         self.y=(LANES[lane-1] if edition=='2027' else (4. if lane==1 else 12.))+lateral_offset
         self.gate_y=self.y-lateral_offset
         self.x=None

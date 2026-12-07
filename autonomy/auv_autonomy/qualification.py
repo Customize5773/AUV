@@ -1,6 +1,6 @@
 """Feedback controller; the visual mode estimates gate position only from images."""
 import math
-from sauvc_sim.referee import wrap
+from auv_autonomy.geometry import wrap
 
 MAX_SPEED_SCALE = 8.0
 
@@ -27,7 +27,7 @@ class QualificationController:
         self.started = None
         self.gate = None
         self.target = None
-        from sauvc_sim.rules2027 import LANES
+        from auv_autonomy.rules2027 import LANES
         self.lane_y = LANES[lane-1] if edition=='2027' else (4 if lane == 1 else 12)
         self.turn_start = None
         self.turn_progress = 0

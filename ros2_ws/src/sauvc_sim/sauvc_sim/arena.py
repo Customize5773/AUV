@@ -32,8 +32,7 @@ def numbers(values):
     return ' '.join(f'{v:.9g}' for v in values)
 
 
-def floor_z(x):
-    return -1.2 - 0.032 * min(x, 25 - x)
+from auv_autonomy.geometry import floor_z_2026 as floor_z
 
 
 def plugin(parent, filename, name):

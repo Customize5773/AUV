@@ -1,11 +1,12 @@
 """Visual ARENA mission. The target map contains camera estimates, never prop poses."""
 import math
 import numpy as np
-from sauvc_sim.camera_geometry import CameraModel, to_world
-from sauvc_sim.referee import wrap
-from sauvc_sim.arena import floor_z, PICKUP_X, PICKUP_Z
-from sauvc_sim.vehicle_geometry import HULL_SIZE, COMPACT_RADIUS, COMPACT_CAMERA_TILT, COMPACT_RIM_CLEARANCE, PICKUP_RIM_CLEARANCE
-from sauvc_sim.rules2027 import floor_z as floor2027
+from auv_autonomy.camera_geometry import CameraModel, to_world
+from auv_autonomy.geometry import wrap
+from auv_autonomy.geometry import floor_z_2026 as floor_z
+from auv_autonomy.vehicle_geometry import PICKUP_X, PICKUP_Z
+from auv_autonomy.vehicle_geometry import HULL_SIZE, COMPACT_RADIUS, COMPACT_CAMERA_TILT, COMPACT_RIM_CLEARANCE, PICKUP_RIM_CLEARANCE
+from auv_autonomy.rules2027 import floor_z as floor2027
 
 
 def level_rates(roll,pitch):
