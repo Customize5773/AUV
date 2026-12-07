@@ -25,3 +25,19 @@ STOWED_CORNERS=HULL_CORNERS+tuple(product((PICKUP_X-.062,PICKUP_X+.062),(-.062,.
 
 def qualification_start_x(yaw):
     return -min(a*math.cos(yaw)-b*math.sin(yaw) for a,b,_ in HULL_CORNERS)
+
+
+def envelope(pose):
+    """Batas sumbu badan + gripper (min/max x, y, z) untuk pose (x,y,z,[roll,pitch,]yaw)."""
+    x, y, z, yaw = *pose[:3], pose[-1]
+    roll, pitch = pose[3:5] if len(pose) == 6 else (0., 0.)
+    c, s = math.cos(yaw), math.sin(yaw)
+    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
+    corners = []
+    for a,b,d in STOWED_CORNERS:
+        bx, by, bz = a, b*cr-d*sr, b*sr+d*cr
+        bx, bz = bx*cp+bz*sp, -bx*sp+bz*cp
+        corners.append((x+bx*c-by*s, y+bx*s+by*c, z+bz))
+    return (min(p[0] for p in corners), max(p[0] for p in corners),
+            min(p[1] for p in corners), max(p[1] for p in corners),
+            min(p[2] for p in corners), max(p[2] for p in corners))

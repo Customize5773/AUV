@@ -11,6 +11,7 @@ Satu tempat untuk logika yang berjalan di kapal. `ros2_ws/` hanya simulator untu
 | `state_estimation.py` | Estimator AHRS/tekanan/DVL |
 | `camera_geometry.py`, `vehicle_geometry.py`, `geometry.py` | Geometri kamera, badan AUV, sudut |
 | `rules2027.py` | Geometri dan aturan lomba 2027 |
+| `onboard_evidence.py` | Bukti kemajuan misi dari pose estimasi; daftar field yang masih oracle |
 
 File lama di `ros2_ws/src/sauvc_sim/sauvc_sim/` dengan nama yang sama hanya alias 4 baris ke modul di sini. Edit di `autonomy/`, jangan di alias.
 
@@ -19,7 +20,7 @@ File lama di `ros2_ws/src/sauvc_sim/sauvc_sim/` dengan nama yang sama hanya alia
 - Mixer `PropulsionController` di `dynamics.py`. Masih satu file dengan fisika simulator.
 
 ## Pekerjaan terbuka sebelum misi di kapal nyata
-1. **Misi masih bergantung pada referee.** `ArenaController.command(pose, t, judgement)` membaca hasil referee simulator: `navigation_passed`, `payload_grasped`, `payload_retrieved`, `fallen_flares`, `target_zone_exited`, `reacquisition_crossed`, dan `passed`. Di kapal tidak ada referee. Setiap field harus diganti dengan bukti onboard, yaitu kamera, sensor gripper, dan posisi estimasi. Jika dibiarkan, misi akan menunggu selamanya atau keliru.
+1. **Sebagian bukti misi masih dari referee simulator.** Sudah dihitung onboard dari pose estimasi (`onboard_evidence.py`): gate terlewati penuh, keluar target zone, pelintasan balik gate, dan selesai (diam 1 s di permukaan). Masih diisi referee di simulator (`SIM_ORACLE_FIELDS`): `fallen_flares`, `payload_in_blue`, `payload_in_pinger`, `payload_acquired`, `payload_grasped`, `payload_retrieved`. Di kapal belum ada sumbernya; ganti dengan kamera atau sensor gripper setelah sensornya diputuskan.
 2. **Preflight node misi mewajibkan `contacts` dari Gazebo** (`arena_runtime.py`). Kapal tidak mempunyai topic ini.
 3. **Masukan dan keluaran hardware belum ada.** Pixhawk dan DWE harus mengisi `/sauvc/sensors` serta kamera. Keluaran `/sauvc/thrusters` harus diteruskan ke Pixhawk.
 

@@ -1,23 +1,8 @@
 """Independent qualification judge for the published 2026 training geometry."""
 import math
-from sauvc_sim.vehicle_geometry import STOWED_CORNERS
+from auv_autonomy.vehicle_geometry import STOWED_CORNERS, envelope
 from sauvc_sim.arena import floor_z
 from auv_autonomy.geometry import wrap
-
-
-def envelope(pose):
-    x, y, z, yaw = *pose[:3], pose[-1]
-    roll, pitch = pose[3:5] if len(pose) == 6 else (0., 0.)
-    c, s = math.cos(yaw), math.sin(yaw)
-    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
-    corners = []
-    for a,b,d in STOWED_CORNERS:
-        bx, by, bz = a, b*cr-d*sr, b*sr+d*cr
-        bx, bz = bx*cp+bz*sp, -bx*sp+bz*cp
-        corners.append((x+bx*c-by*s, y+bx*s+by*c, z+bz))
-    return (min(p[0] for p in corners), max(p[0] for p in corners),
-            min(p[1] for p in corners), max(p[1] for p in corners),
-            min(p[2] for p in corners), max(p[2] for p in corners))
 
 
 class QualificationJudge:

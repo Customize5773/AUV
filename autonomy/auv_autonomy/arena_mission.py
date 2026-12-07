@@ -7,6 +7,7 @@ from auv_autonomy.geometry import floor_z_2026 as floor_z
 from auv_autonomy.vehicle_geometry import PICKUP_X, PICKUP_Z
 from auv_autonomy.vehicle_geometry import HULL_SIZE, COMPACT_RADIUS, COMPACT_CAMERA_TILT, COMPACT_RIM_CLEARANCE, PICKUP_RIM_CLEARANCE
 from auv_autonomy.rules2027 import floor_z as floor2027
+from auv_autonomy.onboard_evidence import GateCrossing, outside_target_zone
 
 
 def level_rates(roll,pitch):
@@ -94,6 +95,12 @@ class ArenaController:
         self.ball_fix_count=0
         self.ball_fix=None
         self.acquisition_goal=None
+        # Bukti onboard dari pose estimasi; bukan dari referee.
+        window=(-2.05,-.45) if edition=='2027' else (floor_z(16.),floor_z(16.)+1.)
+        self.navigation_crossing=GateCrossing(window)
+        self.reacquisition_crossing=GateCrossing(window)
+        self.navigation_passed=False
+        self.reacquisition_crossed=False
 
     def change(self, state, t, reason=''):
         if self.state != state:
@@ -176,16 +183,17 @@ class ArenaController:
         forward = min(speed,distance*.8) if abs(angle) < .25 else 0.
         return forward,0.,max(-.3,min(.3,(depth-z)*1.5)),turn
 
-    def command(self, pose, t, judgement):
+    def command(self, pose, t, sensed):
+        """sensed: hanya field SIM_ORACLE_FIELDS (onboard_evidence). Sisanya dihitung dari pose."""
         zero = (0.,0.,0.,0.)
         if self.state in ('ABORT','DONE'):
             return zero
         if not all(math.isfinite(v) for v in (*pose,t)):
             self.change('ABORT',t,'nonfinite_pose')
             return zero
-        if judgement.get('phase') == 'FAILED':
-            self.change('ABORT',t,judgement.get('reason','referee_failed'))
-            return zero
+        body=(*pose[:3],*self.attitude,pose[-1])
+        if not self.navigation_passed and self.navigation_crossing.update(body,self.targets.get('navigation_gate')):
+            self.navigation_passed=True
         if self.started is None:
             if self.extended and (COMPACT_RIM_CLEARANCE if self.compact else PICKUP_RIM_CLEARANCE)<0:
                 self.change('ABORT',t,'fixed_gripper_unreachable');return zero
@@ -201,7 +209,7 @@ class ArenaController:
                 self.change('NAVIGATE',t)
             return 0.,0.,max(-.3,min(.3,(nav_depth-z)*1.8)),0.
         if self.state == 'NAVIGATE':
-            if judgement.get('navigation_passed'):
+            if self.navigation_passed:
                 if self.edition=='2027':
                     self.change('WAIT_ORDER',t);return zero
                 gate=self.targets.get('navigation_gate')
@@ -258,7 +266,7 @@ class ArenaController:
             return self.go(pose,self.goal,.45,depth=self.flare_depth)
         if self.state == 'BUMP_FLARE':
             label=self.order[self.index]
-            if label in judgement.get('fallen_flares',[]):
+            if label in sensed.get('fallen_flares',[]):
                 self.origin=pose[:2]
                 self.change('BACK_OFF',t)
                 return zero
@@ -359,7 +367,7 @@ class ArenaController:
                 self.aligned_since=t
             return zero
         if self.state == 'WAIT_PAYLOAD':
-            if judgement.get('payload_acquired' if self.extended else ('payload_in_pinger' if self.selected_drum=='pinger' else 'payload_in_blue')):
+            if sensed.get('payload_acquired' if self.extended else ('payload_in_pinger' if self.selected_drum=='pinger' else 'payload_in_blue')):
                 if self.extended:
                     if self.edition=='2027':
                         if self.compact:
@@ -380,7 +388,7 @@ class ArenaController:
             self.change('EXIT_TARGET_ZONE',t)
             return zero
         if self.state=='EXIT_TARGET_ZONE':
-            if judgement.get('target_zone_exited'):
+            if outside_target_zone(body):
                 self.goal=list(self.acquisition_goal);self.change('TO_PICKUP',t)
             return self.go(pose,self.goal,.5,depth=-.9)
         if self.state=='TO_SQUARE':
@@ -403,12 +411,14 @@ class ArenaController:
             self.aligned_since=None
             return self.go(pose,self.goal,.35,depth=-.6)
         if self.state in ('TO_REACQUISITION_GATE','REACQUISITION_CROSS','REACQUISITION_EXIT'):
+            if self.state=='REACQUISITION_CROSS' and self.reacquisition_crossing.update(body,self.targets['navigation_gate'],forward=False):
+                self.reacquisition_crossed=True
             if math.dist(pose[:2],self.goal)<.1:
                 gate=self.targets['navigation_gate']
                 if self.state=='TO_REACQUISITION_GATE':
                     self.goal=[gate[0]-1.6,gate[1]];self.change('REACQUISITION_CROSS',t)
                 elif self.state=='REACQUISITION_CROSS':
-                    if not judgement.get('reacquisition_crossed'):
+                    if not self.reacquisition_crossed:
                         self.change('ABORT',t,'missing_reacquisition_crossing');return zero
                     self.goal=[gate[0]+1.6,gate[1]];self.change('REACQUISITION_EXIT',t)
                 else:
@@ -478,7 +488,7 @@ class ArenaController:
                         if t-self.aligned_since>.4:self.grip=True
                     else:self.aligned_since=None
                 else:self.grip=True
-                if judgement.get('payload_grasped'):
+                if sensed.get('payload_grasped'):
                     if self.grasp_since is None:self.grasp_since=t
                     if not self.compact or t-self.grasp_since>=2.:
                         self.change('LIFT_PICKUP',t)
@@ -486,10 +496,10 @@ class ArenaController:
                 elif t-self.since>(45 if self.compact else 15):
                     self.change('ABORT',t,'pickup_not_proven');return zero
                 else:self.grasp_since=None
-            if self.compact and self.state=='LIFT_PICKUP' and not judgement.get('payload_grasped'):
+            if self.compact and self.state=='LIFT_PICKUP' and not sensed.get('payload_grasped'):
                 self.change('ABORT',t,'pickup_lost_during_lift');return zero
             if self.state=='LIFT_PICKUP' and z>(self.cruise_depth-.06 if self.physical else -.3):
-                if self.compact and not judgement.get('payload_retrieved'):
+                if self.compact and not sensed.get('payload_retrieved'):
                     self.change('ABORT',t,'pickup_lift_unverified');return zero
                 self.change('TO_SQUARE' if self.edition=='2027' else 'SURFACE',t);return zero
             # A 2 mm contact approach makes the roof touch the ball before settling.
@@ -518,6 +528,7 @@ class ArenaController:
                 self.change('STOP',t)
                 return zero
             return 0.,0.,min(.25,max(.035,(-.05-z)*1.5)),0.
-        if self.state == 'STOP' and judgement.get('passed'):
+        # Onboard: diam di permukaan 1 s dianggap selesai (referee memakai syarat yang sama).
+        if self.state == 'STOP' and t-self.since>=1.:
             self.change('DONE',t)
         return zero

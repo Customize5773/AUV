@@ -41,7 +41,7 @@ class ArenaMissionTest(unittest.TestCase):
         command=ctrl.command((16.233,8.6,-1.,0.),2.,{})
         self.assertGreater(command[0],0.)
         self.assertEqual(ctrl.state,'NAVIGATE')
-        ctrl.command((16.4,8.6,-1.,0.),3.,dict(navigation_passed=True))
+        ctrl.command((16.4,8.6,-1.,0.),3.,{})
         self.assertEqual(ctrl.state,'CLEAR_GATE')
         other=ArenaController()
         obj['span_px']=20.
@@ -84,8 +84,9 @@ class ArenaMissionTest(unittest.TestCase):
         self.assertEqual(ctrl.state,'WAIT_PAYLOAD')
         ctrl.command((24.,12.5,-.25,0.),4.,{'payload_in_blue':True})
         self.assertEqual(ctrl.state,'SURFACE')
-        self.assertEqual(ctrl.command((24.,12.5,-.25,0.),5.,{'phase':'FAILED','reason':'contact'}),(0.,0.,0.,0.))
-        self.assertEqual(ctrl.state,'ABORT')
+        # Status referee bukan masukan kapal; abort karena referee gagal ada di arena_runtime.
+        ctrl.command((24.,12.5,-.25,0.),5.,{'phase':'FAILED','reason':'contact'})
+        self.assertEqual(ctrl.state,'SURFACE')
         other=ArenaController()
         self.assertEqual(other.command((float('nan'),0.,-1.,0.),1.,{}),(0.,0.,0.,0.))
         self.assertEqual(other.reason,'nonfinite_pose')

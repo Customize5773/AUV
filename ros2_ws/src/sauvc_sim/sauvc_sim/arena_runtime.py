@@ -17,6 +17,7 @@ from ros_gz_interfaces.msg import Contacts
 from std_msgs.msg import String, Bool
 
 from sauvc_sim.arena_mission import ArenaController, valid_order, level_rates
+from auv_autonomy.onboard_evidence import SIM_ORACLE_FIELDS
 from sauvc_sim.arena_referee import ArenaJudge, MISSION_STATUS_FIELDS
 from sauvc_sim.runtime import STATUS_QOS, values, preflight_timed_out
 from sauvc_sim.camera_geometry import PoseHistory
@@ -198,6 +199,9 @@ class ArenaRuntime(Node):
         packet=json.loads(msg.data)
         self.judgement={key:packet[key] for key in MISSION_STATUS_FIELDS if key in packet}
         self.received['referee']=time.monotonic()
+        # Harness simulator: referee gagal menghentikan run. Bukan logika kapal.
+        if not self.referee and packet.get('phase')=='FAILED' and self.ctrl.state not in ('DONE','ABORT'):
+            self.ctrl.change('ABORT',self.t,packet.get('reason','referee_failed'))
 
     def order_received(self,msg):
         if not self.judgement.get('navigation_passed'): return
@@ -248,7 +252,7 @@ class ArenaRuntime(Node):
                 return
         if stale and ctrl.state not in ('DONE','ABORT'): ctrl.change('ABORT',self.t,'stale_'+stale)
         if self.drop('command') and ctrl.state not in ('DONE','ABORT'): return
-        velocity=ctrl.command(self.pose,self.t,self.judgement) if self.pose else (0.,0.,0.,0.)
+        velocity=ctrl.command(self.pose,self.t,{k:self.judgement[k] for k in SIM_ORACLE_FIELDS if k in self.judgement}) if self.pose else (0.,0.,0.,0.)
         cmd=Twist()
         cmd.linear.x,cmd.linear.y,cmd.linear.z,cmd.angular.z=velocity
         if not self.physical and (self.extended or self.edition=='2027') and ctrl.state not in ('ABORT','DONE','STOP'):
