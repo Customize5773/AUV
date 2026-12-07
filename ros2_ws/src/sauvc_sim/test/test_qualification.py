@@ -224,8 +224,10 @@ class VisionTest(unittest.TestCase):
         j = {'phase': 'OUTBOUND', 'events': []}
         cmd = c.command((START_X, 4, -.05, 0), 1, None, 100, j)
         self.assertLess(cmd[2], 0)
+        # Status referee bukan masukan kapal; abort karena referee gagal ada di runtime.
         c.command((1, 4, -.6, 0), 2, None, 100, {'phase': 'FAILED', 'reason': 'contact'})
-        self.assertEqual(c.state, 'ABORT')
+        self.assertNotEqual(c.state, 'ABORT')
+        c.change('ABORT', 2, 'contact')
         self.assertEqual(c.command((1, 4, -.6, 0), 3, None, 100, j), (0, 0, 0, 0))
 
     def test_visual_near_field_target_comes_from_image_range(self):

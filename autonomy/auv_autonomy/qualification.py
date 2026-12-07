@@ -39,15 +39,17 @@ class QualificationController:
         self.state, self.since, self.reason = state, t, reason
         self.history.append({'state': state, 'time': t, 'reason': reason})
 
-    def command(self, pose, t, detection, detection_age, judge):
+    def command(self, pose, t, detection, detection_age, sensed):
+        """sensed: kosong di mode dinamis (kapal). Hanya mode kinematik latihan (physical=False)
+        memakai oracle simulator `qualification_passed` dan `events`."""
         x, y, z, yaw = pose
         if self.state in ('DONE', 'ABORT'):
             return (0., 0., 0., 0.)
         if self.started is None:
             self.started = t
             self.change('DIVE', t)
-        if t-self.started > 180 or judge.get('phase') == 'FAILED':
-            self.change('ABORT', t, judge.get('reason') or 'mission_timeout')
+        if t-self.started > 180:
+            self.change('ABORT', t, 'mission_timeout')
             return (0., 0., 0., 0.)
         vx = vy = yaw_rate = 0.
         depth = -.5 if self.edition=='2027' else -.6
@@ -77,7 +79,8 @@ class QualificationController:
                 self.change('TURN', t)
         elif self.state in ('SURFACE', 'STOP'):
             if self.state=='STOP':
-                if judge.get('passed'):self.change('DONE',t)
+                # Onboard: diam 1 s di permukaan dianggap selesai (referee memakai syarat yang sama).
+                if t-self.since>=1.:self.change('DONE',t)
                 return (0.,0.,0.,0.)
             vz = clamp((-.05-z)*1.5, .2)
             if self.physical:vz/=self.speed_scale
@@ -85,14 +88,12 @@ class QualificationController:
                 vz = 0.
                 if self.state == 'SURFACE':
                     self.change('STOP', t)
-                if judge.get('passed'):
-                    self.change('DONE', t)
         else:
             returning = self.state in ('FIND_RETURN_GATE', 'ALIGN_RETURN', 'PASS_BACK')
-            if not self.physical and judge.get('qualification_passed'):
+            if not self.physical and sensed.get('qualification_passed'):
                 self.change('SURFACE', t)
                 return (0., 0., self.speed_scale*clamp((-.05-z)*1.5, .2),0.)
-            if not self.physical and not returning and any(e['event'] == 'FULL_OUTBOUND' for e in judge.get('events', [])):
+            if not self.physical and not returning and any(e['event'] == 'FULL_OUTBOUND' for e in sensed.get('events', [])):
                 self.turn_start = (x, y)
                 self.change('CLEAR_GATE', t)
                 return (0., 0., vz, 0.)

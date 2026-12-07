@@ -84,7 +84,8 @@ class ArenaRuntime(Node):
         self.create_subscription(Clock,'/clock',self.clock,qos_profile_sensor_data)
         self.create_subscription(Odometry,'/sauvc/state/odom' if self.physical and not referee else '/sauvc/odom',self.odom,qos_profile_sensor_data)
         if self.physical and not referee:self.create_subscription(String,'/sauvc/state/health',self.estimate_health,10)
-        self.create_subscription(Contacts,'/sauvc/contacts',self.contact,qos_profile_sensor_data)
+        # Kontak Gazebo hanya untuk referee; kapal tidak punya topic ini.
+        if referee:self.create_subscription(Contacts,'/sauvc/contacts',self.contact,qos_profile_sensor_data)
         self.create_subscription(String,'/sauvc/guard/fault',self.guard_fault,STATUS_QOS)
         if referee:
             self.create_subscription(Twist,'/sauvc/cmd_vel',self.actual_command,10)
@@ -227,7 +228,7 @@ class ArenaRuntime(Node):
 
     def tick(self):
         now=time.monotonic()
-        required=['clock','odom','contacts']+(['physics'] if self.referee else ['referee','front','bottom'])
+        required=['clock','odom']+(['contacts','physics'] if self.referee else ['referee','front','bottom'])
         if self.physical and not self.referee:required.append('estimate_health')
         stale=next((k for k in required if now-self.received.get(k,0)>2),None)
         if self.referee:
