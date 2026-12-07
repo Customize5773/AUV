@@ -155,3 +155,19 @@ Pada penerimaan headless setelah perubahan, tiga misi drum 4 seed 42 dari starti
 Selama alignment ketiga misi, 444 gambar RGB aktual tersimpan. Pada replay filter baru, 147 deteksi dapat dibandingkan dengan proyeksi posisi fisika dan galat pusat terbesar 0,94 px setelah pembulatan ke atas. Filter lama pada gambar yang sama menghasilkan satu kesalahan 434 px. Frame tanpa deteksi turut dihitung dalam total 444 gambar; angka 147 mengukur sampel dengan pusat yang dapat dibandingkan.
 
 Regresi drum 3 seed 42 mencapai DONE, skor 289,04526, waktu thrust–surface 265,158 s dan penalti nol. Bola yang sama tercatat berkontak pada 1.379/1.379 frame setelah retrieval tanpa fixed joint. Pemeriksa memverifikasi surface di Square, thruster nol dan shutdown bersih. Pada drum 3, rekaman rosbag mencakup pendekatan, alignment, penurunan dan pengangkatan. Dari 349 gambar mentah dan 330 paket deteksi segar, 312 pasang memiliki timestamp gambar yang sama. Pada 177 pasang, tracker mengonfirmasi bola. Langkah perekaman tersedia di [panduan menjalankan simulator](../ros2_ws/CARA-RUNNING.md). [Pencocokan timestamp](../ros2_ws/evidence/alignment-vision-CVi2/drum3/bag-pairs.json)
+
+### Transfer ke Square lintas lima seed sensor dengan observer native dan ROS, 7 Desember 2026
+
+Tujuannya mereproduksi abort historis `stale_sensors` saat TO_SQUARE (30 November, sensor age sampai 40,968 s). Lima misi extended drum 4 dijalankan berurutan dengan model dinamis, profil compact, kondisi nominal dan batas pengaman semula. Hanya seed sensor yang diubah lewat `--conditions`. Setiap run memakai domain ROS dan partisi Gazebo tersendiri. Observer native Gazebo dan ROS dimulai setelah topic telemetry muncul dan dihentikan dengan SIGINT setelah status terminal.
+
+| Seed | Exit | Hasil | Telemetri cocok selama TO_SQUARE | Hilang di ROS | Gap produsen / ROS terbesar | Sensor age puncak | Fault |
+|---|---|---|---:|---:|---|---:|---|
+| 42 | 0 | DONE, Square terverifikasi, shutdown bersih | 2.594 | 0 | 34,3 / 60,7 ms | 33,3 ms | tidak ada |
+| 7 | 0 | DONE, Square terverifikasi, shutdown bersih | 2.451 | 0 | 32,5 / 56,8 ms | 31,9 ms | tidak ada |
+| 91 | 0 | DONE, Square terverifikasi, shutdown bersih | 2.327 | 0 | 34,3 / 64,7 ms | 32,3 ms | tidak ada |
+| 123 | 0 | DONE, Square terverifikasi, shutdown bersih | 2.340 | 0 | 43,1 / 46,9 ms | 31,4 ms | tidak ada |
+| 2026 | 0 | DONE, Square terverifikasi, shutdown bersih | 2.367 | 0 | 23,2 / 37,5 ms | 16,1 ms | tidak ada |
+
+Ambang guard sensor age adalah 300 ms. **Stall tidak tereproduksi pada lima seed.** Hasil ini tidak menjelaskan abort historis dan tidak membuktikan masalahnya sudah hilang. `diagnose()` tidak dijalankan karena tidak ada run yang abort atau memiliki gap di atas 0,3 s.
+
+Seed 91 dan sesudahnya berjalan setelah logika misi, persepsi dan estimator dipindah ke `autonomy/auv_autonomy/`, dengan alias di `sauvc_sim`. Kodenya sama; hanya lokasinya yang berubah. Percobaan pertama yang menjalankan lima misi bersamaan tanpa observer, akibat bug runner, disimpan di `invalid-concurrent-run1/`. Seed 91 yang dihentikan pengguna di tengah misi disimpan di `invalid-interrupted/`. Keduanya bukan bukti. [Runner](../ros2_ws/evidence/stale-seeds-uHJH/run_seed.sh) · [Korelasi transfer](../ros2_ws/evidence/stale-seeds-uHJH/transfer.json)
