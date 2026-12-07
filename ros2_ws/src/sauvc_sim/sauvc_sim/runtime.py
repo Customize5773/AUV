@@ -91,7 +91,9 @@ class Runtime(Node):
         self.create_subscription(Odometry,pose_topic,self.odom,qos_profile_sensor_data)
         if self.physical and role!='referee':
             self.create_subscription(String,'/sauvc/state/health',self.estimate_health,10)
-        self.create_subscription(Contacts, '/sauvc/contacts', self.contact, qos_profile_sensor_data)
+        # Kontak Gazebo hanya untuk referee; kapal tidak punya topic ini.
+        if role == 'referee':
+            self.create_subscription(Contacts, '/sauvc/contacts', self.contact, qos_profile_sensor_data)
         if role == 'qualification':
             self.create_subscription(Image, '/sauvc/camera_front/image_raw', self.image,
                                      qos_profile_sensor_data)
@@ -166,6 +168,9 @@ class Runtime(Node):
         packet=json.loads(msg.data)
         self.judgement = {k:packet[k] for k in ('phase','reason','passed') if k in packet} if self.physical else packet
         self.received['referee'] = time.monotonic()
+        # Harness simulator: referee gagal menghentikan run. Bukan logika kapal.
+        if self.role == 'qualification' and packet.get('phase') == 'FAILED' and self.controller.state not in ('DONE', 'ABORT'):
+            self.controller.change('ABORT', self.t, packet.get('reason') or 'referee_failed')
 
     def estimate_health(self,msg):
         packet=json.loads(msg.data)
@@ -233,7 +238,7 @@ class Runtime(Node):
 
     def tick(self):
         now = time.monotonic()
-        required = ['clock', 'odom', 'contacts']
+        required = ['clock', 'odom'] + (['contacts'] if self.role == 'referee' else [])
         if self.physical and self.role!='referee':required.append('estimate_health')
         if self.role == 'qualification' and self.mode == 'vision':
             required.append('camera')
@@ -291,7 +296,7 @@ class Runtime(Node):
                 if self.drop('command') and ctrl.state not in ('DONE', 'ABORT'):
                     return
                 vx, vy, vz, turn = ctrl.command(self.pose, self.t, self.detection,
-                                               now-self.detection_time, self.judgement)
+                                               now-self.detection_time, {} if self.physical else self.judgement)
                 cmd = Twist()
                 cmd.linear.x, cmd.linear.y, cmd.linear.z, cmd.angular.z = vx, vy, vz, turn
                 self.velocity_pub.publish(cmd)

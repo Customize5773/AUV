@@ -30,6 +30,20 @@ class OnboardEvidence(unittest.TestCase):
         c.command((5., 8., -1., 0.), 2., {'navigation_passed': True})
         self.assertEqual(c.state, 'NAVIGATE')
 
+    def test_qualification_done_after_one_second_still_without_referee(self):
+        from auv_autonomy.qualification import QualificationController
+        c = QualificationController(physical=True); c.started = 0.; c.change('STOP', 10.)
+        c.command((9.3, 4., -.05, 3.14), 10.5, None, 0., {})
+        self.assertEqual(c.state, 'STOP')
+        c.command((9.3, 4., -.05, 3.14), 11., None, 0., {})
+        self.assertEqual(c.state, 'DONE')
+
+    def test_dynamic_qualification_ignores_referee_crossing(self):
+        from auv_autonomy.qualification import QualificationController
+        c = QualificationController(physical=True); c.started = 0.; c.change('FIND_GATE', 0.)
+        c.command((5., 4., -.5, 0.), 1., None, 99., {'qualification_passed': True})
+        self.assertNotEqual(c.state, 'SURFACE')
+
 
 if __name__ == '__main__':
     unittest.main()
