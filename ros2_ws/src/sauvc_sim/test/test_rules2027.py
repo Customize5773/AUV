@@ -84,7 +84,7 @@ class Rules2027Test(unittest.TestCase):
         c.acquisition_goal=[22.,21.,-.12]
         c.command((22.,21.,-.12,0.),2.,{'payload_acquired':True})
         self.assertEqual(c.state,'EXIT_TARGET_ZONE')
-        c.command((20.6,21.,-.9,0.),3.,{'target_zone_exited':True})
+        c.command((20.6,21.,-.9,0.),3.,{})
         self.assertEqual(c.state,'TO_PICKUP')
         c.state='FIND_SQUARE';c.command((11.,31.,-.6,math.pi),4.,{})
         self.assertEqual(c.state,'FIND_SQUARE')
