@@ -1,6 +1,30 @@
 # HANDOFF CLAUDE — panduan awal AUV / SAUVC
 
-**Diperbarui 24 November 2026.** Bahasa kerja pengguna: **Indonesia**. File ini menggabungkan konteks beberapa sesi yang bekerja pada repo yang sama. Baca ringkasan ini dahulu, kemudian bagian sesuai tugas. Judul dan ungkapan “sesi ini” dalam lampiran adalah perspektif sesi asal, bukan prioritas tunggal seluruh proyek.
+**Diperbarui 7 Desember 2026.** Bahasa kerja pengguna: **Indonesia**. File ini menggabungkan konteks beberapa sesi yang bekerja pada repo yang sama. Bagian bertanggal terbaru menjadi acuan status, sedangkan lampiran sebelumnya dipertahankan sebagai riwayat.
+
+## Status simulator terbaru — penerimaan 30 November 2026
+
+Tujuan simulator ROS 2 tetap menguji persepsi, estimasi sensor, kendali, urutan misi, skor, kontak dan failsafe sebelum perangkat lunak dipindahkan ke AUV nyata. Kualifikasi mengejar waktu tercepat dengan pelintasan sah. ARENA menyelesaikan tugas sesuai urutan dan memakai referee independen. Semua hasil di bagian ini berasal dari Gazebo, bukan uji kendaraan basah.
+
+Perbaikan deteksi pickup meminta warna drum merah mendukung kandidat bola pada kamera bawah. Saat bola sudah terlihat, pengendali menahan perintah jika posisi visual lebih tua dari 0,5 detik dan abort `pickup_ball_track_lost` setelah 3 detik tanpa pengamatan segar. Pengujian injeksi kehilangan kamera lokal melanjutkan pickup saat frame pulih dan mengabort dengan aman saat kehilangan berlanjut. Suite simulator terakhir yang tercatat lulus **222 tes**.
+
+| Penerimaan extended | Hasil 30 November |
+|---|---|
+| Drum pinger 4, seed 42 | 3/3 misi `DONE`, 258,696–259,136 detik thrust–surface |
+| Drum pinger 3, seed 42 | 1/1 misi `DONE`, 265,158 detik thrust–surface |
+| Retensi bola | Setiap run membawa bola yang sama; 1.379–1.423 frame kontak setelah retrieval, tanpa fixed joint |
+| Penyelesaian | Penalti nol, Surfacing Square terverifikasi, thruster nol dan shutdown bersih pada keempat run |
+| Transfer sensor drum 4 | 7.722 urutan telemetri pada sisi Gazebo teramati di ROS; sensor age maksimum 54,8 ms, ambang guard 300 ms |
+
+Bukti penerimaan tersedia di [ringkasan run](ros2_ws/evidence/alignment-vision-CVi2/acceptance.json), [transfer](ros2_ws/evidence/alignment-vision-CVi2/transfer.json), dan [laporan 83](plan/83-pickup-live-dan-transfer-square.md). Ketiga transfer drum 4 dan satu misi drum 3 memakai seed 42. Hasil ini belum menunjukkan ketahanan lintas seed atau kondisi kolam.
+
+**Pekerjaan terbuka:** penyebab tepat kejadian historis `stale_sensors` belum diketahui. Run gagal terjadi pada 30 November sekitar 20:18 WIB setelah `TO_SQUARE`; timestamp sensor pada telemetry terakhir menunjukkan waktu simulator 264,016 s, estimator melaporkan sensor age sampai 40,968 s dan guard mengabort. Tidak ada observer native/ROS independen pada run historis itu. Pembaruan paket ROS dan restart Docker waktunya berdekatan, tetapi sebab-akibat belum dibuktikan. Tiga transfer terbaru tanpa abort membuktikan kasus nominal yang tercatat sehat, tetapi tidak menjelaskan kegagalan historis.
+
+Langkah berikutnya yang relevan ialah mengulang transfer dengan variasi seed sensor satu per satu sambil menjalankan observer native Gazebo dan ROS bersamaan. Simpan keluaran checker dan korelasikan `sensor_sequence`, `producer_wall_s`, kedatangan ROS, health estimator, guard dan transisi state pada jam monotonic yang sama. Jangan menyatakan sumber stall sampai salah satu lapisan menunjukkan jeda sementara lapisan sebelum/sesudahnya tetap berjalan. Kode observer berada di `ros2_ws/tools/native_transport_probe.py`, `ros2_ws/tools/ros_transport_probe.py`, dan `ros2_ws/tools/transport_diagnosis.py`. Run nominal drum 4 seed 42 tercatat pada `ros2_ws/evidence/alignment-vision-CVi2/`.
+
+Cara merekam kamera bawah, deteksi, state dan estimator selama misi ada di [panduan menjalankan simulator](ros2_ws/CARA-RUNNING.md). Status utama repo ada di [STATUS.md](STATUS.md). Validasi kamera DWE, Pixhawk, propulsi dan gripper secara fisik menunggu kapal lengkap. Status koneksi Jetson/Pixhawk jangan dianggap masih aktif tanpa pemeriksaan langsung.
+
+## Ringkasan arsip sesi sebelumnya
 
 ## Ringkasan untuk langsung melanjutkan
 
