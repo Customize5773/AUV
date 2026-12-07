@@ -9,8 +9,8 @@ from sauvc_sim.vehicle_geometry import HULL_MIN,HULL_MAX,HULL_SIZE,qualification
 
 class VehicleGeometryTest(unittest.TestCase):
     def test_actual_obj_bounds_match_collision(self):
-        from sauvc_sim import vehicle_geometry
-        mesh=Path(vehicle_geometry.__file__).parent/'meshes/sauvc_2027_v1.obj'
+        import sauvc_sim
+        mesh=Path(sauvc_sim.__file__).parent/'meshes/sauvc_2027_v1.obj'
         lo=[math.inf]*3;hi=[-math.inf]*3
         for line in mesh.open():
             if line.startswith('v '):

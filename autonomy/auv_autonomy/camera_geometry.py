@@ -6,7 +6,7 @@ defaults describe only arena.py, with zero distortion and square pixels.
 import math
 from dataclasses import dataclass
 from collections import deque
-from sauvc_sim.vehicle_geometry import BOTTOM_CAMERA_POSITION
+from auv_autonomy.vehicle_geometry import BOTTOM_CAMERA_POSITION
 
 
 @dataclass(frozen=True)
