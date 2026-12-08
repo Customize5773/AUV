@@ -93,7 +93,7 @@ Lulus: `"estimator_ok"` > 0, `not_ready` kosong atau hanya di detik awal, `last.
 
 ## 7. Uji thruster di meja — TERKUNCI
 
-**Jangan jalankan bagian ini sebelum pengguna mengizinkan secara eksplisit.** Kode `thruster_output.py` saat ini tidak mengirim ke Pixhawk; pengirim MAVLink belum ditulis dan harus ditinjau dulu. Prosedur yang akan dipakai:
+**Jangan jalankan bagian ini sebelum pengguna mengizinkan secara eksplisit.** Kode `thruster_output.py` saat ini tidak mengirim ke Pixhawk; pengirim uji meja: `tools/thruster_bench.py` (default simulasi; kirim hanya dengan `--send` + mengetik `jalankan`; PWM ≤ 1550 µs, ≤ 2 s, satu kanal sekali lewat MAV_CMD_DO_MOTOR_TEST). Prosedur yang akan dipakai:
 
 1. **Baling-baling dilepas** (ketujuh thruster), kendaraan di meja, tidak di air, lepas kabel yang tidak perlu.
 2. Catu daya dengan sekring/saklar kill fisik terjangkau tangan; satu orang memegang kill.
@@ -111,6 +111,6 @@ Hentikan seketika bila ada putaran tak terduga, panas, atau bau.
 | 2 Perangkat | | |
 | 3 Telemetry / kamera | | |
 | 4 SCALED_PRESSURE2 | Gagal (8 Des, laptop USB) | 0 pesan. `BARO_PROBE_EXT=768`, `BARO_EXT_BUS=1` benar; `BARO2_DEVID=0` → tidak terdeteksi saat boot. Cek kabel I2C/daya lalu reboot. Bukti `evidence/pixhawk-passive-20261208/` |
-| 5 Arah heading | Sebagian (8 Des, laptop USB) | Putar CW → yaw NED naik +69,7° (lulus tanda yaw). Saat diam 25 s: gyro integral 0,0° tetapi yaw NED bergeser −32,4° (≈ −1°/s) → EKF menarik heading ke magnetometer; kalibrasi kompas/interferensi logam belum diperiksa. Tanda gyro FLU setelah adapter belum terbukti terukur (perlu rotasi ulang). Bukti `evidence/pixhawk-passive-20261208/heading-*.txt` |
+| 5 Arah heading | Sebagian (8 Des, laptop USB) | Putar CW → yaw NED naik +69,7° (lulus tanda yaw). Saat diam 25 s: gyro integral 0,0° tetapi yaw NED bergeser −32,4° (≈ −1°/s) → EKF menarik heading ke magnetometer; kalibrasi kompas/interferensi logam belum diperiksa. Tanda gyro FLU setelah adapter belum terbukti terukur (perlu rotasi ulang). Bukti `evidence/pixhawk-passive-20261208/heading-*.txt`. Setelah kalibrasi kompas (oleh tim): diam 15 s → yaw −0,6°, gyro −0,3° (drift beres). Rotasi tak sengaja di detik 16–20: yaw NED +75°, integral gyro FLU −43° → tanda benar, besar belum cocok (perlu rekaman putaran terkontrol). Bukti: evidence/pixhawk-passive-20261208/heading-rest-after-cal.txt. |
 | 6 Adapter pasif | Gagal (8 Des) | Setelah `request_rates.py`: hanya `missing_pressure` (langkah 4). IMU segar 20 Hz |
-| 7 Thruster meja (hanya bila diizinkan) | | |
+| 7 Thruster meja (hanya bila diizinkan) | Tertunda (8 Des, USB, tanpa thruster) | `thruster_bench.py --send`: ArduSub menolak semua motor, "Arm motors before testing motors." (result=4), tidak ada PWM keluar. Ulangi setelah baterai+ESC terpasang dan arm diizinkan |
