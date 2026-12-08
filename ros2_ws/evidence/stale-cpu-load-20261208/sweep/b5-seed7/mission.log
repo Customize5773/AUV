@@ -1,0 +1,85 @@
+[INFO] [launch]: All log files can be found below /home/rasya/AUV/ros2_ws/log/ros/2026-12-08-14-08-03-960021-rasya-Latitude-3450-98203
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [ign-1]: process started with pid [98246]
+[INFO] [parameter_bridge-2]: process started with pid [98248]
+[INFO] [parameter_bridge-3]: process started with pid [98250]
+[INFO] [perception-4]: process started with pid [98252]
+[INFO] [state_estimator-5]: process started with pid [98254]
+[INFO] [propulsion-6]: process started with pid [98256]
+[INFO] [arena_referee-7]: process started with pid [98258]
+[INFO] [command_guard-8]: process started with pid [98260]
+[INFO] [arena_mission-9]: process started with pid [98262]
+[parameter_bridge-2] [INFO] [1796713685.228066909] [sauvc_bridge]: Creating GZ->ROS Bridge: [/clock (ignition.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.229796136] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/contacts (ignition.msgs.Contacts) -> /sauvc/contacts (ros_gz_interfaces/msg/Contacts)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.232356958] [sauvc_bridge]: Creating ROS->GZ Bridge: [/sauvc/cmd_vel (geometry_msgs/msg/Twist) -> /sauvc/cmd_vel (ignition.msgs.Twist)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.233579152] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/odom (ignition.msgs.Odometry) -> /sauvc/odom (nav_msgs/msg/Odometry)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.235192557] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/arena/physics (ignition.msgs.StringMsg) -> /sauvc/arena/physics (std_msgs/msg/String)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.236337948] [sauvc_bridge]: Creating ROS->GZ Bridge: [/sauvc/payload/release (std_msgs/msg/Bool) -> /sauvc/payload/release (ignition.msgs.Boolean)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.237330488] [sauvc_bridge]: Creating ROS->GZ Bridge: [/sauvc/thrusters (std_msgs/msg/String) -> /sauvc/thrusters (ignition.msgs.StringMsg)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.238263170] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/sensors (ignition.msgs.StringMsg) -> /sauvc/sensors (std_msgs/msg/String)] (Lazy 0)
+[parameter_bridge-3] [INFO] [1796713685.239013129] [sauvc_camera_bridge]: Creating GZ->ROS Bridge: [/sauvc/camera_front/image_raw (ignition.msgs.Image) -> /sauvc/camera_front/image_raw (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.239252704] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/dynamics/telemetry (ignition.msgs.StringMsg) -> /sauvc/dynamics/telemetry (std_msgs/msg/String)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.239854681] [sauvc_bridge]: Creating ROS->GZ Bridge: [/sauvc/payload/grip (std_msgs/msg/Bool) -> /sauvc/payload/grip (ignition.msgs.Boolean)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.240312655] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/acoustics (ignition.msgs.StringMsg) -> /sauvc/acoustics (std_msgs/msg/String)] (Lazy 0)
+[parameter_bridge-3] [INFO] [1796713685.241121151] [sauvc_camera_bridge]: Creating GZ->ROS Bridge: [/sauvc/camera_bottom/image_raw (ignition.msgs.Image) -> /sauvc/camera_bottom/image_raw (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796713685.242799799] [sauvc_bridge]: Passing message from ROS std_msgs/msg/String to Gazebo gz.msgs.StringMsg (showing msg only once per type)
+[parameter_bridge-2] [INFO] [1796713685.253249676] [sauvc_bridge]: Passing message from ROS geometry_msgs/msg/Twist to Gazebo gz.msgs.Twist (showing msg only once per type)
+[parameter_bridge-2] [INFO] [1796713721.016225540] [sauvc_bridge]: Passing message from ROS std_msgs/msg/Bool to Gazebo gz.msgs.Boolean (showing msg only once per type)
+[arena_mission-9] [INFO] [1796713721.074008911] [sauvc_arena]: DIVE: 
+[arena_mission-9] [INFO] [1796713724.716172007] [sauvc_arena]: NAVIGATE: 
+[arena_mission-9] [INFO] [1796713758.365837372] [sauvc_arena]: WAIT_ORDER: 
+[arena_mission-9] [INFO] [1796713758.415448045] [sauvc_arena]: FIND_FLARE: 
+[arena_mission-9] [INFO] [1796713762.865671076] [sauvc_arena]: APPROACH_FLARE: 
+[arena_mission-9] [INFO] [1796713795.617627075] [sauvc_arena]: BUMP_FLARE: 
+[arena_mission-9] [INFO] [1796713798.165990820] [sauvc_arena]: BACK_OFF: 
+[arena_mission-9] [INFO] [1796713801.818259704] [sauvc_arena]: FIND_FLARE: 
+[arena_mission-9] [INFO] [1796713801.868155442] [sauvc_arena]: APPROACH_FLARE: 
+[arena_mission-9] [INFO] [1796713821.971263671] [sauvc_arena]: BUMP_FLARE: 
+[arena_mission-9] [INFO] [1796713824.465617924] [sauvc_arena]: BACK_OFF: 
+[arena_mission-9] [INFO] [1796713828.115859290] [sauvc_arena]: FIND_FLARE: 
+[arena_mission-9] [INFO] [1796713828.166478823] [sauvc_arena]: APPROACH_FLARE: 
+[arena_mission-9] [INFO] [1796713852.716819311] [sauvc_arena]: BUMP_FLARE: 
+[arena_mission-9] [INFO] [1796713855.266726518] [sauvc_arena]: BACK_OFF: 
+[arena_mission-9] [INFO] [1796713858.716575248] [sauvc_arena]: TO_TARGET_ZONE: 
+[arena_mission-9] [INFO] [1796713876.866278498] [sauvc_arena]: SCAN_DRUMS: 
+[arena_mission-9] [INFO] [1796713876.916664685] [sauvc_arena]: ALIGN_DRUM: 
+[arena_mission-9] [INFO] [1796713907.116292228] [sauvc_arena]: BRAKE_RELEASE: 
+[arena_mission-9] [INFO] [1796713909.715581950] [sauvc_arena]: WAIT_PAYLOAD: 
+[arena_mission-9] [INFO] [1796713911.417253449] [sauvc_arena]: CLEAR_DRUM: 
+[arena_mission-9] [INFO] [1796713918.165649314] [sauvc_arena]: EXIT_TARGET_ZONE: 
+[arena_mission-9] [INFO] [1796713926.015754773] [sauvc_arena]: TO_PICKUP: 
+[arena_mission-9] [INFO] [1796713933.665984463] [sauvc_arena]: ALIGN_PICKUP: 
+[arena_mission-9] [INFO] [1796713948.516564884] [sauvc_arena]: DESCEND_PICKUP: 
+[arena_mission-9] [INFO] [1796713961.065727129] [sauvc_arena]: LIFT_PICKUP: 
+[arena_mission-9] [INFO] [1796713983.866593323] [sauvc_arena]: TO_SQUARE: 
+[arena_mission-9] [INFO] [1796714022.367539332] [sauvc_arena]: FIND_SQUARE: 
+[arena_mission-9] [INFO] [1796714026.566020059] [sauvc_arena]: ALIGN_SQUARE: 
+[arena_mission-9] [INFO] [1796714043.717570025] [sauvc_arena]: SURFACE: 
+[arena_mission-9] [INFO] [1796714050.466337560] [sauvc_arena]: STOP: 
+[arena_mission-9] [INFO] [1796714051.715819351] [sauvc_arena]: DONE: 
+[command_guard-8] [ERROR] [1796714054.705320611] [sauvc_command_guard]: stale_sensors
+[ign-1] [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::Joint | sauvc_deployment_anchor) The name [fixed] is a duplicate, so it has been renamed to [fixed(1)]
+[INFO] [ign-1]: process has finished cleanly [pid 98246]
+[INFO] [launch]: process[ign-1] was required: shutting down launched system
+[INFO] [arena_mission-9]: sending signal 'SIGINT' to process[arena_mission-9]
+[INFO] [command_guard-8]: sending signal 'SIGINT' to process[command_guard-8]
+[INFO] [arena_referee-7]: sending signal 'SIGINT' to process[arena_referee-7]
+[INFO] [propulsion-6]: sending signal 'SIGINT' to process[propulsion-6]
+[INFO] [state_estimator-5]: sending signal 'SIGINT' to process[state_estimator-5]
+[INFO] [perception-4]: sending signal 'SIGINT' to process[perception-4]
+[INFO] [parameter_bridge-3]: sending signal 'SIGINT' to process[parameter_bridge-3]
+[INFO] [parameter_bridge-2]: sending signal 'SIGINT' to process[parameter_bridge-2]
+[INFO] [parameter_bridge-3]: process has finished cleanly [pid 98250]
+[INFO] [parameter_bridge-2]: process has finished cleanly [pid 98248]
+[INFO] [arena_mission-9]: process has finished cleanly [pid 98262]
+[INFO] [launch]: process[arena_mission-9] was required: shutting down launched system
+[INFO] [propulsion-6]: process has finished cleanly [pid 98256]
+[INFO] [launch]: process[propulsion-6] was required: shutting down launched system
+[INFO] [state_estimator-5]: process has finished cleanly [pid 98254]
+[INFO] [launch]: process[state_estimator-5] was required: shutting down launched system
+[INFO] [command_guard-8]: process has finished cleanly [pid 98260]
+[INFO] [arena_referee-7]: process has finished cleanly [pid 98258]
+[INFO] [launch]: process[command_guard-8] was required: shutting down launched system
+[INFO] [launch]: process[arena_referee-7] was required: shutting down launched system
+[INFO] [perception-4]: process has finished cleanly [pid 98252]
+[INFO] [launch]: process[perception-4] was required: shutting down launched system

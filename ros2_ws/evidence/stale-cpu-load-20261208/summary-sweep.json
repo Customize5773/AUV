@@ -9,8 +9,10 @@
   "6 burners": "ABORT; stale_sensors at sim 20.38 s age 0.304; max gap 157 ms",
   "9 burners": "ABORT; stale_sensors at sim 25.32 s age 0.301; max gap 133 ms",
   "12 burners": "ABORT; stale_sensors at sim 27.06 s age 0.313",
-  "24 burners (seed 42)": "ABORT; stale_sensors at sim 18.77 s age 0.314"
+  "24 burners (seed 42)": "ABORT; stale_sensors at sim 18.77 s age 0.314",
+  "4 burners": "DONE; stale_sensors only after DONE (sim 289.3); peak age while valid 0.290 s; max ROS sensor gap 341 ms (not aborted)",
+  "5 burners": "DONE; stale_sensors only after DONE (sim 289.7); peak age while valid 0.288 s; max ROS sensor gap 91 ms"
  },
- "threshold": "between 3 and 6 busy processes on 12 cores (25-50 percent of cores) for seed 7",
- "caveat": "One seed, one run per level; the interval is not narrowed (4,5 untested) and not repeated. Peak sensor age stays near the 0.3 s guard in every run, so the guard has almost no margin under contention."
+ "threshold": "between 5 and 6 busy processes on 12 cores (about 42-50 percent of cores) for seed 7",
+ "caveat": "One seed, one run per level, not repeated; 5 vs 6 may flip between runs. The 4-burner run had a 341 ms ROS sensor gap yet completed, so the 0.3 s guard is crossed without abort in some cases (health recovers or the gap falls outside the guarded phase); not analysed. Peak age while valid stays near 0.3 s in every run."
 }
