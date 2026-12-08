@@ -8,6 +8,111 @@ Dokumen ini menjadi pintu masuk bagi anggota tim Program, Elektrikal, Mekanik, d
 
 Topologi mencerminkan source di repositori **AUV2027** serta hasil validasi Jetson dan Pixhawk. Status perangkat dan layanan diperiksa kembali saat dokumen dibuat. Detail konektor, pin, tegangan catu daya robot, dan kanal thruster yang belum dikonfirmasi diberi label **belum ditetapkan**.
 
+## 0. Mulai di sini: cara kerja folder autonomy (7 Desember 2026)
+
+Bagian ini menggantikan bagian 7.4 dan struktur source pada bagian 8 yang masih memakai HydroShips. Bagian 1–12 tetap disimpan sebagai riwayat. Intinya: semua kode yang nanti berjalan di Jetson pada kapal nyata berada di `autonomy/`; `ros2_ws/` hanya simulator untuk menguji dan menghasilkan kode itu.
+
+Sebelumnya logika misi, persepsi dan estimator bercampur dengan kode Gazebo dan referee di `ros2_ws/src/sauvc_sim/`. Akibatnya sulit membedakan kode yang akan dibawa ke kapal dan kode yang hanya ada untuk simulasi.
+
+### 0.1 Tiga folder, tiga peran
+
+| Folder | Isi | Kapan diedit |
+|---|---|---|
+| `autonomy/` | Otak kapal: misi ARENA dan kualifikasi, persepsi, tracking, estimator, geometri, aturan lomba. Python murni. | Saat mengubah perilaku AUV. Kode ini yang dibawa ke Jetson. |
+| `ros2_ws/` | Simulator: dunia Gazebo, dinamika tujuh thruster, sensor virtual, node ROS 2, referee, alat uji dan bukti run. | Saat mengubah dunia simulasi, cara menguji, atau node ROS. |
+| `vision-test/` | Eksperimen detektor (YOLOv8n/YOLO11n, verifier, selector). Diabaikan Git. | Saat memilih atau melatih detektor. Belum tersambung ke `autonomy/`. |
+
+### 0.2 Arah ketergantungan
+
+Ketergantungan hanya satu arah. Simulator boleh memakai `autonomy`. `autonomy` tidak boleh memakai simulator, ROS 2, atau Gazebo, karena di kapal tidak ada Gazebo dan referee.
+
+```
+autonomy/auv_autonomy      otak kapal, Python murni (+ numpy)
+        ^
+        |  diimpor oleh
+        |
+ros2_ws/ sauvc_sim         simulator: Gazebo, node ROS, referee
+        |
+        +-- nanti juga --> node kapal di Jetson: Pixhawk + kamera DWE (belum dibuat)
+```
+
+Aturan ini dijaga otomatis oleh `autonomy/tests/test_no_simulator_imports.py`. Tes gagal jika ada file di `auv_autonomy/` yang mengimpor `rclpy`, `ros_gz_interfaces`, `sauvc_sim` atau Gazebo.
+
+### 0.3 Isi `autonomy/auv_autonomy`
+
+| Modul | Fungsi |
+|---|---|
+| `arena_mission.py` | State machine misi ARENA (`ArenaController`): flare, gate, drum, pickup bola, Surfacing Square, abort. |
+| `qualification.py` | Misi kualifikasi (`QualificationController`): gate pergi, U-turn, gate kembali, surface, stop. |
+| `gate_detection.py`, `object_detection.py` | Deteksi gate, flare, drum dan bola dari citra kamera. |
+| `tracking.py` | Menjaga identitas target antarframe. |
+| `state_estimation.py` | Estimator posisi/orientasi dari AHRS, tekanan dan DVL. |
+| `camera_geometry.py`, `vehicle_geometry.py`, `geometry.py` | Proyeksi kamera ke dunia, dimensi badan AUV, sudut dan dasar kolam. |
+| `rules2027.py` | Geometri dan aturan lomba 2027. |
+
+Dimensi badan AUV (`HULL_MIN`, `HULL_MAX`) ditulis tetap di `vehicle_geometry.py`. Tes simulator `test_vehicle_geometry` gagal jika mesh 3D berubah tanpa nilai ini ikut diperbarui.
+
+### 0.4 Alur data satu siklus misi
+
+Setiap modul berbicara lewat topic ROS 2. Logika misi tidak tahu apakah datanya berasal dari Gazebo atau kapal.
+
+```
+sensor + kamera --> state_estimator --> /sauvc/state/odom, /sauvc/state/health
+kamera          --> perception      --> /sauvc/perception/<kamera>
+                         |
+                         v
+                  arena_mission (ArenaController dari autonomy)
+                         | /sauvc/mission/cmd_vel
+                         v
+                  command_guard  --> /sauvc/cmd_vel
+                         v
+                  propulsion (mixer) --> /sauvc/thrusters
+```
+
+| Ujung | Di simulator | Di kapal nyata |
+|---|---|---|
+| Masukan sensor `/sauvc/sensors` | Plugin sensor Gazebo | Pixhawk/ArduSub (AHRS, tekanan) dan DVL. Belum dibuat. |
+| Masukan kamera | Kamera depan dan bawah Gazebo | Kamera DWE lewat USB Jetson. Uji meja sudah, integrasi belum. |
+| Keluaran `/sauvc/thrusters` | Plugin dinamika tujuh thruster | Perintah ke Pixhawk. Belum dibuat dan belum divalidasi. |
+
+### 0.5 File alias di `ros2_ws`
+
+File lama seperti `ros2_ws/src/sauvc_sim/sauvc_sim/arena_mission.py` masih ada, tetapi isinya hanya alias empat baris yang meneruskan ke modul di `autonomy/`. Alias ini membuat node ROS, tool uji dan 222 tes simulator tetap berjalan tanpa diubah. Jangan menulis kode di file alias. Edit selalu di `autonomy/auv_autonomy/`.
+
+`ros2_ws/tools/ros.sh` menambahkan `autonomy/` ke `PYTHONPATH`, sehingga setiap perintah lewat `ros.sh` (tes, launch, `check_arena`) otomatis memakai kode terbaru dari `autonomy/`.
+
+### 0.6 Cara kerja sehari-hari
+
+1. **Edit.** Ubah perilaku AUV di `autonomy/auv_autonomy/`.
+2. **Tes kode kapal tanpa ROS.** Jalankan dari `/home/rasya/AUV`:
+   ```bash
+   python3 -m unittest discover -s autonomy/tests -q
+   ```
+3. **Tes simulator.** Saat ini 222 tes:
+   ```bash
+   cd ros2_ws
+   bash tools/ros.sh python -m pytest -q src/sauvc_sim/test
+   ```
+4. **Misi penuh di Gazebo.** Simpan bukti di direktori baru. Tambahkan `--gui --pov` untuk melihat.
+   ```bash
+   out=$(mktemp -d evidence/run-XXXX)
+   bash tools/ros.sh python tools/check_arena.py --edition 2027 --compact --extended \
+     --vehicle-model dynamic --pinger-drum 4 --output "$out/mission.json"
+   ```
+5. **Ke Jetson.** Commit dan push dari laptop, lalu `git pull` di `/home/aero/AUV`. Di Jetson tambahkan `export PYTHONPATH=/home/aero/AUV/autonomy:$PYTHONPATH`.
+
+### 0.7 Yang belum siap untuk kapal nyata
+
+- Misi masih membaca hasil referee simulator. `ArenaController.command(pose, t, judgement)` memakai field seperti `navigation_passed`, `payload_grasped`, `payload_retrieved`, `fallen_flares`, `target_zone_exited`, `reacquisition_crossed` dan `passed`. Di kapal tidak ada referee. Setiap field harus diganti bukti onboard (kamera, sensor gripper, posisi estimasi). Ini syarat terbesar sebelum misi dapat berjalan di kapal.
+- Node misi mewajibkan topic `contacts` dari Gazebo saat preflight (`arena_runtime.py`). Kapal tidak mempunyai topic ini.
+- Node ROS dan mixer belum dipindah. `arena_runtime.py`, `runtime.py`, `physical_runtime.py`, `perception.py` dan `PropulsionController` di `dynamics.py` masih bercampur dengan peran simulator.
+- Adapter hardware belum ada: Pixhawk ke `/sauvc/sensors`, DWE ke topic kamera, `/sauvc/thrusters` ke Pixhawk.
+- Detektor dari `vision-test` belum tersambung. Persepsi di `autonomy/` saat ini memakai deteksi berbasis warna/geometri.
+
+### 0.8 Batas bukti
+
+Pemisahan ini diverifikasi dengan 222 tes simulator, tes penjaga impor, impor paket dengan Python biasa tanpa ROS, dan misi ARENA extended penuh di Gazebo (drum 4, seed 91) yang mencapai `DONE` dengan shutdown bersih. Semua bukti ini berasal dari simulator. Belum ada kode `autonomy/` yang dijalankan di Jetson atau di kapal.
+
 ## Daftar isi
 
 1. [Gambaran sistem dan istilah](#1-gambaran-sistem-dan-istilah)
