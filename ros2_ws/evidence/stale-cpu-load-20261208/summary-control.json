@@ -1,0 +1,11 @@
+{
+ "date": "2026-12-08",
+ "load": "none (0 burners)",
+ "seed": 7,
+ "result": "DONE, passed=true, exit 0",
+ "ros_max_gap_s": 1.347,
+ "gap_location": "startup, +0.6 s wall, sim 0.002->0.012 (native producer shows the same 1.347 s, i.e. before the first sensor sample)",
+ "midmission_max_gap_s": 0.055,
+ "invalid_health_after_sim1": "25 samples, all after DONE at +299.9..+300.4 s wall (shutdown), reason stale_sensors",
+ "conclusion": "Same seed passes unloaded and aborts with 12 and 24 busy processes (seeds 7 and 42 respectively used; seed 7 for 12). The abort is load dependent, not caused by the code changes of 2026-12-08."
+}
