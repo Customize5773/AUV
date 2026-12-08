@@ -1,0 +1,12 @@
+{
+ "date": "2026-12-08",
+ "load": "12 busy-loop python processes on 12 cores (load average 14.7)",
+ "seed": 7,
+ "mission": "extended drum 4, dynamic, compact, native+ROS observers",
+ "result": "ABORT controller_aborted (exit 1), early phase (state ABORT directly after WAIT)",
+ "stale_sensors": "reproduced: state/health valid=false reason=stale_sensors at sim 27.06 s, sensor_age 0.313 s (> 0.3 s guard)",
+ "ros_sensor_gap_max_s": 0.184,
+ "native_producer_gap_max_s": 0.065,
+ "peak_age_while_valid_s": 0.294,
+ "caveat": "Seed 7, not 42, so not paired with the 24-burner run. Unloaded control for seed 7 was still running when this was committed; without it, a load-independent cause of the early ABORT is not excluded. Abort trigger not isolated."
+}
