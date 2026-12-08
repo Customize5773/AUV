@@ -85,8 +85,10 @@ Lulus: putar CW → `yaw_deg` **naik** (ArduPilot NED: CW = positif). Estimator 
 ## 6. Adapter sensor, pasif
 
 ```bash
+.venv-vehicle/bin/python tools/request_rates.py "$PIX"            # wajib setiap setelah Pixhawk reboot
 .venv-vehicle/bin/python tools/sensor_adapter_passive.py "$PIX" --seconds 20
 ```
+Tanpa `request_rates.py`, stream default ArduSub sekitar 2 Hz lebih tua dari batas adapter 0,25 s → `stale_imu` (terbukti 8 Desember). `request_rates.py` hanya meminta laju pesan (RAW_IMU 20 Hz, SCALED_PRESSURE2 10 Hz), hilang saat reboot, tidak menyentuh parameter/motor. Di laptop ganti `.venv-vehicle/bin/python` dengan `ros2_ws/.venv-ros310/bin/python`.
 Lulus: `"estimator_ok"` > 0, `not_ready` kosong atau hanya di detik awal, `last.depth_m` ≈ 0 di udara (±0,3 m), `last.yaw_rad` berubah bila kendaraan diputar. `missing_pressure` = langkah 4 gagal. Skrip ini hanya menerima; tidak mengirim apa pun. DVL tidak diperlukan.
 
 ## 7. Uji thruster di meja — TERKUNCI
@@ -108,7 +110,7 @@ Hentikan seketika bila ada putaran tak terduga, panas, atau bau.
 | 1 Jetson | | |
 | 2 Perangkat | | |
 | 3 Telemetry / kamera | | |
-| 4 SCALED_PRESSURE2 | | |
-| 5 Arah heading | | |
-| 6 Adapter pasif | | |
+| 4 SCALED_PRESSURE2 | Gagal (8 Des, laptop USB) | 0 pesan. `BARO_PROBE_EXT=768`, `BARO_EXT_BUS=1` benar; `BARO2_DEVID=0` → tidak terdeteksi saat boot. Cek kabel I2C/daya lalu reboot. Bukti `evidence/pixhawk-passive-20261208/` |
+| 5 Arah heading | Sebagian (8 Des, laptop USB) | Putar CW → yaw NED naik +69,7° (lulus tanda yaw). Saat diam 25 s: gyro integral 0,0° tetapi yaw NED bergeser −32,4° (≈ −1°/s) → EKF menarik heading ke magnetometer; kalibrasi kompas/interferensi logam belum diperiksa. Tanda gyro FLU setelah adapter belum terbukti terukur (perlu rotasi ulang). Bukti `evidence/pixhawk-passive-20261208/heading-*.txt` |
+| 6 Adapter pasif | Gagal (8 Des) | Setelah `request_rates.py`: hanya `missing_pressure` (langkah 4). IMU segar 20 Hz |
 | 7 Thruster meja (hanya bila diizinkan) | | |
