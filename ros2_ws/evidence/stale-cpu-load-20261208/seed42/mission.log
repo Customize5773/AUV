@@ -1,0 +1,51 @@
+[INFO] [launch]: All log files can be found below /home/rasya/AUV/ros2_ws/log/ros/2026-12-08-09-31-54-281815-rasya-Latitude-3450-49894
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [ign-1]: process started with pid [50009]
+[INFO] [parameter_bridge-2]: process started with pid [50011]
+[INFO] [parameter_bridge-3]: process started with pid [50013]
+[INFO] [perception-4]: process started with pid [50015]
+[INFO] [state_estimator-5]: process started with pid [50017]
+[INFO] [propulsion-6]: process started with pid [50019]
+[INFO] [arena_referee-7]: process started with pid [50021]
+[INFO] [command_guard-8]: process started with pid [50023]
+[INFO] [arena_mission-9]: process started with pid [50025]
+[parameter_bridge-2] [INFO] [1796697116.156708566] [sauvc_bridge]: Creating GZ->ROS Bridge: [/clock (ignition.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.158668499] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/contacts (ignition.msgs.Contacts) -> /sauvc/contacts (ros_gz_interfaces/msg/Contacts)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.183169493] [sauvc_bridge]: Creating ROS->GZ Bridge: [/sauvc/cmd_vel (geometry_msgs/msg/Twist) -> /sauvc/cmd_vel (ignition.msgs.Twist)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.184876703] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/odom (ignition.msgs.Odometry) -> /sauvc/odom (nav_msgs/msg/Odometry)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.208270869] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/arena/physics (ignition.msgs.StringMsg) -> /sauvc/arena/physics (std_msgs/msg/String)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.209136376] [sauvc_bridge]: Creating ROS->GZ Bridge: [/sauvc/payload/release (std_msgs/msg/Bool) -> /sauvc/payload/release (ignition.msgs.Boolean)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.209912759] [sauvc_bridge]: Creating ROS->GZ Bridge: [/sauvc/thrusters (std_msgs/msg/String) -> /sauvc/thrusters (ignition.msgs.StringMsg)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.210638435] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/sensors (ignition.msgs.StringMsg) -> /sauvc/sensors (std_msgs/msg/String)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.227123754] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/dynamics/telemetry (ignition.msgs.StringMsg) -> /sauvc/dynamics/telemetry (std_msgs/msg/String)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.232361559] [sauvc_bridge]: Creating ROS->GZ Bridge: [/sauvc/payload/grip (std_msgs/msg/Bool) -> /sauvc/payload/grip (ignition.msgs.Boolean)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.238852519] [sauvc_bridge]: Creating GZ->ROS Bridge: [/sauvc/acoustics (ignition.msgs.StringMsg) -> /sauvc/acoustics (std_msgs/msg/String)] (Lazy 0)
+[parameter_bridge-3] [INFO] [1796697116.239170077] [sauvc_camera_bridge]: Creating GZ->ROS Bridge: [/sauvc/camera_front/image_raw (ignition.msgs.Image) -> /sauvc/camera_front/image_raw (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-3] [INFO] [1796697116.243735569] [sauvc_camera_bridge]: Creating GZ->ROS Bridge: [/sauvc/camera_bottom/image_raw (ignition.msgs.Image) -> /sauvc/camera_bottom/image_raw (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1796697116.788177372] [sauvc_bridge]: Passing message from ROS std_msgs/msg/String to Gazebo gz.msgs.StringMsg (showing msg only once per type)
+[parameter_bridge-2] [INFO] [1796697117.899572280] [sauvc_bridge]: Passing message from ROS geometry_msgs/msg/Twist to Gazebo gz.msgs.Twist (showing msg only once per type)
+[ign-1] [1;32mMsg[0m [NameManager::issueNewName] (Skeleton::Joint | sauvc_deployment_anchor) The name [fixed] is a duplicate, so it has been renamed to [fixed(1)]
+[INFO] [ign-1]: process has finished cleanly [pid 50009]
+[INFO] [launch]: process[ign-1] was required: shutting down launched system
+[INFO] [arena_mission-9]: sending signal 'SIGINT' to process[arena_mission-9]
+[INFO] [command_guard-8]: sending signal 'SIGINT' to process[command_guard-8]
+[INFO] [arena_referee-7]: sending signal 'SIGINT' to process[arena_referee-7]
+[INFO] [propulsion-6]: sending signal 'SIGINT' to process[propulsion-6]
+[INFO] [state_estimator-5]: sending signal 'SIGINT' to process[state_estimator-5]
+[INFO] [perception-4]: sending signal 'SIGINT' to process[perception-4]
+[INFO] [parameter_bridge-3]: sending signal 'SIGINT' to process[parameter_bridge-3]
+[INFO] [parameter_bridge-2]: sending signal 'SIGINT' to process[parameter_bridge-2]
+[INFO] [parameter_bridge-3]: process has finished cleanly [pid 50013]
+[INFO] [parameter_bridge-2]: process has finished cleanly [pid 50011]
+[INFO] [state_estimator-5]: process has finished cleanly [pid 50017]
+[INFO] [launch]: process[state_estimator-5] was required: shutting down launched system
+[INFO] [arena_mission-9]: process has finished cleanly [pid 50025]
+[INFO] [launch]: process[arena_mission-9] was required: shutting down launched system
+[INFO] [arena_referee-7]: process has finished cleanly [pid 50021]
+[INFO] [launch]: process[arena_referee-7] was required: shutting down launched system
+[INFO] [perception-4]: process has finished cleanly [pid 50015]
+[INFO] [launch]: process[perception-4] was required: shutting down launched system
+[INFO] [propulsion-6]: process has finished cleanly [pid 50019]
+[INFO] [launch]: process[propulsion-6] was required: shutting down launched system
+[INFO] [command_guard-8]: process has finished cleanly [pid 50023]
+[INFO] [launch]: process[command_guard-8] was required: shutting down launched system

@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-08",
+ "load": "24 busy-loop python processes on 12 cores (load average 22.6)",
+ "seed": 42,
+ "mission": "extended drum 4, dynamic, compact, native+ROS observers",
+ "result": "ABORT controller_aborted at sim 17.8 s (preflight/early phase, before TO_SQUARE); exit 1",
+ "stale_sensors": "reproduced: state/health valid=false reason=stale_sensors at sim 18.77 s, sensor_age 0.314 s (> 0.3 s guard)",
+ "ros_sensor_gap_max_s": 0.211,
+ "native_producer_gap_max_s": 0.066,
+ "peak_age_while_valid_s": 0.296,
+ "interpretation": "Gazebo producer stayed within 66 ms; the extra delay arose in the ROS consumers under CPU starvation. Peak age 0.3 s, not the 40.97 s of 30 Nov, so the historical stall is NOT explained.",
+ "caveat": "Probe records the ABORT transition ~3 s wall before the first invalid health sample it saw; the exact trigger of the abort was not isolated. Single run, single load level."
+}
