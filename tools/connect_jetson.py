@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+    #!/usr/bin/env python3
 """Laptop: connect to roverhyd, wait for SSH, then open the remote project."""
 import shutil
 import subprocess
