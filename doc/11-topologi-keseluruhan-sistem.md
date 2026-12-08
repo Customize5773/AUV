@@ -19,7 +19,7 @@ Sebelumnya logika misi, persepsi dan estimator bercampur dengan kode Gazebo dan 
 | Folder | Isi | Kapan diedit |
 |---|---|---|
 | `autonomy/` | Otak kapal: misi ARENA dan kualifikasi, persepsi, tracking, estimator, geometri, aturan lomba. Python murni. | Saat mengubah perilaku AUV. Kode ini yang dibawa ke Jetson. |
-| `ros2_ws/` | Simulator: dunia Gazebo, dinamika tujuh thruster, sensor virtual, node ROS 2, referee, alat uji dan bukti run. | Saat mengubah dunia simulasi, cara menguji, atau node ROS. |
+| `ros2_ws/` | Simulator: dunia Gazebo, dinamika tujuh thruster, sensor virtual, node ROS 2, referee, alat uji dan bukti run. Termasuk launch mode video (`video:=true`). | Saat mengubah dunia simulasi, cara menguji, atau node ROS. |
 | `vision-test/` | Eksperimen detektor (YOLOv8n/YOLO11n, verifier, selector). Diabaikan Git. | Saat memilih atau melatih detektor. Belum tersambung ke `autonomy/`. |
 
 ### 0.2 Arah ketergantungan
@@ -46,9 +46,12 @@ Aturan ini dijaga otomatis oleh `autonomy/tests/test_no_simulator_imports.py`. T
 | `qualification.py` | Misi kualifikasi (`QualificationController`): gate pergi, U-turn, gate kembali, surface, stop. |
 | `gate_detection.py`, `object_detection.py` | Deteksi gate, flare, drum dan bola dari citra kamera. |
 | `tracking.py` | Menjaga identitas target antarframe. |
-| `state_estimation.py` | Estimator posisi/orientasi dari AHRS, tekanan dan DVL. |
+| `state_estimation.py` | Estimator posisi/orientasi dari AHRS, tekanan dan DVL. Opsi `use_dvl=False` untuk mode video (hanya yaw dan kedalaman valid). |
 | `camera_geometry.py`, `vehicle_geometry.py`, `geometry.py` | Proyeksi kamera ke dunia, dimensi badan AUV, sudut dan dasar kolam. |
 | `rules2027.py` | Geometri dan aturan lomba 2027. |
+| `video_mission.py` | Mode video SAUVC: selam, lurus berbasis waktu, putar 180° searah jarum jam, kembali, naik. Hanya heading (IMU) dan kedalaman (tekanan), tanpa DVL. |
+| `pixhawk_sensors.py` | Adapter MAVLink Pixhawk (`RAW_IMU`/`SCALED_IMU`, `SCALED_PRESSURE2`) ke paket `/sauvc/sensors`. Hanya menerima, tidak mengirim. |
+| `thruster_output.py` | Gerbang pengaman `/sauvc/thrusters` ke Pixhawk: keluaran nol bila data basi, disarm, kill aktif atau estimator tidak valid. Tes kering, belum terhubung hardware. |
 
 Dimensi badan AUV (`HULL_MIN`, `HULL_MAX`) ditulis tetap di `vehicle_geometry.py`. Tes simulator `test_vehicle_geometry` gagal jika mesh 3D berubah tanpa nilai ini ikut diperbarui.
 
@@ -104,9 +107,9 @@ File lama seperti `ros2_ws/src/sauvc_sim/sauvc_sim/arena_mission.py` masih ada, 
 ### 0.7 Yang belum siap untuk kapal nyata
 
 - Misi masih membaca hasil referee simulator. `ArenaController.command(pose, t, judgement)` memakai field seperti `navigation_passed`, `payload_grasped`, `payload_retrieved`, `fallen_flares`, `target_zone_exited`, `reacquisition_crossed` dan `passed`. Di kapal tidak ada referee. Setiap field harus diganti bukti onboard (kamera, sensor gripper, posisi estimasi). Ini syarat terbesar sebelum misi dapat berjalan di kapal.
-- Node misi mewajibkan topic `contacts` dari Gazebo saat preflight (`arena_runtime.py`). Kapal tidak mempunyai topic ini.
+- Node misi masih menunggu hasil referee saat preflight (`arena_runtime.py`). Topic `contacts` Gazebo sudah hanya untuk referee; kapal tidak mempunyai referee maupun topic itu.
 - Node ROS dan mixer belum dipindah. `arena_runtime.py`, `runtime.py`, `physical_runtime.py`, `perception.py` dan `PropulsionController` di `dynamics.py` masih bercampur dengan peran simulator.
-- Adapter hardware belum ada: Pixhawk ke `/sauvc/sensors`, DWE ke topic kamera, `/sauvc/thrusters` ke Pixhawk.
+- **Adapter hardware baru teruji dengan data tiruan:** adapter Pixhawk ke `/sauvc/sensors` (`pixhawk_sensors.py`) dan gerbang pengaman `/sauvc/thrusters` (`thruster_output.py`) sudah ada, tetapi belum pernah dijalankan pada Pixhawk nyata. `SCALED_PRESSURE2` (Bar30) belum pernah terlihat. Pengirim MAVLink ke Pixhawk sengaja belum ditulis. Adapter kamera DWE ke topic kamera belum ada.
 - Detektor dari `vision-test` belum tersambung. Persepsi di `autonomy/` saat ini memakai deteksi berbasis warna/geometri.
 
 ### 0.8 Batas bukti
