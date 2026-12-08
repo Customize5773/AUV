@@ -1,0 +1,238 @@
+{
+  "state": "DONE",
+  "reason": "",
+  "history": [
+    {
+      "state": "DIVE",
+      "time": 28.054,
+      "reason": ""
+    },
+    {
+      "state": "NAVIGATE",
+      "time": 31.202,
+      "reason": ""
+    },
+    {
+      "state": "WAIT_ORDER",
+      "time": 56.746,
+      "reason": ""
+    },
+    {
+      "state": "FIND_FLARE",
+      "time": 56.784,
+      "reason": ""
+    },
+    {
+      "state": "APPROACH_FLARE",
+      "time": 61.184,
+      "reason": ""
+    },
+    {
+      "state": "BUMP_FLARE",
+      "time": 86.49,
+      "reason": ""
+    },
+    {
+      "state": "BACK_OFF",
+      "time": 88.568,
+      "reason": ""
+    },
+    {
+      "state": "FIND_FLARE",
+      "time": 91.394,
+      "reason": ""
+    },
+    {
+      "state": "APPROACH_FLARE",
+      "time": 91.438,
+      "reason": ""
+    },
+    {
+      "state": "BUMP_FLARE",
+      "time": 107.422,
+      "reason": ""
+    },
+    {
+      "state": "BACK_OFF",
+      "time": 109.422,
+      "reason": ""
+    },
+    {
+      "state": "FIND_FLARE",
+      "time": 112.25,
+      "reason": ""
+    },
+    {
+      "state": "APPROACH_FLARE",
+      "time": 112.296,
+      "reason": ""
+    },
+    {
+      "state": "BUMP_FLARE",
+      "time": 131.934,
+      "reason": ""
+    },
+    {
+      "state": "BACK_OFF",
+      "time": 134.012,
+      "reason": ""
+    },
+    {
+      "state": "TO_TARGET_ZONE",
+      "time": 136.862,
+      "reason": ""
+    },
+    {
+      "state": "SCAN_DRUMS",
+      "time": 151.378,
+      "reason": ""
+    },
+    {
+      "state": "ALIGN_DRUM",
+      "time": 151.416,
+      "reason": ""
+    },
+    {
+      "state": "BRAKE_RELEASE",
+      "time": 175.276,
+      "reason": ""
+    },
+    {
+      "state": "WAIT_PAYLOAD",
+      "time": 177.282,
+      "reason": ""
+    },
+    {
+      "state": "CLEAR_DRUM",
+      "time": 178.602,
+      "reason": ""
+    },
+    {
+      "state": "EXIT_TARGET_ZONE",
+      "time": 183.776,
+      "reason": ""
+    },
+    {
+      "state": "TO_PICKUP",
+      "time": 189.99,
+      "reason": ""
+    },
+    {
+      "state": "ALIGN_PICKUP",
+      "time": 196.238,
+      "reason": ""
+    },
+    {
+      "state": "DESCEND_PICKUP",
+      "time": 208.896,
+      "reason": ""
+    },
+    {
+      "state": "LIFT_PICKUP",
+      "time": 218.324,
+      "reason": ""
+    },
+    {
+      "state": "TO_SQUARE",
+      "time": 235.968,
+      "reason": ""
+    },
+    {
+      "state": "FIND_SQUARE",
+      "time": 265.104,
+      "reason": ""
+    },
+    {
+      "state": "ALIGN_SQUARE",
+      "time": 268.394,
+      "reason": ""
+    },
+    {
+      "state": "SURFACE",
+      "time": 281.872,
+      "reason": ""
+    },
+    {
+      "state": "STOP",
+      "time": 287.294,
+      "reason": ""
+    },
+    {
+      "state": "DONE",
+      "time": 288.312,
+      "reason": ""
+    }
+  ],
+  "state_source": "pressure_gyro_magnetometer_dvl",
+  "targets": {
+    "orange_flare": [
+      5.776223041305004,
+      7.9406894257634715,
+      -1.2414836281580854
+    ],
+    "navigation_gate": [
+      12.740410699766823,
+      8.039968942403812,
+      -1.2260156487494427
+    ],
+    "red_flare": [
+      18.042192396542255,
+      13.994627865866805,
+      -1.601478176808452
+    ],
+    "yellow_flare": [
+      16.213084225729663,
+      6.021023695744045,
+      -1.6007981595326821
+    ],
+    "blue_flare": [
+      16.548340191455623,
+      20.974710451102133,
+      -1.5958177295642058
+    ],
+    "red_drum": [
+      16.61501206783589,
+      9.263553307780064,
+      -6.069780709012029
+    ],
+    "surfacing_square": [
+      7.015096104725078,
+      30.878913117261664,
+      -0.1614631646223323
+    ]
+  },
+  "order": [
+    "blue_flare",
+    "red_flare",
+    "yellow_flare"
+  ],
+  "release_sent": true,
+  "pickup_ball_fix": [
+    22.01578299289127,
+    15.021025238655401,
+    -1.96
+  ],
+  "pickup_fix_time": 218.2,
+  "pickup_fix_count": 118,
+  "pickup_alignment": {
+    "time": 206.864,
+    "heading": 0.5251480918304889,
+    "center": [
+      22.024542565841166,
+      14.995867502793008
+    ],
+    "ball": [
+      22.01075609010426,
+      15.019661169376052
+    ],
+    "source": "bottom_camera"
+  },
+  "acoustic_target": [
+    22.022338643838033,
+    15.00920029702115
+  ],
+  "acoustic_rays": 120,
+  "selected_drum": "pinger",
+  "extended": true,
+  "grip_requested": true
+}
