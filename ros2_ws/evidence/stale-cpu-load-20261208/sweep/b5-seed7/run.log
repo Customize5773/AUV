@@ -1,0 +1,481 @@
+ 
+WAIT 
+DIVE [27.778, 34.0, 0.7, -0.05, 1.5707963299999992]
+NAVIGATE [30.906, 33.99919613961447, 0.6993135303575005, -0.9410039346876958, 1.5684553656160134]
+WAIT_ORDER [56.508, 34.18706498270103, 13.015172840618414, -1.0041003807388331, 1.7729250123000067]
+FIND_FLARE [56.576, 34.18095510493202, 13.0453208953378, -1.0040966620434721, 1.772865242813603]
+APPROACH_FLARE [60.18, 33.13806334433029, 13.583632826661992, -1.452633852331438, 2.7470108503633073]
+BUMP_FLARE [86.496, 21.631814617225555, 16.351920013897452, -1.4534785520182085, 2.9123236508754484]
+BACK_OFF [88.434, 21.258409151282194, 16.439494623819975, -1.459623780308985, 2.9120776743550074]
+FIND_FLARE [91.256, 22.000129832113, 16.264178094261563, -1.489743028090832, 2.9104436256730857]
+APPROACH_FLARE [91.29, 22.010498248039934, 16.26172733171114, -1.4900109226924816, 2.9104146878393355]
+BUMP_FLARE [107.202, 27.38480175346818, 17.813068977696105, -1.4539424976363882, 0.29034869882385506]
+BACK_OFF [109.106, 27.7466500468569, 17.920950129834193, -1.4598731339277777, 0.29122292525519694]
+FIND_FLARE [111.928, 27.01636087232744, 17.70177306376546, -1.478283213963812, 0.28976411656926215]
+APPROACH_FLARE [111.962, 27.006154586905993, 17.698733586710127, -1.4785288221068522, 0.2897433305630954]
+BUMP_FLARE [131.614, 35.357452607428144, 16.302712251325346, -1.4535434755223815, -0.15899337025189725]
+BACK_OFF [133.586, 35.73777487030937, 16.241584213293223, -1.4588577538635643, -0.15955458562859728]
+TO_TARGET_ZONE [136.408, 34.98811756877492, 16.362728749650383, -1.477412867307784, -0.16245137078870941]
+SCAN_DRUMS [150.858, 30.084504173476777, 21.87122246586106, -0.3030186398348897, 2.2887040265786993]
+ALIGN_DRUM [150.892, 30.081355860281487, 21.874872081039943, -0.30301098666410736, 2.2887209789494984]
+BRAKE_RELEASE [174.658, 26.974306943067912, 21.986864478114693, -1.6823060356364226, 2.2679958845515404]
+WAIT_PAYLOAD [176.664, 26.974870430627877, 21.98790901245806, -1.6934813330414953, 2.266329059532025]
+CLEAR_DRUM [177.99, 26.97566354951763, 21.988605490104188, -1.6976841687073696, 2.2649909578703284]
+EXIT_TARGET_ZONE [183.158, 26.9765442807123, 21.988152912758935, -1.1965477231362953, 2.2611002616834663]
+TO_PICKUP [189.346, 26.978813663587474, 20.705774939578223, -0.8990103931199465, -1.5803892155432973]
+ALIGN_PICKUP [195.534, 26.988735627918064, 21.594884080982546, -0.29997095866629236, 1.592766091790331]
+DESCEND_PICKUP [207.774, 26.976537389839926, 21.98935539348543, -1.397110535775989, 1.8877083988513341]
+LIFT_PICKUP [217.634, 26.974623758673225, 21.987790879919583, -1.7094703839298762, 1.91998678432844]
+TO_SQUARE [235.246, 26.976599974691815, 21.990797037041414, -0.35826784146024826, 1.9205638104636442]
+FIND_SQUARE [264.554, 11.080815874640145, 11.069364170658604, -0.6029804939234706, -2.532852380403945]
+ALIGN_SQUARE [267.852, 11.061795250100062, 11.057586952181934, -0.6031159214928421, -1.6180702773166116]
+SURFACE [281.384, 11.100865738822845, 7.049027678856298, -0.6085973848052328, -1.555188341968158]
+STOP [286.654, 11.101012981679913, 7.053733687397013, -0.05422054246948847, -1.5598603151046013]
+DONE [287.674, 11.100827524658822, 7.051671290021952, -0.09887784983019397, -1.5606248850299997]
+{
+  "compact": true,
+  "bridge_layout": null,
+  "vehicle_model": "dynamic",
+  "passed": true,
+  "edition": "2027",
+  "order": "B-R-Y",
+  "fault": "none",
+  "scene_variant": 0,
+  "blue_drum": 1,
+  "prefer_pinger": false,
+  "extended": true,
+  "pinger_drum": 4,
+  "conditions": {
+    "seed": 7,
+    "current": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prior_error": [
+      0.0,
+      0.0
+    ],
+    "light_scale": 1.0,
+    "water_attenuation": 0.0
+  },
+  "surface_hold": false,
+  "truth_subscribers": [
+    "arena_check",
+    "sauvc_arena_referee"
+  ],
+  "referee_pose_isolated": true,
+  "sensor_only_control": true,
+  "sensor_contract_valid": true,
+  "estimation_error": {
+    "samples": 24629,
+    "max_xy_m": 0.035987410089856335,
+    "max_depth_m": 0.004457429843399474,
+    "max_yaw_rad": 0.004828884203716771,
+    "rms": [
+      0.019708260742382376,
+      0.001309633083989016,
+      0.0015592353535214903
+    ],
+    "qualification_reference_passed": true,
+    "reference_limits": {
+      "max_xy_m": 0.2,
+      "max_depth_m": 0.03,
+      "max_yaw_rad": 0.03
+    }
+  },
+  "estimated_state_available": true,
+  "dvl_calibration": {
+    "dvl_bias_xy_mps": [
+      0.0009157877372732847,
+      -0.0009859174928446908
+    ],
+    "dvl_bias_samples": 492,
+    "dvl_calibrating": false
+  },
+  "calibration_verification": {
+    "first_thrust_s": 27.814,
+    "ready_before_thrust": true,
+    "preflight_motion_m": 0.0,
+    "pre_thrust_health": {
+      "valid": true,
+      "reason": "",
+      "time": 27.814,
+      "sensor_age_wall_s": 0.014274544999807404,
+      "source": "pressure_gyro_magnetometer_dvl",
+      "dvl_bias_xy_mps": [
+        0.0009157877372732847,
+        -0.0009859174928446908
+      ],
+      "dvl_bias_samples": 492,
+      "dvl_bias_uncertainty_mps": 0.00038489214864686274,
+      "dvl_calibration_ready": true,
+      "dvl_calibrating": false,
+      "gate_corrections": 0,
+      "gate_deferred_frames": 0
+    },
+    "final_health": {
+      "valid": true,
+      "reason": "",
+      "time": 289.244,
+      "sensor_age_wall_s": 0.0010221739998996782,
+      "source": "pressure_gyro_magnetometer_dvl",
+      "dvl_bias_xy_mps": [
+        0.0009157877372732847,
+        -0.0009859174928446908
+      ],
+      "dvl_bias_samples": 492,
+      "dvl_bias_uncertainty_mps": 0.00038489214864686274,
+      "dvl_calibration_ready": true,
+      "dvl_calibrating": false,
+      "gate_corrections": 0,
+      "gate_deferred_frames": 0
+    },
+    "passed": true
+  },
+  "dvl_calibration_valid": true,
+  "seven_thrusters": true,
+  "thrusters_zero": true,
+  "zero_command": true,
+  "stationary": true,
+  "fault_verified": false,
+  "bridge_publishers": {
+    "/clock": [
+      "sauvc_bridge"
+    ],
+    "/sauvc/sensors": [
+      "sauvc_bridge"
+    ],
+    "/sauvc/camera_front/image_raw": [
+      "sauvc_camera_bridge"
+    ]
+  },
+  "bridge_qos": {
+    "/clock": [
+      {
+        "node": "sauvc_bridge",
+        "reliability": "RELIABLE",
+        "depth": 0
+      }
+    ],
+    "/sauvc/sensors": [
+      {
+        "node": "sauvc_bridge",
+        "reliability": "RELIABLE",
+        "depth": 0
+      }
+    ],
+    "/sauvc/camera_front/image_raw": [
+      {
+        "node": "sauvc_camera_bridge",
+        "reliability": "BEST_EFFORT",
+        "depth": 0
+      }
+    ]
+  },
+  "bridge_publishers_unique": true,
+  "paused_before_shutdown": true,
+  "shutdown_via_service": true,
+  "shutdown_forced": false,
+  "pov_cleanup_forced_groups": [],
+  "shutdown_clean": true,
+  "tracking": {
+    "navigation_gate": {
+      "confirmed_frames": 521,
+      "max_hits": 320,
+      "ids": [
+        1,
+        5,
+        34,
+        46
+      ]
+    },
+    "orange_flare": {
+      "confirmed_frames": 382,
+      "max_hits": 354,
+      "ids": [
+        2,
+        55
+      ]
+    },
+    "yellow_flare": {
+      "confirmed_frames": 326,
+      "max_hits": 137,
+      "ids": [
+        6,
+        7,
+        10,
+        12,
+        36,
+        41,
+        42,
+        43,
+        45,
+        47,
+        48,
+        49,
+        50
+      ]
+    },
+    "red_flare": {
+      "confirmed_frames": 237,
+      "max_hits": 131,
+      "ids": [
+        11,
+        14,
+        16,
+        20,
+        21,
+        31,
+        44,
+        54
+      ]
+    },
+    "blue_flare": {
+      "confirmed_frames": 404,
+      "max_hits": 149,
+      "ids": [
+        19,
+        22,
+        24,
+        26,
+        27,
+        29,
+        53,
+        57,
+        59,
+        60,
+        62,
+        65,
+        67,
+        68,
+        69,
+        71,
+        72
+      ]
+    },
+    "red_drum": {
+      "confirmed_frames": 190,
+      "max_hits": 85,
+      "ids": [
+        1,
+        2,
+        3,
+        6,
+        7,
+        9,
+        11,
+        12,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20
+      ]
+    },
+    "payload_ball": {
+      "confirmed_frames": 236,
+      "max_hits": 184,
+      "ids": [
+        5,
+        8,
+        13,
+        19
+      ]
+    },
+    "surfacing_square": {
+      "confirmed_frames": 164,
+      "max_hits": 107,
+      "ids": [
+        61,
+        64,
+        66,
+        70
+      ]
+    }
+  },
+  "confirmed_all_targets": true,
+  "acoustics": {
+    "samples": 5794,
+    "contract_valid": true
+  },
+  "physical_retention": true,
+  "extended_proof": true,
+  "surfacing_square_verified": true,
+  "state": "DONE",
+  "result": {
+    "rulebook": "2027.3.2",
+    "coordinate_frame": "arena_UV",
+    "target_zone_exited": true,
+    "payload_in_pinger": true,
+    "payload_acquired": true,
+    "payload_grasped": true,
+    "payload_retrieved": true,
+    "reacquisition_crossed": false,
+    "score": {
+      "rulebook": "2027.3.2",
+      "final": true,
+      "end_reason": "surface",
+      "run_time_s": 255.91800000000003,
+      "navigation": 15,
+      "target_acquisition": 50,
+      "communication_localization": 60,
+      "flare_order_bonus": 60,
+      "target_reacquisition": 60,
+      "surface_bonus": 5,
+      "surfacing_square_bonus": 20,
+      "timing_bonus": 19.32246,
+      "penalty_points": 0,
+      "pool_contact_seconds": 0.0,
+      "pool_contact_episodes": 0,
+      "attempt_total": 289.32246,
+      "inspection_bonus_included": false,
+      "entries": [
+        {
+          "event": "navigation",
+          "time": 56.542
+        },
+        {
+          "event": "flare",
+          "time": 88.45,
+          "label": "blue_flare"
+        },
+        {
+          "event": "flare",
+          "time": 109.1,
+          "label": "red_flare"
+        },
+        {
+          "event": "flare",
+          "time": 133.6,
+          "label": "yellow_flare"
+        },
+        {
+          "event": "payload",
+          "time": 177.4,
+          "ball_id": "payload"
+        },
+        {
+          "event": "acquisition",
+          "time": 177.95,
+          "ball_id": "payload",
+          "drum": 3
+        },
+        {
+          "event": "target_zone_exit",
+          "time": 189.312
+        },
+        {
+          "event": "retrieval",
+          "time": 221.8,
+          "ball_id": "payload",
+          "held": true
+        }
+      ]
+    },
+    "scoring_policy": "rulebook_penalties",
+    "phase": "COMPLETE",
+    "reason": "",
+    "navigation_passed": true,
+    "fallen_flares": [
+      "blue_flare",
+      "red_flare",
+      "yellow_flare"
+    ],
+    "payload_in_blue": false,
+    "surface_completed": true,
+    "stopped": true,
+    "passed": true,
+    "events": [
+      {
+        "event": "START",
+        "time": 0.036000000000000004
+      },
+      {
+        "event": "THRUST_STARTED",
+        "time": 27.814
+      },
+      {
+        "event": "UNDERWATER",
+        "time": 28.222
+      },
+      {
+        "event": "NAVIGATION_FULL_CROSSING",
+        "time": 56.542
+      },
+      {
+        "event": "ORDER_ISSUED",
+        "time": 56.542,
+        "order": [
+          "blue_flare",
+          "red_flare",
+          "yellow_flare"
+        ]
+      },
+      {
+        "event": "FLARE_BALL_FELL",
+        "time": 88.45,
+        "label": "blue_flare",
+        "position": [
+          16.5,
+          20.942,
+          -1.32586
+        ]
+      },
+      {
+        "event": "FLARE_BALL_FELL",
+        "time": 109.1,
+        "label": "red_flare",
+        "position": [
+          18,
+          13.945799999999998,
+          -1.30026
+        ]
+      },
+      {
+        "event": "FLARE_BALL_FELL",
+        "time": 133.6,
+        "label": "yellow_flare",
+        "position": [
+          16.2,
+          5.9373000000000005,
+          -1.36138
+        ]
+      },
+      {
+        "event": "FIRST_PAYLOAD_INSIDE_DRUM",
+        "time": 177.4,
+        "drum": 4,
+        "position": [
+          21.9881,
+          15.0244,
+          -1.9125
+        ]
+      },
+      {
+        "event": "TARGET_ZONE_FULL_EXIT",
+        "time": 189.312
+      },
+      {
+        "event": "PAYLOAD_GRASPED",
+        "time": 215.6,
+        "position": [
+          21.9881,
+          15.0245,
+          -1.95992
+        ]
+      },
+      {
+        "event": "SURFACE",
+        "time": 283.732
+      },
+      {
+        "event": "STOPPED",
+        "time": 288.866
+      }
+    ],
+    "stop_mode": "motor_off"
+  },
+  "pickup_contacts": {}
+}
