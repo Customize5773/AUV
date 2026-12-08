@@ -12,7 +12,9 @@ def wrap(a): return math.atan2(math.sin(a),math.cos(a))
 
 
 class StateEstimator:
-    def __init__(self, lane=1, lateral_offset=0., density=1000., gravity=9.81,edition='2026',arena='qualification',calibrate_dvl=False,prior_error=(0.,0.)):
+    def __init__(self, lane=1, lateral_offset=0., density=1000., gravity=9.81,edition='2026',arena='qualification',calibrate_dvl=False,prior_error=(0.,0.),use_dvl=True):
+        self.use_dvl=use_dvl
+        self.sensors=('gyro','accel','mag','dvl','pressure_pa') if use_dvl else ('gyro','accel','mag','pressure_pa')  # no-DVL: x,y stay at prior; only yaw/depth are valid
         if len(prior_error)!=2 or not all(math.isfinite(v) for v in prior_error):raise ValueError('invalid initial XY prior error')
         self.prior_error=prior_error
         self.arena=arena
@@ -63,6 +65,7 @@ class StateEstimator:
 
     def update(self, packet):
         t=packet['time']
+        if not self.use_dvl and 'dvl' in packet:packet={k:v for k,v in packet.items() if k!='dvl'}
         if not math.isfinite(t): raise ValueError('invalid sensor timestamp')
         if self.last is not None and t<=self.last:
             self.reason='nonmonotonic_sensors';return False
@@ -83,7 +86,7 @@ class StateEstimator:
         for key in ('gyro','accel','mag','dvl','pressure_pa'):
             if key in packet:
                 self.seen[key]=t;self.instruments[key]=packet[key]
-        missing=next((k for k in ('gyro','accel','mag','dvl','pressure_pa') if t-self.seen.get(k,-1e6)>.25),None)
+        missing=next((k for k in self.sensors if t-self.seen.get(k,-1e6)>.25),None)
         if missing or packet.get('actuator_timeout'):
             self.reason='stale_'+(missing or 'actuator');self.last=t;return False
         if 'deployment_held' in packet and type(packet['deployment_held']) is not bool:
