@@ -1,0 +1,51 @@
+{
+  "rulebook": "2027.3.2",
+  "coordinate_frame": "arena_UV",
+  "target_zone_exited": false,
+  "payload_in_pinger": false,
+  "payload_acquired": false,
+  "payload_grasped": false,
+  "payload_retrieved": false,
+  "reacquisition_crossed": false,
+  "score": {
+    "rulebook": "2027.3.2",
+    "final": true,
+    "end_reason": "training_abort:controller_aborted",
+    "run_time_s": null,
+    "navigation": 0,
+    "target_acquisition": 0,
+    "communication_localization": 0,
+    "flare_order_bonus": 0,
+    "target_reacquisition": 0,
+    "surface_bonus": 0,
+    "surfacing_square_bonus": 0,
+    "timing_bonus": 0.0,
+    "penalty_points": 0,
+    "pool_contact_seconds": 0.0,
+    "pool_contact_episodes": 0,
+    "attempt_total": 0.0,
+    "inspection_bonus_included": false,
+    "entries": []
+  },
+  "scoring_policy": "rulebook_penalties",
+  "phase": "FAILED",
+  "reason": "controller_aborted",
+  "navigation_passed": false,
+  "fallen_flares": [],
+  "payload_in_blue": false,
+  "surface_completed": false,
+  "stopped": false,
+  "passed": false,
+  "events": [
+    {
+      "event": "START",
+      "time": 0.068
+    },
+    {
+      "event": "FAILED",
+      "time": 25.976,
+      "reason": "controller_aborted"
+    }
+  ],
+  "stop_mode": "motor_off"
+}

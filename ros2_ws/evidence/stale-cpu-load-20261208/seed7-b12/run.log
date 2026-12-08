@@ -1,0 +1,212 @@
+ 
+WAIT 
+ABORT [25.942, 34.0, 0.7, -0.05, 1.5707963299999992]
+{
+  "compact": true,
+  "bridge_layout": null,
+  "vehicle_model": "dynamic",
+  "passed": false,
+  "edition": "2027",
+  "order": "B-R-Y",
+  "fault": "none",
+  "scene_variant": 0,
+  "blue_drum": 1,
+  "prefer_pinger": false,
+  "extended": true,
+  "pinger_drum": 4,
+  "conditions": {
+    "seed": 7,
+    "current": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prior_error": [
+      0.0,
+      0.0
+    ],
+    "light_scale": 1.0,
+    "water_attenuation": 0.0
+  },
+  "surface_hold": false,
+  "truth_subscribers": [
+    "sauvc_arena_referee",
+    "arena_check"
+  ],
+  "referee_pose_isolated": true,
+  "sensor_only_control": true,
+  "sensor_contract_valid": true,
+  "estimation_error": {
+    "samples": 2364,
+    "max_xy_m": 0.006047408368862199,
+    "max_depth_m": 0.0032889047736878105,
+    "max_yaw_rad": 0.0018673062578102861,
+    "rms": [
+      0.004127434544632283,
+      0.001270565302444045,
+      0.0008022365020776103
+    ],
+    "qualification_reference_passed": true,
+    "reference_limits": {
+      "max_xy_m": 0.2,
+      "max_depth_m": 0.03,
+      "max_yaw_rad": 0.03
+    }
+  },
+  "estimated_state_available": true,
+  "dvl_calibration": {
+    "dvl_bias_xy_mps": [
+      0.0008895966596621495,
+      -0.001022420813089087
+    ],
+    "dvl_bias_samples": 458,
+    "dvl_calibrating": false
+  },
+  "calibration_verification": {
+    "first_thrust_s": null,
+    "ready_before_thrust": false,
+    "preflight_motion_m": null,
+    "pre_thrust_health": {},
+    "final_health": {
+      "valid": true,
+      "reason": "",
+      "time": 26.814,
+      "sensor_age_wall_s": 0.017949858000065433,
+      "source": "pressure_gyro_magnetometer_dvl",
+      "dvl_bias_xy_mps": [
+        0.0008895966596621495,
+        -0.001022420813089087
+      ],
+      "dvl_bias_samples": 458,
+      "dvl_bias_uncertainty_mps": 0.0004016130020432216,
+      "dvl_calibration_ready": false,
+      "dvl_calibrating": false,
+      "gate_corrections": 0,
+      "gate_deferred_frames": 0
+    },
+    "passed": false
+  },
+  "dvl_calibration_valid": false,
+  "seven_thrusters": true,
+  "thrusters_zero": true,
+  "zero_command": true,
+  "stationary": true,
+  "fault_verified": false,
+  "bridge_publishers": {
+    "/clock": [
+      "sauvc_bridge"
+    ],
+    "/sauvc/sensors": [
+      "sauvc_bridge"
+    ],
+    "/sauvc/camera_front/image_raw": [
+      "sauvc_camera_bridge"
+    ]
+  },
+  "bridge_qos": {
+    "/clock": [
+      {
+        "node": "sauvc_bridge",
+        "reliability": "RELIABLE",
+        "depth": 0
+      }
+    ],
+    "/sauvc/sensors": [
+      {
+        "node": "sauvc_bridge",
+        "reliability": "RELIABLE",
+        "depth": 0
+      }
+    ],
+    "/sauvc/camera_front/image_raw": [
+      {
+        "node": "sauvc_camera_bridge",
+        "reliability": "BEST_EFFORT",
+        "depth": 0
+      }
+    ]
+  },
+  "bridge_publishers_unique": true,
+  "paused_before_shutdown": true,
+  "shutdown_via_service": true,
+  "shutdown_forced": false,
+  "pov_cleanup_forced_groups": [],
+  "shutdown_clean": true,
+  "tracking": {
+    "navigation_gate": {
+      "confirmed_frames": 207,
+      "max_hits": 209,
+      "ids": [
+        1
+      ]
+    },
+    "orange_flare": {
+      "confirmed_frames": 207,
+      "max_hits": 209,
+      "ids": [
+        2
+      ]
+    }
+  },
+  "confirmed_all_targets": false,
+  "acoustics": {
+    "samples": 541,
+    "contract_valid": true
+  },
+  "physical_retention": false,
+  "extended_proof": false,
+  "surfacing_square_verified": false,
+  "state": "ABORT",
+  "result": {
+    "rulebook": "2027.3.2",
+    "coordinate_frame": "arena_UV",
+    "target_zone_exited": false,
+    "payload_in_pinger": false,
+    "payload_acquired": false,
+    "payload_grasped": false,
+    "payload_retrieved": false,
+    "reacquisition_crossed": false,
+    "score": {
+      "rulebook": "2027.3.2",
+      "final": true,
+      "end_reason": "training_abort:controller_aborted",
+      "run_time_s": null,
+      "navigation": 0,
+      "target_acquisition": 0,
+      "communication_localization": 0,
+      "flare_order_bonus": 0,
+      "target_reacquisition": 0,
+      "surface_bonus": 0,
+      "surfacing_square_bonus": 0,
+      "timing_bonus": 0.0,
+      "penalty_points": 0,
+      "pool_contact_seconds": 0.0,
+      "pool_contact_episodes": 0,
+      "attempt_total": 0.0,
+      "inspection_bonus_included": false,
+      "entries": []
+    },
+    "scoring_policy": "rulebook_penalties",
+    "phase": "FAILED",
+    "reason": "controller_aborted",
+    "navigation_passed": false,
+    "fallen_flares": [],
+    "payload_in_blue": false,
+    "surface_completed": false,
+    "stopped": false,
+    "passed": false,
+    "events": [
+      {
+        "event": "START",
+        "time": 0.068
+      },
+      {
+        "event": "FAILED",
+        "time": 25.976,
+        "reason": "controller_aborted"
+      }
+    ],
+    "stop_mode": "motor_off"
+  },
+  "pickup_contacts": {}
+}
