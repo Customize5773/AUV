@@ -28,10 +28,10 @@ class PhysicalRuntime(Node):
         self.declare_parameter('surface_hold',False);self.surface_hold=self.get_parameter('surface_hold').value
         self.declare_parameter('arena','qualification');self.arena=self.get_parameter('arena').value
         self.declare_parameter('edition','2027');self.declare_parameter('lane',1);self.declare_parameter('lateral_offset',0.)
-        self.declare_parameter('prior_error_x',0.);self.declare_parameter('prior_error_y',0.)
+        self.declare_parameter('use_dvl',True);self.declare_parameter('prior_error_x',0.);self.declare_parameter('prior_error_y',0.)
         if role=='state_estimator':
             self.estimator=StateEstimator(self.get_parameter('lane').value,
-                    self.get_parameter('lateral_offset').value,self.cfg['density'],self.cfg['gravity'],edition=self.get_parameter('edition').value,arena=self.arena,calibrate_dvl=True,
+                    self.get_parameter('lateral_offset').value,self.cfg['density'],self.cfg['gravity'],edition=self.get_parameter('edition').value,arena=self.arena,calibrate_dvl=True,use_dvl=self.get_parameter('use_dvl').value,
                     prior_error=(self.get_parameter('prior_error_x').value,self.get_parameter('prior_error_y').value))
             if self.arena=='qualification':self.create_subscription(Image,'/sauvc/camera_front/image_raw',self.gate_image,qos_profile_sensor_data)
             self.odom=self.create_publisher(Odometry,'/sauvc/state/odom',qos_profile_sensor_data)

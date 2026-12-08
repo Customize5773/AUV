@@ -21,6 +21,7 @@ setup(
         'perception = sauvc_sim.perception:main',
         'arena_mission = sauvc_sim.arena_runtime:mission_main',
         'arena_referee = sauvc_sim.arena_runtime:referee_main',
+        'video_mission = sauvc_sim.video_runtime:main',
         'state_estimator = sauvc_sim.physical_runtime:estimator_main',
         'propulsion = sauvc_sim.physical_runtime:propulsion_main',
     ]},
