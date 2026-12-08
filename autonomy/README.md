@@ -12,7 +12,7 @@ Satu tempat untuk logika yang berjalan di kapal. `ros2_ws/` hanya simulator untu
 | `camera_geometry.py`, `vehicle_geometry.py`, `geometry.py` | Geometri kamera, badan AUV, sudut |
 | `rules2027.py` | Geometri dan aturan lomba 2027 |
 | `video_mission.py` | Mode video SAUVC: selam, lurus berbasis waktu, putar 180° CW, kembali, naik. Hanya heading (IMU) dan kedalaman (tekanan), tanpa DVL |
-| `pixhawk_sensors.py` | Adapter MAVLink Pixhawk (RAW_IMU/SCALED_IMU + SCALED_PRESSURE2) → paket `/sauvc/sensors`. Hanya menerima, tidak mengirim |
+| `pixhawk_sensors.py` | Adapter MAVLink Pixhawk (RAW_IMU saja + SCALED_PRESSURE2) → paket `/sauvc/sensors`. Hanya menerima, tidak mengirim |
 | `thruster_output.py` | Gerbang pengaman `/sauvc/thrusters` → Pixhawk (nol bila basi/disarm/kill/estimator tidak valid). Tes kering, belum terhubung hardware |
 | `onboard_evidence.py` | Bukti kemajuan misi dari pose estimasi; daftar field yang masih oracle |
 

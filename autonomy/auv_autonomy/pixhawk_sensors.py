@@ -8,7 +8,9 @@ import math
 
 G = 9.80665
 MAX_AGE = .25
-IMU = ('RAW_IMU', 'SCALED_IMU', 'SCALED_IMU2')
+# Satu IMU saja: RAW_IMU (IMU utama) dan SCALED_IMU2 (IMU kedua) adalah sensor fisik berbeda;
+# mencampurnya membuat bias gyro/accel melompat antar sampel.
+IMU = ('RAW_IMU',)
 
 
 class PixhawkSensorAdapter:

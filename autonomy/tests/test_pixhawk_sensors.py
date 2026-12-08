@@ -32,6 +32,9 @@ class T(unittest.TestCase):
         self.assertIsNone(a.packet(0));self.assertEqual(a.reason,'missing_pressure')
         b=PixhawkSensorAdapter(allow_internal_pressure=True);b.ingest(imu(),0);b.ingest(prs(t='SCALED_PRESSURE'),0)
         self.assertIsNotNone(b.packet(0))
+    def test_second_imu_ignored(self):
+        a=PixhawkSensorAdapter();a.ingest(imu(get_type=lambda:'SCALED_IMU2'),0);a.ingest(prs(),0)
+        self.assertIsNone(a.packet(0));self.assertEqual(a.reason,'missing_imu')
     def test_receive_only(self):
         src=pathlib.Path(__file__).parents[1].joinpath('auv_autonomy/pixhawk_sensors.py').read_text()
         for w in ('import pymavlink','mavutil','.send','command_long','param_set','arm_disarm','import rclpy'):self.assertNotIn(w,src)
