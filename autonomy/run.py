@@ -8,7 +8,7 @@ import argparse
 import glob
 import time
 
-from auv_autonomy.control import Params, decide
+from auv_autonomy.control import Params, Tracker, decide
 from auv_autonomy.pixhawk_link import NEUTRAL, stick
 
 
@@ -18,16 +18,24 @@ def main():
     ap.add_argument('--device', default=(glob.glob('/dev/serial/by-id/*ArduPilot*') or [''])[0])
     ap.add_argument('--seconds', type=float, default=60, help='batas waktu misi (maks 600)')
     ap.add_argument('--send', action='store_true', help='kirim ke Pixhawk (default simulasi)')
+    ap.add_argument('--view', type=int, metavar='PORT', help='viewer kamera di 127.0.0.1:PORT (buka lewat SSH tunnel)')
+    ap.add_argument('--max-jump', type=float, default=150., help='piksel; lompatan target lebih jauh dianggap deteksi palsu')
     for name, value in vars(Params()).items():  # semua parameter kontrol bisa diatur dari command line
         ap.add_argument('--' + name.replace('_', '-'), type=type(value), default=value)
     a = ap.parse_args()
     if not 0 < a.seconds <= 600:
         ap.error('--seconds harus 0..600')
     params = Params(**{k: getattr(a, k) for k in vars(Params())})
+    tracker = Tracker(a.max_jump, params.max_age)
     print(params, flush=True)
 
     from auv_autonomy.perception import YoloDetector
     detector = YoloDetector(a.camera)
+    viewer = None
+    if a.view:
+        from auv_autonomy.viewer import Viewer
+        viewer = Viewer(a.view)
+        print(f'viewer: di laptop jalankan  ssh -L {a.view}:127.0.0.1:{a.view} auv-wifi  lalu buka http://localhost:{a.view}', flush=True)
     link = None
     if a.send:
         if input("Kapal aman & kill dipegang? ketik 'jalankan': ").strip() != 'jalankan':
@@ -39,11 +47,14 @@ def main():
             link.arm()
         end = time.monotonic() + a.seconds
         while time.monotonic() < end:
-            detections, stamp = detector.read()
+            raw, stamp = detector.read()
+            detections = tracker.update(raw, stamp) if stamp else []
             cmd = decide(detections, params, age=time.monotonic() - stamp)
             xyzr = stick(cmd.forward, cmd.lateral, cmd.yaw)
-            seen = ' '.join(f'{d.label}@{d.x:+.0f}' for d in detections) or '-'
+            seen = f"{len(raw)} det, ikut " + (' '.join(f'{d.label}@{d.x:+.0f}' for d in detections) or '-')
             print(f'{seen:24s} -> maju {cmd.forward:+.2f} sway {cmd.lateral:+.2f} yaw {cmd.yaw:+.2f}  stick {xyzr}', flush=True)
+            if viewer and stamp:
+                viewer.publish(detector.jpeg(detections))
             if link:
                 link.send(xyzr)
             else:
@@ -55,6 +66,8 @@ def main():
             link.hold(NEUTRAL, .5)
             link.disarm()
             link.close()
+        if viewer:
+            viewer.close()
         detector.close()
 
 

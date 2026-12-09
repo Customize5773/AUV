@@ -39,6 +39,33 @@ def nearest(detections, label):
     return max(found, key=lambda d: d.score) if found else None
 
 
+class Tracker:
+    """Satu target per label yang diikuti antar-frame: pilih deteksi terdekat ke posisi sebelumnya.
+
+    Target baru (atau setelah hilang > lost_s) = skor tertinggi. Lompatan > max_jump piksel ditolak
+    sebagai deteksi palsu. ponytail: hanya posisi x; pakai ukuran box/verifier bukaan bila masih goyang.
+    """
+    def __init__(self, max_jump=150., lost_s=.5):
+        self.max_jump, self.lost_s, self.last = max_jump, lost_s, {}  # label -> (x, waktu)
+
+    def update(self, detections, now):
+        kept = []
+        for label in {d.label for d in detections} | set(self.last):
+            found = [d for d in detections if d.label == label]
+            prev = self.last.get(label)
+            if prev and now - prev[1] > self.lost_s:
+                prev = None
+            if prev:
+                found = [d for d in found if abs(d.x - prev[0]) <= self.max_jump]
+            if found:
+                pick = min(found, key=lambda d: abs(d.x - prev[0])) if prev else max(found, key=lambda d: d.score)
+                self.last[label] = (pick.x, now)
+                kept.append(pick)
+            elif not prev:
+                self.last.pop(label, None)
+        return kept
+
+
 def decide(detections, params=Params(), age=0.):
     if age > params.max_age:
         return Command()

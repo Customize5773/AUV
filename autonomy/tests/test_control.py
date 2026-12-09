@@ -41,6 +41,14 @@ class T(unittest.TestCase):
     def test_stale_means_stop(self):
         self.assertEqual(decide([gate(0)], age=.6), Command())
 
+    def test_tracker_follows_same_gate(self):
+        from auv_autonomy.control import Tracker
+        t, g = Tracker(), lambda x, s=.5: Detection('gate', x, W, s)
+        self.assertEqual([d.x for d in t.update([g(20, .9), g(440, .5)], 0)], [20])      # awal: skor tertinggi
+        self.assertEqual([d.x for d in t.update([g(440, .99), g(-80, .9), g(30)], .1)], [30])  # terdekat, bukan skor
+        self.assertEqual(t.update([g(440, .99)], .2), [])                                 # lompatan jauh ditolak
+        self.assertEqual([d.x for d in t.update([g(440, .99)], .9)], [440])              # hilang > 0,5 s: target baru
+
     def test_box_to_x(self):
         d, = to_detections([dict(bbox=[1000, 0, 1200, 100], score=.9)])
         self.assertEqual((d.label, d.x), ('gate', 140))
