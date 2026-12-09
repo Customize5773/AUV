@@ -10,10 +10,20 @@ MAX_STICK = 300          # dari 1000: batas keras kekuatan stick
 NEUTRAL = (0, 0, 500, 0)  # x, y, z, r; z 500 = throttle vertikal netral
 
 
-def stick(forward=0., lateral=0., yaw=0., vertical=0.):
-    """Fraksi -1..1 -> (x, y, z, r) MANUAL_CONTROL, dibatasi +-MAX_STICK."""
-    c = lambda v: int(max(-MAX_STICK, min(MAX_STICK, round(v * 1000))))
-    return c(forward), c(lateral), 500 + c(vertical) // 2, c(yaw)
+# Kalibrasi mixer firmware CUSTOM_7T (uji darat 10 Des 2026, kapal diikat):
+#   MANUAL_CONTROL y (+) -> kapal PUTAR searah jarum jam;  r (+) -> kapal SWAY ke KANAN
+#   (dicek per motor: sway kanan = motor 1 mundur, 2 maju, 3 maju, 4 mundur).
+# Firmware menukar sumbu sway/yaw. Dikoreksi di sini, Pixhawk tidak diubah.
+# Bila firmware dibetulkan, kembalikan ke Y_FROM, R_FROM = ('lateral', 1), ('yaw', 1).
+Y_FROM, R_FROM = ('yaw', 1), ('lateral', 1)
+
+
+def stick(forward=0., lateral=0., yaw=0., vertical=0., limit=MAX_STICK):
+    """Gerak yang diinginkan (fraksi -1..1; lateral + = kanan, yaw + = searah jarum jam) -> (x, y, z, r)
+    MANUAL_CONTROL sesuai kalibrasi mixer di atas, dibatasi +-limit (default MAX_STICK untuk autonomy)."""
+    c = lambda v: int(max(-limit, min(limit, round(v * 1000))))
+    want = dict(lateral=lateral, yaw=yaw)
+    return (c(forward), c(Y_FROM[1] * want[Y_FROM[0]]), 500 + c(vertical) // 2, c(R_FROM[1] * want[R_FROM[0]]))
 
 
 class PixhawkLink:

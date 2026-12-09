@@ -116,3 +116,32 @@ Di laptop, buka terminal baru:
 ssh -L 8090:127.0.0.1:8090 auv-wifi
 ```
 Buka browser laptop di http://localhost:8090.
+
+
+maju, naik, putar
+```bash
+cd ~/AUV
+
+# MAJU (level 500 ≈ 1600 µs, 10 detik)
+.venv-vehicle/bin/python /tmp/mb/tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis maju --level 500 --seconds 10 --send
+
+# NAIK
+.venv-vehicle/bin/python /tmp/mb/tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis naik --level 500 --seconds 10 --send
+
+# PUTAR (kanan / searah jarum jam)
+.venv-vehicle/bin/python /tmp/mb/tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis putar --level 500 --seconds 10 --send
+```
+### Hasil uji gerak lewat Pixhawk (10 Des 2026, kapal diikat, level 500 ≈ 1600 µs)
+
+Firmware `CUSTOM_7T` (ArduSub 4.1.0) **menukar sumbu sway dan yaw** pada `MANUAL_CONTROL`. Tidak bisa
+diperbaiki lewat parameter/skrip (mixer dikompilasi di firmware, `/APM/scripts` kosong). Dikoreksi di kode:
+`autonomy/auv_autonomy/pixhawk_link.py` (`Y_FROM, R_FROM`); Pixhawk tidak diubah.
+
+| `--axis` | Dikirim | Hasil | Motor 1–4 |
+|---|---|---|---|
+| maju | x | maju ✅ | semua maju (Pixhawk membalik motor 3) |
+| naik | z | naik ✅ | motor 5–7 ke atas (Pixhawk membalik motor 6) |
+| putar | y | searah jarum jam ✅ | dari pengamatan gerak kapal (pola per motor belum dicatat) |
+| samping | r | sway kanan ✅ | 1 mundur, 2 maju, 3 maju, 4 mundur (dicek per motor) |
+
+Bila firmware kelak dibetulkan, ubah `Y_FROM, R_FROM` kembali ke `('lateral', 1), ('yaw', 1)` lalu uji ulang.
