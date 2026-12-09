@@ -10,15 +10,15 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'autonomy'))
-from auv_autonomy.pixhawk_link import MAX_STICK, NEUTRAL, stick  # noqa: E402
+from auv_autonomy.pixhawk_link import NEUTRAL, stick  # noqa: E402
 
 AXES = {'maju': 'forward', 'samping': 'lateral', 'naik': 'vertical', 'putar': 'yaw'}
-MAX_SECONDS = 5.0
+MAX_SECONDS, MAX_STICK, CAREFUL = 10.0, 500, 300  # uji darat; level > CAREFUL minta konfirmasi tambahan
 
 
 def control(axis, level):
     """(x, y, z, r) MANUAL_CONTROL untuk satu sumbu. level -1000..1000; negatif = mundur/kiri/turun/kiri."""
-    return stick(**{AXES[axis]: level / 1000})
+    return stick(**{AXES[axis]: level / 1000}, limit=MAX_STICK)
 
 
 def check(axis, level, seconds):
@@ -45,6 +45,8 @@ def main():
         print('SIMULASI: tidak ada yang dikirim.')
         return
     if input("Kapal diikat & kill dipegang? ketik 'jalankan': ").strip() != 'jalankan':
+        ap.exit(1, 'dibatalkan\n')
+    if abs(args.level) > CAREFUL and input(f"Level {args.level} cukup kuat. Ikatan kapal kuat? ketik 'ya': ").strip() != 'ya':
         ap.exit(1, 'dibatalkan\n')
     from auv_autonomy.pixhawk_link import PixhawkLink
     try:

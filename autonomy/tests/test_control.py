@@ -65,8 +65,10 @@ class T(unittest.TestCase):
         self.assertFalse(small['alignment_valid']); self.assertEqual(small['alignment_reason'], 'no_post_pair_in_box')
 
     def test_stick_limits(self):
-        self.assertEqual(stick(.15, -.15, .3), (150, -150, 500, 300))
-        self.assertEqual(stick(1, 0, -1, 1), (300, 0, 650, -300))
+        # mixer CUSTOM_7T: putar dikirim lewat y, sway kanan lewat r
+        self.assertEqual(stick(.15, -.15, .3), (150, 300, 500, -150))
+        self.assertEqual(stick(1, 0, -1, 1), (300, -300, 650, 0))
+        self.assertEqual(stick(lateral=.2), (0, 0, 500, 200))
 
 
 if __name__ == '__main__': unittest.main()
