@@ -3,7 +3,7 @@
 ## Uji motor (thruster) di darat
 
 Alat: `tools/thruster_bench.py`. Default simulasi; motor hanya berputar dengan `--send --arm` lalu mengetik `jalankan`.
-Batas tetap: PWM maks 1550 µs (`--delta` maks 50), maks 2 s per motor, satu motor sekali. Konfigurasi Pixhawk tidak diubah.
+Satu motor sekali. Konfigurasi Pixhawk tidak diubah. Kecepatan dan lama nyala bisa diatur (lihat bawah).
 
 ### Sebelum mulai
 
@@ -34,6 +34,25 @@ cd ~/AUV && git pull          # pastikan tools/thruster_bench.py versi terbaru
 
 Ketik `jalankan` saat ditanya. **Ctrl-C** kapan saja: uji berhenti dan Pixhawk di-disarm.
 
+### Mengatur kecepatan dan lama nyala
+
+| Opsi | Arti | Rentang | Default |
+|---|---|---|---|
+| `--delta` | Kecepatan: µs dari netral 1500. Positif = maju, negatif = arah balik | −400 … 400 (= 1100 … 1900 µs) | 30 |
+| `--seconds` | Lama nyala per motor | > 0 … 10 s | 1,5 |
+
+`--delta` lebih dari ±50 meminta konfirmasi tambahan (ketik `ya`): kapal harus diikat/aman. Di luar rentang ditolak.
+ESC biasanya diam di sekitar 1500 µs (zona mati), jadi mulai dari ±50.
+
+```bash
+# Motor 1 pelan 3 detik
+.venv-vehicle/bin/python tools/thruster_bench.py $(ls /dev/serial/by-id/*) --send --arm --channels 1 --delta 50 --seconds 3
+# Motor 1 lebih cepat (1600 µs) 2 detik
+.venv-vehicle/bin/python tools/thruster_bench.py $(ls /dev/serial/by-id/*) --send --arm --channels 1 --delta 100 --seconds 2
+# Motor 6 arah balik (1400 µs) 2 detik
+.venv-vehicle/bin/python tools/thruster_bench.py $(ls /dev/serial/by-id/*) --send --arm --channels 6 --delta -100 --seconds 2
+```
+
 ### Membaca hasil
 
 | Keluaran | Arti |
@@ -46,4 +65,17 @@ Ketik `jalankan` saat ditanya. **Ctrl-C** kapan saja: uji berhenti dan Pixhawk d
 | `PERINGATAN: disarm tidak terkonfirmasi` | Putus daya / kill fisik sekarang |
 
 Catatan perilaku ArduSub (terukur 9 Des 2026): Pixhawk disarm sendiri setelah tiap motor dan butuh jeda 10 s, jadi alat arm ulang per motor dengan jeda 11 s.
+
+### Hasil arah motor (9 Des 2026, `--delta 50`)
+
+| Motor / MAIN OUT | Arah dorong | Catatan |
+|---|---|---|
+| 1 | maju | |
+| 2 | maju | |
+| 3 | ? | belum tercatat |
+| 4 | ? | belum tercatat |
+| 5 | ke atas | |
+| 6 | **ke bawah** | berlawanan dengan 5 dan 7 pada perintah yang sama |
+| 7 | ke atas | |
+
 Catat untuk setiap motor: berputar atau tidak, posisi di kapal, arah dorong (maju/mundur, naik/turun). Data ini dipakai untuk `reverse` di `autonomy/auv_autonomy/thruster_output.py`.

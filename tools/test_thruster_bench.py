@@ -7,7 +7,8 @@ import thruster_bench as b
 class T(unittest.TestCase):
     def test_limits(self):
         self.assertEqual(b.plan([1, 7], 50, 2), [(1, 1550, 2), (7, 1550, 2)])
-        for args in (([1], 51, 1), ([1], 0, 1), ([1], 30, 2.1), ([0], 30, 1), ([8], 30, 1), ([], 30, 1)):
+        self.assertEqual(b.plan([2], -400, 10), [(2, 1100, 10)])
+        for args in (([1], 401, 1), ([1], -401, 1), ([1], 0, 1), ([1], 30, 10.1), ([1], 30, 0), ([0], 30, 1), ([8], 30, 1), ([], 30, 1)):
             with self.assertRaises(ValueError): b.plan(*args)
 
     def test_dry_run_sends_nothing(self):
