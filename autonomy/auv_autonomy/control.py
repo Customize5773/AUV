@@ -1,6 +1,7 @@
 """Aturan kontrol kapal dari deteksi kamera. Fungsi murni: deteksi masuk, perintah keluar.
 
-Gate : terlihat -> maju, yaw mengikuti x_gate. Maju terus sampai gate tidak terlihat.
+Konvensi x: KANAN NEGATIF, kiri positif. yaw + = putar kanan, lateral + = geser kanan.
+Gate : terlihat -> maju, yaw mengikuti gate (gate kanan, x<0 -> putar kanan). Maju terus sampai gate tidak terlihat.
 Suar : |x_suar| > deadband -> maju (suar lewat di samping);
        di dalam band       -> berhenti maju, sway menjauh sampai suar keluar band.
 Gate dan suar diproses bersamaan. Tanpa target atau deteksi basi -> diam.
@@ -11,7 +12,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Detection:
     label: str      # 'gate' atau 'suar'
-    x: float        # piksel dari tengah gambar, kanan positif
+    x: float        # piksel dari tengah gambar: KANAN NEGATIF, kiri positif (konvensi tim 10 Des)
     width: float    # lebar gambar (piksel), untuk normalisasi yaw
     score: float = 1.
 
@@ -40,29 +41,41 @@ def nearest(detections, label):
 
 
 class Tracker:
-    """Satu target per label yang diikuti antar-frame: pilih deteksi terdekat ke posisi sebelumnya.
+    """Satu target per label, stabil antar-frame.
 
-    Target baru (atau setelah hilang > lost_s) = skor tertinggi. Lompatan > max_jump piksel ditolak
-    sebagai deteksi palsu. ponytail: hanya posisi x; pakai ukuran box/verifier bukaan bila masih goyang.
+    Kunci   : hanya dari deteksi terverifikasi (`verified`), skor tertinggi.
+    Ikuti   : setelah terkunci, ikuti deteksi mentah terdekat (`candidates`, mis. semua kotak YOLO)
+              dalam max_jump piksel; tidak perlu lolos verifier tiap frame.
+    Tahan   : target hilang <= hold_s -> posisi terakhir dipakai (tanpa kedip maju/berhenti).
+    Halus   : x dihaluskan (EMA, alpha) agar yaw tidak bergetar.
+    Lepas   : hilang > hold_s -> buka kunci; kunci ulang butuh deteksi terverifikasi lagi.
     """
-    def __init__(self, max_jump=150., lost_s=.5):
-        self.max_jump, self.lost_s, self.last = max_jump, lost_s, {}  # label -> (x, waktu)
+    def __init__(self, max_jump=150., hold_s=.5, alpha=.4):
+        self.max_jump, self.hold_s, self.alpha = max_jump, hold_s, alpha
+        self.last = {}  # label -> (Detection terhalus, waktu terakhir terlihat)
 
-    def update(self, detections, now):
+    def update(self, verified, now, candidates=None):
+        candidates = verified if candidates is None else candidates
         kept = []
-        for label in {d.label for d in detections} | set(self.last):
-            found = [d for d in detections if d.label == label]
+        for label in {d.label for d in verified} | set(self.last):
             prev = self.last.get(label)
-            if prev and now - prev[1] > self.lost_s:
+            if prev and now - prev[1] > self.hold_s:
+                del self.last[label]
                 prev = None
             if prev:
-                found = [d for d in found if abs(d.x - prev[0]) <= self.max_jump]
-            if found:
-                pick = min(found, key=lambda d: abs(d.x - prev[0])) if prev else max(found, key=lambda d: d.score)
-                self.last[label] = (pick.x, now)
-                kept.append(pick)
-            elif not prev:
-                self.last.pop(label, None)
+                near = [d for d in candidates + verified if d.label == label and abs(d.x - prev[0].x) <= self.max_jump]
+                if near:
+                    pick = min(near, key=lambda d: abs(d.x - prev[0].x))
+                    x = prev[0].x + self.alpha * (pick.x - prev[0].x)
+                    prev = (Detection(label, x, pick.width, pick.score), now)
+                    self.last[label] = prev
+                kept.append(prev[0])  # tidak terlihat sebentar: tahan posisi terakhir
+            else:
+                found = [d for d in verified if d.label == label]
+                if found:
+                    pick = max(found, key=lambda d: d.score)
+                    self.last[label] = (pick, now)
+                    kept.append(pick)
         return kept
 
 
@@ -73,11 +86,11 @@ def decide(detections, params=Params(), age=0.):
     forward = lateral = yaw = 0.
     if gate:
         forward = params.speed
-        yaw = params.gate_gain * max(-1., min(1., gate.x / (gate.width / 2)))
+        yaw = params.gate_gain * max(-1., min(1., -gate.x / (gate.width / 2)))  # gate kanan (x<0) -> putar kanan (yaw +)
     if suar:
         if abs(suar.x) > params.deadband:
             forward = params.speed
         else:  # suar di depan: berhenti maju, geser samping
             forward = 0.
-            lateral = params.shift * (params.sway_dir or (-1 if suar.x >= 0 else 1))
+            lateral = params.shift * (params.sway_dir or (1 if suar.x >= 0 else -1))  # suar kiri (x>=0) -> geser kanan
     return Command(forward, lateral, yaw)

@@ -11,7 +11,7 @@ kamera exploreHD --> perception.py --> control.py --> pixhawk_link.py --> Pixhaw
 
 | File | Isi |
 |---|---|
-| `auv_autonomy/perception.py` | Kamera + YOLOv8n → `Detection(label, x)`; `x` = piksel dari tengah gambar, kanan positif. Peta kelas model → label di `LABELS` |
+| `auv_autonomy/perception.py` | Kamera + YOLOv8n → `Detection(label, x)`; `x` = piksel dari tengah gambar, **kanan negatif**, kiri positif. Peta kelas model → label di `LABELS` |
 | `auv_autonomy/control.py` | Aturan kontrol, fungsi murni `decide(detections, params, age)` |
 | `auv_autonomy/pixhawk_link.py` | Arm/disarm, heartbeat, `MANUAL_CONTROL`, batas stick ±300/1000. Juga dipakai `tools/motion_bench.py` |
 | `run.py` | Loop utama |
@@ -21,7 +21,7 @@ kamera exploreHD --> perception.py --> control.py --> pixhawk_link.py --> Pixhaw
 
 | Terlihat | Maju | Sway | Yaw |
 |---|---|---|---|
-| gate | `speed` | 0 | `gate_gain × x_gate / (lebar/2)` (mengikuti gate) |
+| gate | `speed` | 0 | `−gate_gain × x_gate / (lebar/2)`: gate kanan (x<0) → putar kanan (yaw +) |
 | suar, \|x_suar\| > `deadband` | `speed` | 0 | 0 |
 | suar, \|x_suar\| ≤ `deadband` | 0 | `shift`, menjauh dari sisi suar | 0 |
 | gate + suar | digabung: yaw dari gate, sway dari suar; suar di tengah menghentikan maju | | |
