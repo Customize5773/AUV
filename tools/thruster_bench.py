@@ -27,6 +27,7 @@ def main():
     ap.add_argument('--delta', type=int, default=30, help='us di atas 1500 (maks 50)')
     ap.add_argument('--seconds', type=float, default=1.5)
     ap.add_argument('--send', action='store_true', help='kirim sungguhan (default simulasi)')
+    ap.add_argument('--arm', action='store_true', help='arm dulu (ArduSub mewajibkan), selalu disarm di akhir')
     args = ap.parse_args()
     try:
         steps = plan(args.channels, args.delta, args.seconds)
@@ -46,26 +47,55 @@ def main():
     try:
         if link.wait_heartbeat(timeout=5) is None:
             ap.exit(1, 'no heartbeat\n')
-        for c, pwm, s in steps:
-            input(f'Enter untuk motor {c} (Ctrl-C batal)... ')
-            link.mav.command_long_send(link.target_system, link.target_component,
-                                       mavutil.mavlink.MAV_CMD_DO_MOTOR_TEST, 0,
-                                       c, mavutil.mavlink.MOTOR_TEST_THROTTLE_PWM, pwm, s, 1, 0, 0)
-            end, peak, ack = time.monotonic() + s + 2, {}, None
-            while time.monotonic() < end:  # ACK, alasan penolakan, dan PWM yang benar-benar keluar
-                o = link.recv_match(type=['COMMAND_ACK', 'STATUSTEXT', 'SERVO_OUTPUT_RAW'], blocking=True, timeout=.5)
+        M = mavutil.mavlink
+
+        def wait(command, seconds, peak=None):
+            """Kirim heartbeat GCS 2 Hz, cetak STATUSTEXT, kembalikan hasil ACK untuk command."""
+            end, ack, beat = time.monotonic() + seconds, None, 0
+            while time.monotonic() < end:
+                if time.monotonic() > beat:
+                    link.mav.heartbeat_send(M.MAV_TYPE_GCS, M.MAV_AUTOPILOT_INVALID, 0, 0, 0); beat = time.monotonic() + .5
+                o = link.recv_match(type=['COMMAND_ACK', 'STATUSTEXT', 'SERVO_OUTPUT_RAW'], blocking=True, timeout=.2)
                 if not o: continue
                 t = o.get_type()
-                if t == 'COMMAND_ACK' and o.command == mavutil.mavlink.MAV_CMD_DO_MOTOR_TEST: ack = o.result
+                if t == 'COMMAND_ACK' and o.command == command: ack = o.result
                 elif t == 'STATUSTEXT': print('  pixhawk:', o.text)
-                elif t == 'SERVO_OUTPUT_RAW':
+                elif t == 'SERVO_OUTPUT_RAW' and peak is not None:
                     for i in range(1, 17):
                         v = getattr(o, f'servo{i}_raw', 0)
                         if v and v != NEUTRAL: peak[i] = max(peak.get(i, 0), v)
-            print(f'motor {c}:', 'ACCEPTED' if ack == 0 else f'result={"no ack" if ack is None else ack} (4=FAILED, 1=TEMP_REJECTED)')
+            return ack
+
+        def send(command, *p):
+            link.mav.command_long_send(link.target_system, link.target_component, command, 0, *(p + (0,) * (7 - len(p))))
+
+        def show(name, ack): print(f'{name}:', 'ACCEPTED' if ack == 0 else f'result={"no ack" if ack is None else ack} (4=FAILED, 1=TEMP_REJECTED)')
+
+        for n, (c, pwm, s) in enumerate(steps):
+            if not args.arm: input(f'Enter untuk motor {c} (Ctrl-C batal)... ')
+            else:  # ArduSub disarm sendiri setelah tiap uji dan minta jeda 10 s; konfigurasi tidak diubah
+                if n: print('  jeda 11 s (cooldown ArduSub)'); wait(None, 11)
+                send(M.MAV_CMD_COMPONENT_ARM_DISARM, 1)
+                ack = wait(M.MAV_CMD_COMPONENT_ARM_DISARM, 3); show('arm', ack)
+                if ack != 0: return
+                print(f'motor {c} dalam 2 s (Ctrl-C batal + disarm)'); wait(None, 2)
+            peak, end, ack = {}, time.monotonic() + s, None
+            # ArduSub: param6 harus BOARD order, param1 = nomor output mulai 0 (terukur 9 Des), dan perintah harus diulang;
+            # bila berhenti datang, Pixhawk sendiri menghentikan motor ("Motor test timed out").
+            while time.monotonic() < end:
+                send(M.MAV_CMD_DO_MOTOR_TEST, c - 1, M.MOTOR_TEST_THROTTLE_PWM, pwm, s, 1, M.MOTOR_TEST_ORDER_BOARD)
+                a = wait(M.MAV_CMD_DO_MOTOR_TEST, .2, peak)
+                ack = a if a is not None else ack
+            wait(None, 1.5, {})  # biarkan timeout Pixhawk menetralkan output
+            show(f'motor {c}', ack)
             print(f'  output non-netral: {peak or "tidak ada"}')
             print(f'  catat arah motor {c} (maju/mundur) untuk reverse')
     finally:
+        if args.arm and 'send' in locals():  # selalu disarm, juga saat Ctrl-C atau error
+            for _ in range(3):
+                send(M.MAV_CMD_COMPONENT_ARM_DISARM, 0)
+                if wait(M.MAV_CMD_COMPONENT_ARM_DISARM, 1) == 0: print('disarm: ACCEPTED'); break
+            else: print('PERINGATAN: disarm tidak terkonfirmasi, putus daya/kill fisik sekarang')
         link.close()
 
 
