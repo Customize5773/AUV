@@ -145,3 +145,7 @@ diperbaiki lewat parameter/skrip (mixer dikompilasi di firmware, `/APM/scripts` 
 | samping | r | sway kanan ✅ | 1 mundur, 2 maju, 3 maju, 4 mundur (dicek per motor) |
 
 Bila firmware kelak dibetulkan, ubah `Y_FROM, R_FROM` kembali ke `('lateral', 1), ('yaw', 1)` lalu uji ulang.
+
+
+cd ~/AUV/autonomy
+~/AUV/vision-test/.venv-jetson/bin/python run.py --seconds 30 --view 8090 --send
