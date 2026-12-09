@@ -1,7 +1,7 @@
 """SAUVC video mode: dive, straight out, 180 deg CW turn, straight back, surface. Heading (IMU) and depth (pressure) only."""
 import math
 from dataclasses import dataclass
-from auv_autonomy.geometry import wrap
+from sauvc_sim.geometry import wrap
 
 
 @dataclass

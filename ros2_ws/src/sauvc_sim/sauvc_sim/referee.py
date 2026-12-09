@@ -1,8 +1,8 @@
 """Independent qualification judge for the published 2026 training geometry."""
 import math
-from auv_autonomy.vehicle_geometry import STOWED_CORNERS, envelope
+from sauvc_sim.vehicle_geometry import STOWED_CORNERS, envelope
 from sauvc_sim.arena import floor_z
-from auv_autonomy.geometry import wrap
+from sauvc_sim.geometry import wrap
 
 
 class QualificationJudge:

@@ -1,8 +1,8 @@
 """Passive run of PixhawkSensorAdapter on a live link: receives only, prints packet status. No heartbeat, command or parameter transmission."""
 import argparse, json, pathlib, sys, time
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'autonomy'))
-from auv_autonomy.pixhawk_sensors import PixhawkSensorAdapter
-from auv_autonomy.state_estimation import StateEstimator
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'ros2_ws/src/sauvc_sim'))  # modul lama dipindah ke simulator
+from sauvc_sim.pixhawk_sensors import PixhawkSensorAdapter
+from sauvc_sim.state_estimation import StateEstimator
 
 
 def run(link, seconds, clock=time.monotonic, adapter=None):

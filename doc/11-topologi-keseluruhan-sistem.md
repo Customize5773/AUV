@@ -10,6 +10,8 @@ Topologi mencerminkan source di repositori **AUV2027** serta hasil validasi Jets
 
 ## 0. Mulai di sini: cara kerja folder autonomy (7 Desember 2026)
 
+> **10 Des 2026: bagian 0 ini historis.** Isi `autonomy/` dirombak (kamera → gate/suar → kontrol); kode lama pindah ke `ros2_ws/src/sauvc_sim/`. Lihat `autonomy/README.md`.
+
 Bagian ini menggantikan bagian 7.4 dan struktur source pada bagian 8 yang masih memakai HydroShips. Bagian 1–12 tetap disimpan sebagai riwayat. Intinya: semua kode yang nanti berjalan di Jetson pada kapal nyata berada di `autonomy/`; `ros2_ws/` hanya simulator untuk menguji dan menghasilkan kode itu.
 
 Sebelumnya logika misi, persepsi dan estimator bercampur dengan kode Gazebo dan referee di `ros2_ws/src/sauvc_sim/`. Akibatnya sulit membedakan kode yang akan dibawa ke kapal dan kode yang hanya ada untuk simulasi.

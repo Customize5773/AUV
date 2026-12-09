@@ -1,46 +1,61 @@
-# autonomy — kendali autonomous AUV (Jetson, kapal nyata)
+# autonomy: kode kapal (Jetson)
 
-Satu tempat untuk logika yang berjalan di kapal. `ros2_ws/` hanya simulator untuk **menguji dan menghasilkan** kode di sini. Arah ketergantungan satu arah: simulator mengimpor `auv_autonomy`, bukan sebaliknya.
+Arsitektur baru (10 Des 2026). Kode lama (arena, kualifikasi, video, estimator, dll.) dipindah ke
+`ros2_ws/src/sauvc_sim/sauvc_sim/` dan hanya dipakai simulator.
 
-## Isi `auv_autonomy/`
-| Modul | Fungsi |
+```text
+kamera exploreHD --> perception.py --> control.py --> pixhawk_link.py --> Pixhawk (ArduSub MANUAL)
+                     YOLOv8n TensorRT    decide()       MANUAL_CONTROL 10 Hz   mixer -> 7 motor
+                     label gate / suar   aturan di bawah
+```
+
+| File | Isi |
 |---|---|
-| `arena_mission.py` | State machine misi ARENA (`ArenaController`) |
-| `qualification.py` | Misi kualifikasi (`QualificationController`) |
-| `gate_detection.py`, `object_detection.py`, `tracking.py` | Persepsi dari citra dan tracking |
-| `state_estimation.py` | Estimator AHRS/tekanan/DVL |
-| `camera_geometry.py`, `vehicle_geometry.py`, `geometry.py` | Geometri kamera, badan AUV, sudut |
-| `rules2027.py` | Geometri dan aturan lomba 2027 |
-| `video_mission.py` | Mode video SAUVC: selam, lurus berbasis waktu, putar 180° CW, kembali, naik. Hanya heading (IMU) dan kedalaman (tekanan), tanpa DVL |
-| `pixhawk_sensors.py` | Adapter MAVLink Pixhawk (RAW_IMU saja + SCALED_PRESSURE2) → paket `/sauvc/sensors`. Hanya menerima, tidak mengirim |
-| `thruster_output.py` | Gerbang pengaman `/sauvc/thrusters` → Pixhawk (nol bila basi/disarm/kill/estimator tidak valid). Tes kering, belum terhubung hardware |
-| `onboard_evidence.py` | Bukti kemajuan misi dari pose estimasi; daftar field yang masih oracle |
-
-File lama di `ros2_ws/src/sauvc_sim/sauvc_sim/` dengan nama yang sama hanya alias 4 baris ke modul di sini. Edit di `autonomy/`, jangan di alias.
-
-## Belum dipindahkan
-- Node ROS (`arena_runtime.py`, `runtime.py`, `physical_runtime.py`, `perception.py`). Isinya masih bercampur dengan peran referee/Gazebo.
-- Mixer `PropulsionController` di `dynamics.py`. Masih satu file dengan fisika simulator.
-
-## Pekerjaan terbuka sebelum misi di kapal nyata
-1. **Sebagian bukti misi masih dari referee simulator.** Sudah dihitung onboard dari pose estimasi (`onboard_evidence.py`): gate terlewati penuh, keluar target zone, pelintasan balik gate, dan selesai (diam 1 s di permukaan). Masih diisi referee di simulator (`SIM_ORACLE_FIELDS`): `fallen_flares`, `payload_in_blue`, `payload_in_pinger`, `payload_acquired`, `payload_grasped`, `payload_retrieved`. Di kapal belum ada sumbernya; ganti dengan kamera atau sensor gripper setelah sensornya diputuskan.
-2. **Node misi masih menunggu hasil referee** (`referee` di preflight `arena_runtime.py`), karena field `SIM_ORACLE_FIELDS` datang dari sana. Topic `contacts` Gazebo sudah hanya untuk referee (7 Desember).
-3. **Kualifikasi mode dinamis (kapal) tidak membaca referee.** Pelintasan gate dinilai dari kamera dan pose; selesai = diam 1 s di permukaan. Hanya mode kinematik latihan (`physical=False`) yang masih memakai `qualification_passed`/`events` dari referee.
-4. **Masukan dan keluaran hardware belum terhubung.** Adapter sudah ada dan lulus tes dengan pesan tiruan (`pixhawk_sensors.py`, `thruster_output.py`), tetapi belum pernah diuji pada Pixhawk nyata; `SCALED_PRESSURE2` belum pernah terlihat. **Mode video** (`video_mission.py`, bukti `ros2_ws/evidence/video-mode-20261208/`) berjalan tanpa DVL: `launch ... vehicle_model:=dynamic autonomous:=false video:=true`. Pixhawk dan DWE harus mengisi `/sauvc/sensors` serta kamera. Keluaran `/sauvc/thrusters` harus diteruskan ke Pixhawk.
-
-## Kontrak antarmuka (topic)
-Masukan: `/sauvc/sensors` dan gambar kamera. Keluaran: `/sauvc/thrusters`. Di simulator keduanya terhubung ke Gazebo; di kapal ke Pixhawk dan kamera DWE.
+| `auv_autonomy/perception.py` | Kamera + YOLOv8n → `Detection(label, x)`; `x` = piksel dari tengah gambar, kanan positif. Peta kelas model → label di `LABELS` |
+| `auv_autonomy/control.py` | Aturan kontrol, fungsi murni `decide(detections, params, age)` |
+| `auv_autonomy/pixhawk_link.py` | Arm/disarm, heartbeat, `MANUAL_CONTROL`, batas stick ±300/1000. Juga dipakai `tools/motion_bench.py` |
+| `run.py` | Loop utama |
+| `tests/test_control.py` | Tes aturan |
 
 ## Aturan
-1. Python murni (boleh `numpy`). Dilarang mengimpor `rclpy`, `ros_gz_interfaces`, atau `sauvc_sim`. Ini dijaga oleh `tests/test_no_simulator_imports.py`.
-2. Tidak boleh ada kode referee, ground truth, atau `contacts` di sini.
-3. Dimensi badan (`HULL_MIN/MAX`) ditulis tetap di `vehicle_geometry.py`. Tes simulator `test_vehicle_geometry` gagal jika mesh berubah tanpa memperbarui nilai ini.
 
-## Menjalankan
+| Terlihat | Maju | Sway | Yaw |
+|---|---|---|---|
+| gate | `speed` | 0 | `gate_gain × x_gate / (lebar/2)` (mengikuti gate) |
+| suar, \|x_suar\| > `deadband` | `speed` | 0 | 0 |
+| suar, \|x_suar\| ≤ `deadband` | 0 | `shift`, menjauh dari sisi suar | 0 |
+| gate + suar | digabung: yaw dari gate, sway dari suar; suar di tengah menghentikan maju | | |
+| tidak ada / deteksi > `max_age` | 0 | 0 | 0 |
+
+Gate dilewati = maju terus selama gate terlihat; setelah gate hilang kapal diam.
+
+## Parameter (`--nama` di `run.py`)
+
+| Parameter | Default | Arti |
+|---|---|---|
+| `--deadband` | 15 | piksel; suar di dalam ±deadband dianggap menghalangi |
+| `--speed` | 0.15 | maju, fraksi stick |
+| `--shift` | 0.15 | sway, fraksi stick |
+| `--gate-gain` | 0.3 | yaw saat gate di tepi gambar |
+| `--sway-dir` | 0 | 0 = menjauh dari suar, 1 = selalu kanan, −1 = selalu kiri |
+| `--max-age` | 0.5 | detik; deteksi lebih tua → diam |
+| `--seconds` | 60 | batas waktu misi (maks 600) |
+
+## Menjalankan (di Jetson)
+
 ```bash
-# tes kode kapal, tanpa ROS/Gazebo
-python3 -m unittest discover -s autonomy/tests -q
-# simulator (ros.sh sudah menambahkan autonomy/ ke PYTHONPATH)
-cd ros2_ws && bash tools/ros.sh python -m pytest -q src/sauvc_sim/test
+cd ~/AUV/autonomy
+P=~/AUV/vision-test/.venv-jetson/bin/python    # venv dengan torch + TensorRT
+$P run.py --seconds 20                         # SIMULASI: cetak deteksi dan perintah, Pixhawk tidak disentuh
+$P run.py --seconds 20 --send                  # sungguhan: ketik 'jalankan'; Ctrl-C = netral + disarm
 ```
-Di Jetson: `export PYTHONPATH=/home/aero/AUV/autonomy:$PYTHONPATH`.
+
+Tes: `python -m unittest discover -s autonomy/tests`.
+
+## Batas saat ini
+
+- Model hanya punya kelas `gate_frame`; **kelas suar belum ada** (aturan siap, perlu model terlatih suar → tambah di `LABELS`).
+- Di ruangan, model memberi kandidat gate palsu (uji 10 Des: 2–3 "gate" tanpa gate). **Jangan `--send` di kolam** sebelum data gate nyata/verifier dipasang.
+- `.venv-jetson` belum punya `pymavlink` (perlu untuk `--send`).
+- Mode MANUAL tanpa depth hold: kedalaman belum dijaga.
+- `deadband` 15 px pada gambar 1920 px sangat sempit; atur setelah uji kolam.

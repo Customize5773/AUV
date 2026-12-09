@@ -3,8 +3,8 @@
 Menggantikan field referee simulator yang bisa diturunkan tanpa sensor tambahan.
 Field yang masih butuh sensor ada di SIM_ORACLE_FIELDS.
 """
-from auv_autonomy.vehicle_geometry import envelope
-from auv_autonomy.rules2027 import TARGET
+from sauvc_sim.vehicle_geometry import envelope
+from sauvc_sim.rules2027 import TARGET
 
 # ponytail: di simulator field ini masih diisi referee (oracle), di kapal belum ada sumbernya.
 # Ganti per field dengan bukti kamera/sensor gripper saat sensornya diputuskan.

@@ -6,8 +6,8 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from std_msgs.msg import String
-from auv_autonomy.video_mission import VideoController,VideoParams
-from auv_autonomy.geometry import wrap
+from sauvc_sim.video_mission import VideoController,VideoParams
+from sauvc_sim.geometry import wrap
 
 SETTLE_S=2.  # valid estimate before diving (heading filter converged)
 

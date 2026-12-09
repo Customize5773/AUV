@@ -72,10 +72,33 @@ Catatan perilaku ArduSub (terukur 9 Des 2026): Pixhawk disarm sendiri setelah ti
 |---|---|---|
 | 1 | maju | |
 | 2 | maju | |
-| 3 | ? | belum tercatat |
-| 4 | ? | belum tercatat |
+| 3 | **mundur** | berlawanan dengan 1, 2, 4 pada perintah yang sama |
+| 4 | maju | |
 | 5 | ke atas | |
 | 6 | **ke bawah** | berlawanan dengan 5 dan 7 pada perintah yang sama |
 | 7 | ke atas | |
 
 Catat untuk setiap motor: berputar atau tidak, posisi di kapal, arah dorong (maju/mundur, naik/turun). Data ini dipakai untuk `reverse` di `autonomy/auv_autonomy/thruster_output.py`.
+
+## Uji perintah gerak lewat Pixhawk (kapal DIIKAT)
+
+Alat: `tools/motion_bench.py`. Mengirim perintah seperti joystick (`MANUAL_CONTROL`), jadi Pixhawk sendiri yang
+membagi ke 7 motor, termasuk koreksi arah motor 3 dan 6. Pixhawk harus sudah di mode MANUAL; alat tidak mengubah mode
+atau parameter. Default simulasi; kirim dengan `--send` lalu ketik `jalankan`. Selalu disarm di akhir (juga Ctrl-C).
+
+| Opsi | Arti | Rentang | Default |
+|---|---|---|---|
+| `--axis` | `maju`, `samping`, `naik`, `putar` | | wajib |
+| `--level` | Kekuatan stick dari 1000; negatif = mundur/kiri/turun | −300 … 300 | 150 |
+| `--seconds` | Lama | > 0 … 5 s | 2 |
+
+```bash
+.venv-vehicle/bin/python tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis maju                # simulasi
+.venv-vehicle/bin/python tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis maju --send
+.venv-vehicle/bin/python tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis naik --send
+.venv-vehicle/bin/python tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis putar --send
+```
+
+Lulus bila: `maju` → motor 1–4 semua mendorong maju; `naik` → motor 5–7 semua mendorong ke atas;
+`putar` → kapal cenderung berputar searah jarum jam (dilihat dari atas). Alat juga mencetak PWM output 1–7 dan
+selisihnya dari 1500, untuk dibandingkan dengan pengamatan.
