@@ -102,3 +102,17 @@ atau parameter. Default simulasi; kirim dengan `--send` lalu ketik `jalankan`. S
 Lulus bila: `maju` → motor 1–4 semua mendorong maju; `naik` → motor 5–7 semua mendorong ke atas;
 `putar` → kapal cenderung berputar searah jarum jam (dilihat dari atas). Alat juga mencetak PWM output 1–7 dan
 selisihnya dari 1500, untuk dibandingkan dengan pengamatan.
+
+
+# Cara pakai (/tmp/auvnew adalah salinan sementara; setelah di-commit dan di-pull, pakai ~/AUV/autonomy):
+
+### Di Jetson:
+```bash
+cd /tmp/auvnew/autonomy
+~/AUV/vision-test/.venv-jetson/bin/python run.py --seconds 120 --view 8090
+```
+Di laptop, buka terminal baru:
+```bash
+ssh -L 8090:127.0.0.1:8090 auv-wifi
+```
+Buka browser laptop di http://localhost:8090.
