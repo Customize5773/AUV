@@ -50,6 +50,18 @@ $P run.py --seconds 20                         # SIMULASI: cetak deteksi dan per
 $P run.py --seconds 20 --send                  # sungguhan: ketik 'jalankan'; Ctrl-C = netral + disarm
 ```
 
+### Lihat kamera dari laptop (wireless)
+
+```bash
+# Jetson:
+$P run.py --seconds 120 --view 8090
+# Laptop (terminal lain), lalu buka http://localhost:8090 di browser:
+ssh -L 8090:127.0.0.1:8090 auv-wifi
+```
+
+Kotak abu-abu = semua deteksi, garis hijau = gate yang diikuti, garis putih = tengah gambar.
+Viewer hanya mendengar di 127.0.0.1 Jetson; aksesnya lewat SSH, tidak ada port baru ke jaringan.
+
 Tes: `python -m unittest discover -s autonomy/tests`.
 
 ## Batas saat ini
