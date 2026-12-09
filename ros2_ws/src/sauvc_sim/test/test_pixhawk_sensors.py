@@ -1,7 +1,7 @@
 import math,pathlib,unittest
 from types import SimpleNamespace as NS
-from auv_autonomy.pixhawk_sensors import PixhawkSensorAdapter
-from auv_autonomy.state_estimation import StateEstimator
+from sauvc_sim.pixhawk_sensors import PixhawkSensorAdapter
+from sauvc_sim.state_estimation import StateEstimator
 
 def imu(**kw):
     d=dict(xgyro=0,ygyro=0,zgyro=0,xacc=0,yacc=0,zacc=-1000,xmag=200,ymag=0,zmag=450,get_type=lambda:'RAW_IMU');d.update(kw);return NS(**d)
@@ -42,5 +42,5 @@ class T(unittest.TestCase):
         a=PixhawkSensorAdapter();a.ingest(imu(get_type=lambda:'SCALED_IMU2'),0);a.ingest(prs(),0)
         self.assertIsNone(a.packet(0));self.assertEqual(a.reason,'missing_imu')
     def test_receive_only(self):
-        src=pathlib.Path(__file__).parents[1].joinpath('auv_autonomy/pixhawk_sensors.py').read_text()
+        src=pathlib.Path(__file__).parents[1].joinpath('sauvc_sim/pixhawk_sensors.py').read_text()
         for w in ('import pymavlink','mavutil','.send','command_long','param_set','arm_disarm','import rclpy'):self.assertNotIn(w,src)

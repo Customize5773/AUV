@@ -31,8 +31,6 @@ if [[ ! -f install/local_setup.bash ]]; then
     exit 1
 fi
 source install/local_setup.bash
-# Kode kapal (autonomy/) diimpor simulator; lihat autonomy/README.md.
-export PYTHONPATH="$task_ws/../autonomy${PYTHONPATH:+:$PYTHONPATH}"
 if [[ "${1:-}" == python ]]; then
     shift
     exec "$task_python" "$@"

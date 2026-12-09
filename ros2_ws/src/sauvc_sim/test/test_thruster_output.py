@@ -1,5 +1,5 @@
 import pathlib,unittest
-from auv_autonomy.thruster_output import ThrusterGate
+from sauvc_sim.thruster_output import ThrusterGate
 
 OK=[.1]*7
 def out(g,cmd=OK,ct=0.,now=.1,**kw):
@@ -18,5 +18,5 @@ class T(unittest.TestCase):
     def test_pwm(self):
         g=ThrusterGate(reverse=(True,)+(False,)*6);self.assertEqual(g.pwm([1,-1,0,.5,0,0,0]),[1100,1100,1500,1700,1500,1500,1500])
     def test_no_transmit_symbols(self):
-        src=pathlib.Path(__file__).parents[1].joinpath('auv_autonomy/thruster_output.py').read_text()
+        src=pathlib.Path(__file__).parents[1].joinpath('sauvc_sim/thruster_output.py').read_text()
         for w in ('mavlink','mavutil','.send','command_long','arducopter_arm','import rclpy'):self.assertNotIn(w,src)

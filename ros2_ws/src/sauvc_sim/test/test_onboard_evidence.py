@@ -2,9 +2,8 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # jalan tanpa PYTHONPATH
-from auv_autonomy.arena_mission import ArenaController
-from auv_autonomy.onboard_evidence import GateCrossing, outside_target_zone
+from sauvc_sim.arena_mission import ArenaController
+from sauvc_sim.onboard_evidence import GateCrossing, outside_target_zone
 
 
 class OnboardEvidence(unittest.TestCase):
@@ -31,7 +30,7 @@ class OnboardEvidence(unittest.TestCase):
         self.assertEqual(c.state, 'NAVIGATE')
 
     def test_qualification_done_after_one_second_still_without_referee(self):
-        from auv_autonomy.qualification import QualificationController
+        from sauvc_sim.qualification import QualificationController
         c = QualificationController(physical=True); c.started = 0.; c.change('STOP', 10.)
         c.command((9.3, 4., -.05, 3.14), 10.5, None, 0., {})
         self.assertEqual(c.state, 'STOP')
@@ -39,7 +38,7 @@ class OnboardEvidence(unittest.TestCase):
         self.assertEqual(c.state, 'DONE')
 
     def test_dynamic_qualification_ignores_referee_crossing(self):
-        from auv_autonomy.qualification import QualificationController
+        from sauvc_sim.qualification import QualificationController
         c = QualificationController(physical=True); c.started = 0.; c.change('FIND_GATE', 0.)
         c.command((5., 4., -.5, 0.), 1., None, 99., {'qualification_passed': True})
         self.assertNotEqual(c.state, 'SURFACE')

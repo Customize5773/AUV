@@ -1,6 +1,6 @@
 import math,unittest
-from auv_autonomy.video_mission import VideoController,VideoParams
-from auv_autonomy.state_estimation import StateEstimator
+from sauvc_sim.video_mission import VideoController,VideoParams
+from sauvc_sim.state_estimation import StateEstimator
 
 
 def simulate(c,dt=.05,limit=120.):

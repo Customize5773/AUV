@@ -32,7 +32,7 @@ def numbers(values):
     return ' '.join(f'{v:.9g}' for v in values)
 
 
-from auv_autonomy.geometry import floor_z_2026 as floor_z
+from sauvc_sim.geometry import floor_z_2026 as floor_z
 
 
 def plugin(parent, filename, name):

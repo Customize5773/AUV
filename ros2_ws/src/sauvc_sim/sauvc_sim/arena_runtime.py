@@ -17,7 +17,7 @@ from ros_gz_interfaces.msg import Contacts
 from std_msgs.msg import String, Bool
 
 from sauvc_sim.arena_mission import ArenaController, valid_order, level_rates
-from auv_autonomy.onboard_evidence import SIM_ORACLE_FIELDS
+from sauvc_sim.onboard_evidence import SIM_ORACLE_FIELDS
 from sauvc_sim.arena_referee import ArenaJudge, MISSION_STATUS_FIELDS
 from sauvc_sim.runtime import STATUS_QOS, values, preflight_timed_out
 from sauvc_sim.camera_geometry import PoseHistory
