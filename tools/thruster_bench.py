@@ -1,20 +1,21 @@
-"""Uji arah thruster di meja (checklist langkah 7): satu kanal sekali, PWM kecil, durasi pendek.
+"""Uji thruster di meja (checklist langkah 7): satu kanal sekali, kecepatan (--delta) dan durasi (--seconds) diatur.
 
 Default SIMULASI: hanya mencetak perintah, tidak membuka port. Kirim sungguhan hanya dengan --send
 DAN mengetik 'jalankan' di terminal. Memakai MAV_CMD_DO_MOTOR_TEST ArduSub: Pixhawk sendiri
-mematikan motor setelah timeout; tidak meng-arm, tidak mengubah parameter atau mode.
+mematikan motor setelah timeout; --arm meng-arm per motor lalu disarm. Tidak mengubah parameter atau mode.
 Wajib: baling-baling dilepas, satu orang memegang kill fisik.
 """
 import argparse
 import pathlib
 import time
 
-N, NEUTRAL, MAX_DELTA, MAX_SECONDS = 7, 1500, 50, 2.0  # batas checklist: <=1550 us, <=2 s
+N, NEUTRAL, MAX_DELTA, MAX_SECONDS = 7, 1500, 400, 10.0  # batas keras = MOT_PWM_MIN/MAX Pixhawk (1100..1900 us)
+CAREFUL_DELTA = 50  # di atas ini alat minta konfirmasi tambahan
 
 
 def plan(channels, delta, seconds):
     """Daftar (motor 1-based, pwm, detik). Menolak nilai di luar batas, bukan memotongnya."""
-    if not 0 < delta <= MAX_DELTA: raise ValueError(f'delta harus 1..{MAX_DELTA} us')
+    if not delta or abs(delta) > MAX_DELTA: raise ValueError(f'delta harus -{MAX_DELTA}..{MAX_DELTA} us, bukan 0 (negatif = arah balik)')
     if not 0 < seconds <= MAX_SECONDS: raise ValueError(f'durasi harus 0..{MAX_SECONDS} s')
     if not channels or any(not 1 <= c <= N for c in channels): raise ValueError(f'kanal harus 1..{N}')
     return [(c, NEUTRAL + delta, seconds) for c in channels]
@@ -24,8 +25,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('device')
     ap.add_argument('--channels', type=int, nargs='+', default=list(range(1, N + 1)))
-    ap.add_argument('--delta', type=int, default=30, help='us di atas 1500 (maks 50)')
-    ap.add_argument('--seconds', type=float, default=1.5)
+    ap.add_argument('--delta', type=int, default=30, help='kecepatan: us dari 1500, -400..400 (negatif = mundur), default 30')
+    ap.add_argument('--seconds', type=float, default=1.5, help='lama nyala per motor, maks 10 s')
     ap.add_argument('--send', action='store_true', help='kirim sungguhan (default simulasi)')
     ap.add_argument('--arm', action='store_true', help='arm dulu (ArduSub mewajibkan), selalu disarm di akhir')
     args = ap.parse_args()
@@ -41,6 +42,8 @@ def main():
     if not args.device.startswith('/dev/serial/by-id/') or not pathlib.Path(args.device).is_char_device():
         ap.error('need an existing /dev/serial/by-id/ device')
     if input("Baling-baling dilepas & kill dipegang? ketik 'jalankan': ").strip() != 'jalankan':
+        ap.exit(1, 'dibatalkan\n')
+    if abs(args.delta) > CAREFUL_DELTA and input(f"PWM {NEUTRAL + args.delta} us cukup kuat. Kapal diikat/aman? ketik 'ya': ").strip() != 'ya':
         ap.exit(1, 'dibatalkan\n')
     from pymavlink import mavutil
     link = mavutil.mavlink_connection(args.device, baud=115200, autoreconnect=False)
@@ -63,7 +66,7 @@ def main():
                 elif t == 'SERVO_OUTPUT_RAW' and peak is not None:
                     for i in range(1, 17):
                         v = getattr(o, f'servo{i}_raw', 0)
-                        if v and v != NEUTRAL: peak[i] = max(peak.get(i, 0), v)
+                        if v and v != NEUTRAL: peak[i] = v
             return ack
 
         def send(command, *p):
