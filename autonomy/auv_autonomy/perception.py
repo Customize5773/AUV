@@ -18,15 +18,40 @@ WIDTH, HEIGHT = 1920, 1080
 
 def to_detections(raw, label='gate', width=WIDTH):
     """raw: dict bbox [x1,y1,x2,y2] piksel + score (format project_boxes) -> Detection."""
-    return [Detection(label, (d['bbox'][0] + d['bbox'][2]) / 2 - width / 2, width, d['score']) for d in raw]
+    return [Detection(label, width / 2 - (d['bbox'][0] + d['bbox'][2]) / 2, width, d['score']) for d in raw]
+
+
+def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
+    """Cari pasangan tiang oranye di potongan tiap kotak (bukan seluruh gambar, agar benda oranye lain
+    tidak mengalahkan gate). Lolos bila bukaan tiang >= min_span lebar kotak. target_u = tengah bukaan."""
+    h, w = image.shape[:2]
+    out = []
+    for d in raw:
+        x1, y1, x2, y2 = d['bbox']
+        mx, my = (x2 - x1) * margin, (y2 - y1) * margin
+        cx1, cy1, cx2, cy2 = int(max(0, x1 - mx)), int(max(0, y1 - my)), int(min(w, x2 + mx)), int(min(h, y2 + my))
+        row = {**d, 'alignment_valid': False, 'target_u': None, 'alignment_reason': 'no_post_pair_in_box'}
+        pairs = detect_gate(image[cy1:cy2, cx1:cx2]) if cx2 - cx1 > 20 and cy2 - cy1 > 20 else []
+        if pairs:
+            left, right = pairs[0]['u_left_inner'] + cx1, pairs[0]['u_right_inner'] + cx1
+            if right - left < min_span * (x2 - x1):
+                row['alignment_reason'] = 'opening_too_narrow'
+            else:
+                row.update(alignment_valid=True, target_u=(left + right) / 2, alignment_reason='post_pair_in_box')
+        out.append(row)
+    return out
 
 
 class YoloDetector:
-    def __init__(self, camera, model='yolov8n'):
+    def __init__(self, camera, model='yolov8n', verify=True):
         sys.path[:0] = [str(VISION / 'jetson'), str(VISION / 'benchmark')]
         import cv2
         from benchmark_device import sha
         from vision_preprocessing import make_predictor
+        self.verify = None
+        if verify:  # dua tiang oranye vertikal harus ada DI DALAM kotak (opencv_gate dari vision-test)
+            from opencv_gate import detect_gate
+            self.verify = lambda image, raw: verify_in_box(image, raw, detect_gate)
         weights = VISION / f'reports/jetson-export-{model}-160-fp16-v1/best.engine'
         if sha(weights) != json.loads(weights.with_suffix('.engine.json').read_text())['engine_sha256']:
             raise ValueError('engine tidak cocok dengan provenance')
@@ -34,6 +59,8 @@ class YoloDetector:
                                     .read_text())['selected']['threshold']
         self.predict = make_predictor(weights, device='0')
         self.cap = cv2.VideoCapture(camera, cv2.CAP_V4L2)
+        if not self.cap.isOpened():
+            raise RuntimeError(f'kamera {camera!r} tidak bisa dibuka (dipakai proses lain? cek: fuser /dev/video0)')
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, WIDTH)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, HEIGHT)
@@ -46,7 +73,15 @@ class YoloDetector:
             return [], 0.
         stamp = time.monotonic()
         raw = [d for d in self.predict(image) if d['score'] >= self.threshold]
-        self.image, self.boxes = image, raw  # untuk viewer
+        self.image, self.boxes, self.rejected = image, raw, []  # untuk viewer/log
+        self.candidates = None
+        if self.verify:
+            checked = self.verify(image, raw)
+            ok = [d for d in checked if d['alignment_valid']]
+            self.rejected = [d.get('alignment_reason', '?') for d in checked if not d['alignment_valid']]
+            self.candidates = to_detections(raw, LABELS['gate_frame'])  # semua kotak, untuk mengikuti target terkunci
+            # x = tengah bukaan gate dari verifier, lebih tepat dari tengah kotak
+            return [Detection(LABELS['gate_frame'], WIDTH / 2 - d['target_u'], WIDTH, d['score']) for d in ok], stamp
         return to_detections(raw, LABELS['gate_frame']), stamp
 
     def jpeg(self, followed=(), scale=.5):
@@ -57,7 +92,7 @@ class YoloDetector:
             x1, y1, x2, y2 = map(int, d['bbox'])
             cv2.rectangle(img, (x1, y1), (x2, y2), (160, 160, 160), 2)
         for d in followed:
-            cx = int(d.x + WIDTH / 2)
+            cx = int(WIDTH / 2 - d.x)
             cv2.line(img, (cx, 0), (cx, HEIGHT), (0, 255, 0), 4)
             cv2.putText(img, f'{d.label} {d.x:+.0f}', (cx + 8, 60), cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 255, 0), 4)
         cv2.line(img, (WIDTH // 2, 0), (WIDTH // 2, HEIGHT), (255, 255, 255), 1)

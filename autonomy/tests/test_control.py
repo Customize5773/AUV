@@ -14,10 +14,10 @@ suar = lambda x: Detection('suar', x, W)
 
 class T(unittest.TestCase):
     def test_gate_steers_toward_gate(self):
-        c = decide([gate(480)])
+        c = decide([gate(-480)])  # gate di KANAN terbaca negatif -> tetap putar kanan (yaw +)
         self.assertGreater(c.forward, 0); self.assertAlmostEqual(c.yaw, .15); self.assertEqual(c.lateral, 0)
-        self.assertLess(decide([gate(-480)]).yaw, 0)
-        self.assertAlmostEqual(decide([gate(5000)]).yaw, .3)  # dibatasi gate_gain
+        self.assertLess(decide([gate(480)]).yaw, 0)  # gate di kiri -> putar kiri
+        self.assertAlmostEqual(decide([gate(-5000)]).yaw, .3)  # dibatasi gate_gain
 
     def test_gate_gone_means_stop(self):
         self.assertEqual(decide([]), Command())
@@ -28,30 +28,41 @@ class T(unittest.TestCase):
             self.assertGreater(c.forward, 0); self.assertEqual(c.lateral, 0)
 
     def test_suar_inside_band_sways_away(self):
-        c = decide([suar(10)]); self.assertEqual(c.forward, 0); self.assertLess(c.lateral, 0)
-        c = decide([suar(-10)]); self.assertEqual(c.forward, 0); self.assertGreater(c.lateral, 0)
+        c = decide([suar(-10)]); self.assertEqual(c.forward, 0); self.assertLess(c.lateral, 0)   # suar agak kanan -> geser kiri
+        c = decide([suar(10)]); self.assertEqual(c.forward, 0); self.assertGreater(c.lateral, 0)  # suar agak kiri -> geser kanan
         self.assertGreater(decide([suar(10)], Params(sway_dir=1)).lateral, 0)
 
     def test_gate_and_suar_together(self):
-        c = decide([gate(480), suar(5)])
+        c = decide([gate(-480), suar(-5)])
         self.assertEqual(c.forward, 0); self.assertLess(c.lateral, 0); self.assertGreater(c.yaw, 0)
-        c = decide([gate(480), suar(100)])
+        c = decide([gate(-480), suar(100)])
         self.assertGreater(c.forward, 0); self.assertEqual(c.lateral, 0); self.assertGreater(c.yaw, 0)
 
     def test_stale_means_stop(self):
         self.assertEqual(decide([gate(0)], age=.6), Command())
 
-    def test_tracker_follows_same_gate(self):
+    def test_tracker_lock_follow_hold(self):
         from auv_autonomy.control import Tracker
-        t, g = Tracker(), lambda x, s=.5: Detection('gate', x, W, s)
-        self.assertEqual([d.x for d in t.update([g(20, .9), g(440, .5)], 0)], [20])      # awal: skor tertinggi
-        self.assertEqual([d.x for d in t.update([g(440, .99), g(-80, .9), g(30)], .1)], [30])  # terdekat, bukan skor
-        self.assertEqual(t.update([g(440, .99)], .2), [])                                 # lompatan jauh ditolak
-        self.assertEqual([d.x for d in t.update([g(440, .99)], .9)], [440])              # hilang > 0,5 s: target baru
+        t, g = Tracker(alpha=1.), lambda x, s=.5: Detection('gate', x, W, s)
+        self.assertEqual(t.update([], 0, [g(440, .99)]), [])                          # kotak mentah saja tidak mengunci
+        self.assertEqual([d.x for d in t.update([g(20, .9)], 0, [g(20), g(440)])], [20])  # kunci dari terverifikasi
+        self.assertEqual([d.x for d in t.update([], .1, [g(440, .99), g(60)])], [60])  # ikuti kotak mentah terdekat
+        self.assertEqual([d.x for d in t.update([], .3, [g(440, .99)])], [60])         # hilang sebentar: tahan
+        self.assertEqual(t.update([], .9, [g(440, .99)]), [])                          # hilang > 0,5 s: lepas
+        t2 = Tracker(alpha=.5)
+        t2.update([g(0)], 0); self.assertEqual([d.x for d in t2.update([], .1, [g(100)])], [50])  # dihaluskan
 
-    def test_box_to_x(self):
-        d, = to_detections([dict(bbox=[1000, 0, 1200, 100], score=.9)])
-        self.assertEqual((d.label, d.x), ('gate', 140))
+    def test_verify_in_box_uses_crop(self):
+        import numpy as np
+        from auv_autonomy.perception import verify_in_box
+        seen = []
+        def fake(crop):  # tiang di kolom 20 dan 180 potongan, bila potongan cukup lebar
+            seen.append(crop.shape)
+            return [dict(u_left_inner=20, u_right_inner=180)] if crop.shape[1] >= 200 else []
+        img = np.zeros((1080, 1920, 3), np.uint8)
+        ok, small = verify_in_box(img, [dict(bbox=[1000, 100, 1200, 500], score=.9), dict(bbox=[0, 0, 100, 100], score=.9)], fake)
+        self.assertTrue(ok['alignment_valid']); self.assertEqual(ok['target_u'], 980 + 100)  # potongan mulai 980 (margin 10%)
+        self.assertFalse(small['alignment_valid']); self.assertEqual(small['alignment_reason'], 'no_post_pair_in_box')
 
     def test_stick_limits(self):
         self.assertEqual(stick(.15, -.15, .3), (150, -150, 500, 300))
