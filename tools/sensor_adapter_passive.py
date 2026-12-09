@@ -6,7 +6,7 @@ from auv_autonomy.state_estimation import StateEstimator
 
 
 def run(link, seconds, clock=time.monotonic, adapter=None):
-    a, e = adapter or PixhawkSensorAdapter(), StateEstimator(use_dvl=False)
+    a, e = adapter or PixhawkSensorAdapter(), StateEstimator(use_dvl=False, surface_pa=None)
     start = clock(); n = ok = 0; reasons = {}; last = None
     while clock() - start < seconds:
         msg = link.recv_match(blocking=True, timeout=.2)

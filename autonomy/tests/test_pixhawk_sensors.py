@@ -16,6 +16,12 @@ class T(unittest.TestCase):
         self.assertTrue(ok);self.assertNotIn('dvl',p)
         self.assertAlmostEqual(p['accel'][2],9.80665,places=3);self.assertAlmostEqual(p['mag'][2],-45,places=3)
         self.assertAlmostEqual(p['pressure_pa'],107325.);self.assertAlmostEqual(e.z,-.61,delta=.02)
+    def test_surface_tare(self):
+        # 8 Des: udara lokal 98380 Pa; tanpa tare kedalaman salah ~0,3 m
+        e=StateEstimator(use_dvl=False,surface_pa=None);a=PixhawkSensorAdapter()
+        for i,h in enumerate([983.8]*5+[983.8+98.1]*60):
+            a.ingest(imu(),.05*i);a.ingest(prs(h),.05*i);e.update(a.packet(.05*i))
+        self.assertAlmostEqual(e.surface_pa,98380.);self.assertAlmostEqual(e.z,-1.,delta=.02)
     def test_stale(self):
         a=PixhawkSensorAdapter();a.ingest(imu(),0);a.ingest(prs(),0)
         self.assertIsNotNone(a.packet(.2));self.assertIsNone(a.packet(.3));self.assertEqual(a.reason,'stale_imu')

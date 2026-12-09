@@ -12,8 +12,9 @@ def wrap(a): return math.atan2(math.sin(a),math.cos(a))
 
 
 class StateEstimator:
-    def __init__(self, lane=1, lateral_offset=0., density=1000., gravity=9.81,edition='2026',arena='qualification',calibrate_dvl=False,prior_error=(0.,0.),use_dvl=True):
+    def __init__(self, lane=1, lateral_offset=0., density=1000., gravity=9.81,edition='2026',arena='qualification',calibrate_dvl=False,prior_error=(0.,0.),use_dvl=True,surface_pa=101325.):
         self.use_dvl=use_dvl
+        self.surface_pa=surface_pa  # None: tare from the first pressure sample (vehicle must start at the surface)
         self.sensors=('gyro','accel','mag','dvl','pressure_pa') if use_dvl else ('gyro','accel','mag','pressure_pa')  # no-DVL: x,y stay at prior; only yaw/depth are valid
         if len(prior_error)!=2 or not all(math.isfinite(v) for v in prior_error):raise ValueError('invalid initial XY prior error')
         self.prior_error=prior_error
@@ -137,7 +138,8 @@ class StateEstimator:
         self.y+=dt*(bx*math.sin(self.yaw)+by*math.cos(self.yaw))
         self.z+=dt*bz
         if 'pressure_pa' in packet or not self.initialized:
-            depth=-(self.instruments['pressure_pa']-101325.)/(self.density*self.gravity)
+            if self.surface_pa is None:self.surface_pa=self.instruments['pressure_pa']
+            depth=-(self.instruments['pressure_pa']-self.surface_pa)/(self.density*self.gravity)
             a=1. if not self.initialized else 1-math.exp(-.05/.12)
             self.z+=a*(depth-self.z)
         self.xy_variance+=dt*(.003**2+.001**2*t)
