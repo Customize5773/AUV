@@ -104,11 +104,11 @@ Lulus bila: `maju` → motor 1–4 semua mendorong maju; `naik` → motor 5–7 
 selisihnya dari 1500, untuk dibandingkan dengan pengamatan.
 
 
-# Cara pakai (/tmp/auvnew adalah salinan sementara; setelah di-commit dan di-pull, pakai ~/AUV/autonomy):
+## Lihat kamera dari laptop (viewer)
 
 ### Di Jetson:
 ```bash
-cd /tmp/auvnew/autonomy
+cd ~/AUV/autonomy
 ~/AUV/vision-test/.venv-jetson/bin/python run.py --seconds 120 --view 8090
 ```
 Di laptop, buka terminal baru:
@@ -123,13 +123,13 @@ maju, naik, putar
 cd ~/AUV
 
 # MAJU (level 500 ≈ 1600 µs, 10 detik)
-.venv-vehicle/bin/python /tmp/mb/tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis maju --level 500 --seconds 10 --send
+.venv-vehicle/bin/python tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis maju --level 500 --seconds 10 --send
 
 # NAIK
-.venv-vehicle/bin/python /tmp/mb/tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis naik --level 500 --seconds 10 --send
+.venv-vehicle/bin/python tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis naik --level 500 --seconds 10 --send
 
 # PUTAR (kanan / searah jarum jam)
-.venv-vehicle/bin/python /tmp/mb/tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis putar --level 500 --seconds 10 --send
+.venv-vehicle/bin/python tools/motion_bench.py $(ls /dev/serial/by-id/*) --axis putar --level 500 --seconds 10 --send
 ```
 ### Hasil uji gerak lewat Pixhawk (10 Des 2026, kapal diikat, level 500 ≈ 1600 µs)
 
