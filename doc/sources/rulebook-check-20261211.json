@@ -1,0 +1,25 @@
+{
+  "checked_on": "2026-12-11",
+  "timezone": "Asia/Jakarta",
+  "published_url": "https://sauvc.org/rulebook/",
+  "published_version": "2027.4.1",
+  "published_last_updated": "2026-11-23",
+  "comparison": {
+    "repository_full_name": "sauvc/rulebook",
+    "base": "b7194b4c3efa542fd19b1efa15bc6ddc8f9ebbb1",
+    "head": "master",
+    "status": "ahead",
+    "ahead_by": 4,
+    "rule_commit": "2670a9a6",
+    "files": [
+      "rulebook.md",
+      "package.json",
+      "pnpm-lock.yaml"
+    ]
+  },
+  "rule_changes": [
+    "Changes after the video: software, electronics, sensors and task-specific mechanisms may keep improving; vehicle must be substantially the same; must not replace vehicle, significantly redesign hull, frame or propulsion configuration, or modify the kill switch shown in the video."
+  ],
+  "unchanged_video_rules": "40-45 s video, >=20 s untethered: dive, straight, 180 deg clockwise turn, swim back; kill switch operated underwater; deadline 23:59 20 Dec 2026 AoE",
+  "simulator_rule_migration_required": false
+}
