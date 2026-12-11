@@ -1,0 +1,30 @@
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import video_run as v  # noqa: E402
+
+
+class T(unittest.TestCase):
+    def test_parse_default(self):
+        self.assertEqual(v.parse(v.DEFAULT), [('naik', -300, 3.), ('maju', 300, 8.), ('putar', 300, 6.), ('maju', 300, 8.)])
+
+    def test_limits(self):
+        for bad in ('maju:501:1', 'maju:100:0', 'maju:100:31', 'terbang:1:1', 'maju:100:30,maju:100:30,maju:100:30,maju:100:30,maju:100:1'):
+            with self.assertRaises(ValueError): v.parse(bad)
+
+    def test_command_keeps_down_bias(self):
+        self.assertEqual(v.command('maju', 300, -100), (300, 0, 450, 0))   # maju + dorong turun tetap
+        self.assertEqual(v.command('putar', 300, -100), (0, 300, 450, 0))  # putar CW lewat y (kalibrasi mixer)
+        self.assertEqual(v.command('naik', -300, -100), (0, 0, 350, 0))    # langkah naik mengganti bias
+        self.assertEqual(v.command('diam', 0, -100), (0, 0, 450, 0))
+
+    def test_dry_run_sends_nothing(self):
+        r = subprocess.run([sys.executable, str(ROOT / 'video_run.py')], capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=ROOT)
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('SIMULASI', r.stdout)
+
+
+if __name__ == '__main__': unittest.main()

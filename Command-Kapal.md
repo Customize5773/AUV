@@ -58,6 +58,18 @@ ssh -L 8090:127.0.0.1:8090 auv-wifi
 
 Parameter: `--speed` `--shift` `--gate-gain` `--deadband` `--sway-dir` `--max-age` `--smooth` `--max-jump` (lihat `autonomy/README.md`).
 
+## 3b. Trial video (hitungan waktu, tanpa kamera)
+
+Langkah `gerak:level:detik`. Gerak: maju, samping, putar (+ = searah jarum jam), naik (− = turun), diam. `--down` adalah dorongan turun tetap selama misi.
+
+```bash
+cd ~/AUV/autonomy
+$VV video_run.py                                   # simulasi: cetak timeline
+$VV video_run.py --send                            # sungguhan (ketik 'jalankan')
+$VV video_run.py --steps putar:300:6 --down 0 --send   # kalibrasi putar 180° saja, ubah detiknya
+$VV video_run.py --steps naik:-300:3,maju:300:8,putar:300:6,maju:300:8 --down -100 --send
+```
+
 ## 4. Cek sensor (pasif, tidak menggerakkan apa pun)
 
 ```bash
