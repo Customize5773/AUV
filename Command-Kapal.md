@@ -70,21 +70,57 @@ Parameter: `--speed` `--shift` `--gate-gain` `--deadband` `--sway-dir` `--max-ag
 
 ## 3b. Trial video (hitungan waktu, tanpa kamera)
 
-Langkah `gerak:level:detik`. Gerak: maju, samping, putar (+ = searah jarum jam), naik (− = turun), diam. `--down` adalah dorongan turun tetap selama misi.
+Di Jetson (`ssh auv-wifi`). Langkah `gerak:level:detik`: maju, samping, putar (+ = searah jarum jam), naik (− = turun, + = ke permukaan), diam. `--down` = dorongan turun tetap selama langkah selain naik.
+Urutan video (sudah dicoba di Gazebo, 36 s): menyelam 3 s → maju 13 s → putar 180° 12 s → maju 4 s → naik 4 s.
+
+## Level
+Level adalah kekuatan perintah gerak, seperti seberapa jauh joystick didorong. Skalanya −1000 sampai +1000. Di video_run.py dibatasi −500..+500 supaya aman.
+
+0 = diam (netral).
++ = maju, geser kanan, putar searah jarum jam, atau naik.
+− = mundur, geser kiri, putar berlawanan jarum jam, atau turun.
+
+maju:300 → x = 300.
+putar:300 → y = 300 (sumbu ditukar sesuai kalibrasi mixer).
+naik:-300 → z = 500 + (−300 / 2) = 350. Untuk sumbu vertikal, 500 adalah netral.
+Karena mixer membagi perintah ke beberapa motor, level 300 hanya menghasilkan selisih kecil di tiap motor. Contohnya tadi: motor 5 dan 6 hanya mendapat sekitar ±26 µs dari netral 1500, sehingga belum berputar. Baru di level 500 semua motor vertikal berputar.
 
 ```bash
-cd ~/AUV/autonomy
-$VV video_run.py                                   # simulasi: cetak timeline
-$VV video_run.py --send                            # sungguhan (ketik 'jalankan')
-$VV video_run.py --steps putar:300:6 --down 0 --send   # kalibrasi putar 180° saja, ubah detiknya
-$VV video_run.py --steps naik:-300:3,maju:300:8,putar:300:6,maju:300:8 --down -100 --send
-$VV video_run.py --wait-switch                     # uji switch start pin 31 (simulasi)
-$VV video_run.py --wait-switch --send              # arm + jalan setelah switch ditekan
+VV=~/AUV/.venv-vehicle/bin/python; cd ~/AUV/autonomy
+M=naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4
 
-# autostart saat boot (sekali per boot, tunggu switch). Edit langkah di autonomy/auv-video.service
+$VV video_run.py --steps $M --down -100                   # 1. simulasi: cetak timeline, motor diam
+$VV video_run.py --steps putar:300:12 --down 0 --send     # 2. kalibrasi putar 180° (ubah detik; 6 s = ~90°)
+$VV video_run.py --steps $M --down -100 --send            # 3. misi video (ketik 'jalankan')
+$VV video_run.py --wait-switch                            # 4. uji kabel switch pin 31: lepas=tunggu, tekan=terbaca
+$VV video_run.py --steps $M --down -100 --wait-switch --send   # 5. misi mulai saat switch ditekan
+
+# fix
+cd ~/AUV/autonomy
+M=naik:-500:3,maju:500:13,putar:300:12,maju:500:4,naik:500:4
+$VV video_run.py --steps $M --down 0 --send
+
+# autostart saat boot (sekali per boot, tunggu switch). Langkah ada di ExecStart autonomy/auv-video.service
 sudo cp ~/AUV/autonomy/auv-video.service /etc/systemd/system/ && sudo systemctl daemon-reload
-sudo systemctl enable --now auv-video     # aktifkan        | sudo systemctl disable --now auv-video  # matikan
+sudo systemctl enable --now auv-video     # aktifkan (hanya setelah switch + pull-up 10k terpasang)
+sudo systemctl disable --now auv-video    # matikan (saat di darat / dikerjakan)
 journalctl -u auv-video -f                # lihat log
+```
+
+Gazebo (laptop), lihat urutan sebelum ke kolam:
+
+```bash
+cd ~/AUV/ros2_ws && bash tools/ros.sh launch sauvc_sim arena.launch.py vehicle_model:=dynamic perception:=false
+# terminal lain:
+cd ~/AUV/ros2_ws && bash tools/ros.sh python tools/video_run_sim.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --switch-after 5
+```
+
+Kapal asli + Gazebo bersamaan (laptop; Gazebo meniru tiap langkah yang dicetak kapal, ikut menunggu switch):
+
+```bash
+cd ~/AUV/ros2_ws && bash tools/ros.sh launch sauvc_sim arena.launch.py vehicle_model:=dynamic perception:=false
+# terminal lain (ketik 'jalankan' di sini):
+cd ~/AUV/ros2_ws && ssh -t auv-wifi 'cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --down -100 --send' | bash tools/ros.sh python tools/video_run_sim.py --follow
 ```
 
 ## 4. Cek sensor (pasif, tidak menggerakkan apa pun)
