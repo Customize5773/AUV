@@ -1,0 +1,17 @@
+# Misi video otomatis saat boot: tunggu switch start pin 31, lalu jalankan langkah hitungan waktu sekali.
+# Pasang (di Jetson): sudo cp ~/AUV/autonomy/auv-video.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now auv-video
+# Matikan:            sudo systemctl disable --now auv-video      Log: journalctl -u auv-video -f
+[Unit]
+Description=AUV video mission (start switch pin 31)
+After=multi-user.target
+
+[Service]
+User=aero
+WorkingDirectory=/home/aero/AUV/autonomy
+ExecStart=/home/aero/AUV/.venv-vehicle/bin/python -u video_run.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --down -100 --wait-switch --send --no-prompt
+# Pixhawk belum siap saat boot -> coba lagi; misi selesai (exit 0) -> tidak diulang sampai reboot.
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

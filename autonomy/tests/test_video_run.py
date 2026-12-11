@@ -22,6 +22,15 @@ class T(unittest.TestCase):
         self.assertEqual(v.command('naik', -300, -100), (0, 0, 350, 0))    # langkah naik mengganti bias
         self.assertEqual(v.command('diam', 0, -100), (0, 0, 450, 0))
 
+    def test_wait_switch_debounce(self):
+        seq = iter([1, 0, 1] + [0] * 100); n = []
+        v.wait_switch(lambda: next(seq), idle=lambda: n.append(1), debounce=0)
+        self.assertEqual(len(n), 4)  # pantulan 0 lalu 1 diabaikan sampai 0 stabil
+
+    def test_no_prompt_needs_switch(self):
+        r = subprocess.run([sys.executable, str(ROOT / 'video_run.py'), '--send', '--no-prompt'], capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=ROOT)
+        self.assertNotEqual(r.returncode, 0); self.assertIn('--wait-switch', r.stderr)
+
     def test_dry_run_sends_nothing(self):
         r = subprocess.run([sys.executable, str(ROOT / 'video_run.py')], capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=ROOT)
         self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('SIMULASI', r.stdout)
