@@ -84,7 +84,7 @@
       "output": 5,
       "function": 37,
       "orientation": "vertical",
-      "direction": -1,
+      "direction": 1,
       "position_m": [
         0.089,
         0.15,
@@ -102,7 +102,7 @@
       "output": 6,
       "function": 38,
       "orientation": "vertical",
-      "direction": 1,
+      "direction": -1,
       "position_m": [
         0.089,
         -0.15,
@@ -120,7 +120,7 @@
       "output": 7,
       "function": 39,
       "orientation": "vertical",
-      "direction": -1,
+      "direction": 1,
       "position_m": [
         -0.226,
         0,

@@ -3,6 +3,16 @@
 Semua perintah `--send` menggerakkan motor: kapal diikat, kill dipegang. Ketik `jalankan` (dan `ya` bila diminta).
 **Ctrl-C** kapan saja = motor netral + disarm.
 
+## git push di Laptop
+```bash
+cd ~/AUV && git push origin main
+```
+## git pull di Jetson
+```bash
+cd ~/AUV && git pull origin main
+```
+
+
 ## 0. Masuk Jetson
 
 ```bash
