@@ -7,6 +7,26 @@ from auv_autonomy.pixhawk_link import NEUTRAL, stick
 AXES = {'maju': 'forward', 'samping': 'lateral', 'putar': 'yaw', 'naik': 'vertical', 'diam': None}
 DEFAULT = 'naik:-300:3,maju:300:8,putar:300:6,maju:300:8'
 MAX_LEVEL, MAX_STEP_S, MAX_TOTAL_S = 500, 30., 120.
+SWITCH_PIN, DEBOUNCE_S = 31, .2  # header 40-pin (BOARD): pin 31 -> GND saat ditekan, pull-up 10k ke 3.3V
+
+
+def wait_switch(read, idle=lambda: time.sleep(.05), debounce=DEBOUNCE_S):
+    """Tunggu read() == 0 (ditekan) stabil selama debounce detik."""
+    since = None
+    while True:
+        if read():
+            since = None
+        elif since is None:
+            since = time.monotonic()
+        elif time.monotonic() - since >= debounce:
+            return
+        idle()
+
+
+def gpio_reader(pin=SWITCH_PIN):
+    import Jetson.GPIO as GPIO
+    GPIO.setwarnings(False); GPIO.setmode(GPIO.BOARD); GPIO.setup(pin, GPIO.IN)
+    return lambda: GPIO.input(pin)
 
 
 def parse(text):
@@ -37,6 +57,8 @@ def main():
     ap.add_argument('--down', type=int, default=-100, help='dorongan vertikal tetap selama misi, -500..0 (negatif = turun)')
     ap.add_argument('--device', default=(glob.glob('/dev/serial/by-id/*ArduPilot*') or [''])[0])
     ap.add_argument('--send', action='store_true', help='kirim ke Pixhawk (default simulasi)')
+    ap.add_argument('--no-prompt', action='store_true', help='tanpa ketik jalankan (untuk service); wajib dengan --wait-switch')
+    ap.add_argument('--wait-switch', action='store_true', help=f'tunggu switch start di pin {SWITCH_PIN} sebelum arm')
     a = ap.parse_args()
     try:
         steps = parse(a.steps)
@@ -48,10 +70,17 @@ def main():
     for n, l, s, xyzr in plan:
         print(f'{t:5.1f}-{t + s:5.1f} s  {n:7s} {l:+4d}  MANUAL_CONTROL x,y,z,r={xyzr}')
         t += s
+    if a.no_prompt and not (a.wait_switch and a.send):
+        ap.error('--no-prompt hanya boleh bersama --wait-switch --send')
+    read = gpio_reader() if a.wait_switch else None
+    if read and read() == 0:
+        ap.exit(1, f'switch pin {SWITCH_PIN} sudah tertekan/terhubung GND sebelum mulai: cek kabel\n')
     if not a.send:
+        if read:
+            print(f'SIMULASI: tekan switch pin {SWITCH_PIN}...', flush=True); wait_switch(read); print('switch terbaca.')
         print('SIMULASI: tidak ada yang dikirim.')
         return
-    if input("Kapal di air, area aman, kill siap? ketik 'jalankan': ").strip() != 'jalankan':
+    if not a.no_prompt and input("Kapal di air, area aman, kill siap? ketik 'jalankan': ").strip() != 'jalankan':
         ap.exit(1, 'dibatalkan\n')
     from auv_autonomy.pixhawk_link import PixhawkLink
     try:
@@ -59,6 +88,9 @@ def main():
     except (ValueError, RuntimeError) as e:
         ap.exit(1, f'{e}\n')
     try:
+        if read:
+            print(f'Menunggu switch pin {SWITCH_PIN} (Ctrl-C batal)...', flush=True)
+            wait_switch(read, idle=lambda: link.hold(NEUTRAL, .1))
         link.arm()
         start = time.monotonic()
         for n, l, s, xyzr in plan:

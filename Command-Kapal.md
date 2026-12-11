@@ -78,6 +78,13 @@ $VV video_run.py                                   # simulasi: cetak timeline
 $VV video_run.py --send                            # sungguhan (ketik 'jalankan')
 $VV video_run.py --steps putar:300:6 --down 0 --send   # kalibrasi putar 180° saja, ubah detiknya
 $VV video_run.py --steps naik:-300:3,maju:300:8,putar:300:6,maju:300:8 --down -100 --send
+$VV video_run.py --wait-switch                     # uji switch start pin 31 (simulasi)
+$VV video_run.py --wait-switch --send              # arm + jalan setelah switch ditekan
+
+# autostart saat boot (sekali per boot, tunggu switch). Edit langkah di autonomy/auv-video.service
+sudo cp ~/AUV/autonomy/auv-video.service /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo systemctl enable --now auv-video     # aktifkan        | sudo systemctl disable --now auv-video  # matikan
+journalctl -u auv-video -f                # lihat log
 ```
 
 ## 4. Cek sensor (pasif, tidak menggerakkan apa pun)
