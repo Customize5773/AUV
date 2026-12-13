@@ -17,6 +17,7 @@ bash tools/ros.sh build --symlink-install    # sekali, atau setelah kode simulat
 
 ```bash
 # Kualifikasi otomatis TANPA DVL (seperti kapal asli: kamera + IMU + tekanan), mulai ~3 s (lane 1/2/3)
+# kedalaman = akselerometer + koreksi tekanan (error ~0,6 cm); x,y tidak diestimasi
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1
 
 # ARENA masih versi lama berbasis DVL (dvl:=true, mulai ~25 s setelah kalibrasi DVL)
@@ -65,7 +66,7 @@ bash tools/ros.sh python tools/check_arena.py --dvl --edition 2027 --compact --e
 bash tools/ros.sh python tools/check_reliability.py --suite qualification --output evidence/reliability-$(date +%m%d-%H%M)   # uji berulang tanpa jendela
 ```
 
-Lulus = JSON berisi `passed: true`. Hapus `--gui --pov` untuk jalan tanpa jendela.
+Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi tanpa DVL (13 Des): 9/12 lulus, error kedalaman ≤0,9 cm; 3 kasus arus `q-current-*` gagal `stationary` (kapal hanyut setelah motor mati) — sama dengan versi DVL lama. Hapus `--gui --pov` untuk jalan tanpa jendela.
 
 ## 6. Pantau / rekam
 
