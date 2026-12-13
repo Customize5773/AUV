@@ -24,6 +24,9 @@ from sauvc_sim.camera_geometry import PoseHistory
 from sauvc_sim.acoustics import AcousticTracker
 from sauvc_sim.rules2027 import to_local
 
+ANCHOR_GAIN=.05  # per frame kamera; tinggi = cepat ikut landmark, rendah = tahan noise jarak
+DRIFT_GAIN=.003  # per frame kamera (1/s): estimasi kecepatan arus dari selisih landmark
+
 
 class ArenaRuntime(Node):
     def __init__(self, referee=False):
@@ -69,6 +72,8 @@ class ArenaRuntime(Node):
         self.ready_since=None
         self.calibration_ready=False
         self.state_source=''
+        self.drift=[0.,0.];self.odom_stamp=None  # arus terestimasi (m/s, frame lokal)
+        self.offset=[0.,0.]  # koreksi landmark ke posisi dead-reckoning (frame lokal)
         self.calibration_started_wall=None
         self.start_wall=time.monotonic()
         self.logged=None
@@ -120,6 +125,7 @@ class ArenaRuntime(Node):
     def estimate_health(self,msg):
         packet=json.loads(msg.data)
         self.state_source=packet.get('source','')
+        self.ctrl.anchor=not self.referee and 'source' in packet and '_dvl' not in self.state_source  # sumber tak dikenal: jangan koreksi
         self.calibration_ready=packet.get('valid') is True and packet.get('dvl_calibration_ready') is True
         if packet.get('valid'):
             now=time.monotonic()
@@ -152,6 +158,12 @@ class ArenaRuntime(Node):
         self.ctrl.attitude=self.attitude
         self.pose=(p.x,p.y,p.z,yaw)
         if self.edition=='2027':self.pose=to_local(self.pose)
+        if self.ctrl.anchor:
+            stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
+            if self.odom_stamp is not None and 0<stamp-self.odom_stamp<.5:
+                for i in (0,1):self.offset[i]+=self.drift[i]*(stamp-self.odom_stamp)
+            self.odom_stamp=stamp
+            self.pose=(self.pose[0]+self.offset[0],self.pose[1]+self.offset[1],*self.pose[2:])
         self.pose_history.add(msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9,self.pose)
         self.received['odom']=time.monotonic()
         if self.referee and 'contacts' in self.received:
@@ -185,7 +197,13 @@ class ArenaRuntime(Node):
             self.received[camera]=time.monotonic()
             pose=self.pose_history.at(stamp)
             if pose:
-                self.ctrl.observe(packet,pose)
+                innovations=self.ctrl.observe(packet,pose)
+                if self.ctrl.anchor and innovations:
+                    # ponytail: gain tetap (alfa); filter Kalman/estimasi arus kalau koreksi ini kurang.
+                    for i in (0,1):
+                        e=sum(v[i] for v in innovations)/len(innovations)
+                        self.offset[i]+=ANCHOR_GAIN*e
+                        self.drift[i]=max(-.1,min(.1,self.drift[i]+DRIFT_GAIN*e))
 
     def ping(self,msg):
         try:packet=json.loads(msg.data)
@@ -256,6 +274,10 @@ class ArenaRuntime(Node):
         if stale and ctrl.state not in ('DONE','ABORT'): ctrl.change('ABORT',self.t,'stale_'+stale)
         if self.drop('command') and ctrl.state not in ('DONE','ABORT'): return
         velocity=ctrl.command(self.pose,self.t,{k:self.judgement[k] for k in SIM_ORACLE_FIELDS if k in self.judgement}) if self.pose else (0.,0.,0.,0.)
+        if ctrl.anchor and self.pose and ctrl.state not in ('ABORT','DONE','STOP'):
+            # Lawan arus terestimasi: kecepatan relatif air = tujuan - arus (diputar ke badan).
+            c,s=math.cos(self.pose[3]),math.sin(self.pose[3]);ux,uy=self.drift
+            velocity=(velocity[0]-(c*ux+s*uy),velocity[1]-(-s*ux+c*uy),*velocity[2:])
         cmd=Twist()
         cmd.linear.x,cmd.linear.y,cmd.linear.z,cmd.angular.z=velocity
         if not self.physical and (self.extended or self.edition=='2027') and ctrl.state not in ('ABORT','DONE','STOP'):
@@ -274,7 +296,7 @@ class ArenaRuntime(Node):
                                         pickup_ball_fix=ctrl.ball_fix,pickup_fix_time=ctrl.ball_fix_time if ctrl.ball_fix_count else None,
                                         pickup_fix_count=ctrl.ball_fix_count,pickup_alignment=ctrl.pickup_alignment,
                                         acoustic_target=ctrl.acoustic_target,acoustic_rays=len(self.acoustic.rays),
-                                        selected_drum=ctrl.selected_drum,extended=self.extended,grip_requested=ctrl.grip))
+                                        selected_drum=ctrl.selected_drum,landmark_offset=self.offset,estimated_current=self.drift,extended=self.extended,grip_requested=ctrl.grip))
 
 
 def run(referee=False):
