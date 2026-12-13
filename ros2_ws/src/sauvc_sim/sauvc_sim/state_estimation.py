@@ -41,6 +41,8 @@ class StateEstimator:
         self.roll=self.pitch=self.yaw=0.
         self.velocity=[0.,0.,0.]
         self.integration_velocity=[0.,0.,0.]
+        self.body_force=(0.,0.)  # tanpa DVL: gaya thruster XY badan (N), diisi node dari /sauvc/thrusters
+        self.model=None  # dict mass, linear_drag, quadratic_drag (dynamics.yaml)
         self.vz=0.;self.accel_bias=0.;self.last_pressure_t=None  # tanpa DVL: kedalaman = akselerometer + koreksi tekanan
         self.yaw_rate=0.
         self.density,self.gravity=density,gravity
@@ -115,6 +117,14 @@ class StateEstimator:
             self.integration_velocity=list(measured)
             a=1. if not self.initialized else 1-math.exp(-.05/.08)
             self.velocity=[v+a*(m-v) for v,m in zip(self.velocity,measured)]
+        if not self.use_dvl and self.initialized and self.model:
+            # ponytail: dead-reckoning model (gaya thruster - hambatan)/massa; arus air tidak terukur -> drift.
+            # Kapal asli: kalibrasi mass/drag dari uji kolam, atau tambah koreksi landmark.
+            m=self.model
+            for i in (0,1):
+                v=self.velocity[i]
+                self.velocity[i]+=dt*(self.body_force[i]-m['linear_drag'][i]*v-m['quadratic_drag'][i]*v*abs(v))/m['mass']
+            self.integration_velocity[:2]=self.velocity[:2]
         wx,wy,wz=self.instruments['gyro']
         cr,sr,cp=math.cos(self.roll),math.sin(self.roll),max(.2,math.cos(self.pitch))
         self.roll=wrap(self.roll+dt*(wx+math.tan(self.pitch)*(sr*wy+cr*wz)))

@@ -77,8 +77,6 @@ def start(context):
                             parameters=[{'arena': arena,'compact':compact}], additional_env=image_env, output='screen', on_exit=Shutdown()))
     video=LaunchConfiguration('video').perform(context)=='true'
     dvl=LaunchConfiguration('dvl').perform(context)=='true'
-    if arena=='finals' and autonomous and not dvl:
-        raise ValueError('ARENA otomatis tanpa DVL belum tersedia (misi lama memakai posisi DVL): tambahkan dvl:=true')
     if video and not (physical and arena=='qualification' and not autonomous):
         raise ValueError('video needs dynamic qualification arena, autonomous:=false')
     if physical:
