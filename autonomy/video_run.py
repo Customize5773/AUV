@@ -55,7 +55,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--steps', default=DEFAULT)
     ap.add_argument('--down', type=int, default=-100, help='dorongan vertikal tetap selama misi, -500..0 (negatif = turun)')
-    ap.add_argument('--device', default=(glob.glob('/dev/serial/by-id/*ArduPilot*') or [''])[0])
+    ap.add_argument('--depth-target', type=float, default=None,
+                help='target kedalaman dalam meter (positif ke bawah)')
+    ap.add_argument('--device', default='udpin:127.0.0.1:14551')
     ap.add_argument('--send', action='store_true', help='kirim ke Pixhawk (default simulasi)')
     ap.add_argument('--no-prompt', action='store_true', help='tanpa ketik jalankan (untuk service); wajib dengan --wait-switch')
     ap.add_argument('--wait-switch', action='store_true', help=f'tunggu switch start di pin {SWITCH_PIN} sebelum arm')
@@ -63,9 +65,19 @@ def main():
     try:
         steps = parse(a.steps)
         if not -MAX_LEVEL <= a.down <= 0: raise ValueError('--down harus -500..0')
+        if a.depth_target is not None:
+            if a.depth_target < 0:
+                raise ValueError('--depth-target harus >= 0')
+            if a.down != 0:
+                raise ValueError('--down harus 0 jika menggunakan --depth-target')
+            if any(n == 'naik' for n, _, _ in steps):
+                raise ValueError("Langkah 'naik' tidak boleh digunakan bersama --depth-target")
     except ValueError as e:
         ap.error(str(e))
-    plan = [(n, l, s, command(n, l, a.down)) for n, l, s in steps]
+
+    vertical_down = 0 if a.depth_target is not None else a.down
+    plan = [(n, l, s, command(n, l, vertical_down)) for n, l, s in steps]
+
     t = 0.
     for n, l, s, xyzr in plan:
         print(f'{t:5.1f}-{t + s:5.1f} s  {n:7s} {l:+4d}  MANUAL_CONTROL x,y,z,r={xyzr}')
@@ -92,7 +104,12 @@ def main():
             print(f'Menunggu switch pin {SWITCH_PIN} (Ctrl-C batal)...', flush=True)
             wait_switch(read, idle=lambda: link.hold(NEUTRAL, .1))
         link.arm()
+
+        if a.depth_target is not None:
+            link.set_depth_target(a.depth_target)
+
         start = time.monotonic()
+        
         for n, l, s, xyzr in plan:
             print(f'{time.monotonic() - start:5.1f} s  mulai {n} {l:+d} selama {s} s', flush=True)
             link.hold(xyzr, s)
