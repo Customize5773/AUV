@@ -174,7 +174,8 @@ class ArenaController:
                 # Static props cannot jump metres when a thin pole fragments in the image.
                 if math.dist(old[:2],point[:2])>(1.5 if self.anchor else .75): continue
                 if 'bearing' in obj:self.bearings[label]=(pose_time(packet),obj['bearing'])
-                if self.anchor:
+                # Square: jarak dari jauh kasar, harus terus diperbaiki saat mendekat -> bukan jangkar.
+                if self.anchor and label!='surfacing_square':
                     # Tanpa DVL: prop statis = jangkar; selisihnya mengoreksi posisi kapal, peta hampir tetap.
                     innovations.append((old[0]-point[0],old[1]-point[1]))
                     self.targets[label]=[a*.97+b*.03 for a,b in zip(old,point)]
