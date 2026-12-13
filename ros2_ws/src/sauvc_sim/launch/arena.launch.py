@@ -76,18 +76,21 @@ def start(context):
         actions.append(Node(package='sauvc_sim', executable='perception',
                             parameters=[{'arena': arena,'compact':compact}], additional_env=image_env, output='screen', on_exit=Shutdown()))
     video=LaunchConfiguration('video').perform(context)=='true'
+    dvl=LaunchConfiguration('dvl').perform(context)=='true'
+    if arena=='finals' and autonomous and not dvl:
+        raise ValueError('ARENA otomatis tanpa DVL belum tersedia (misi lama memakai posisi DVL): tambahkan dvl:=true')
     if video and not (physical and arena=='qualification' and not autonomous):
         raise ValueError('video needs dynamic qualification arena, autonomous:=false')
     if physical:
         for executable in ('state_estimator','propulsion'):
             actions.append(Node(package='sauvc_sim',executable=executable,parameters=[dict(
                 lane=lane,arena=arena,edition=edition,surface_hold=surface_hold,lateral_offset=float(LaunchConfiguration('lateral_offset').perform(context)),
-                use_dvl=not video,prior_error_x=float(conditions['prior_error'][0]),prior_error_y=float(conditions['prior_error'][1]))],
+                use_dvl=dvl and not video,prior_error_x=float(conditions['prior_error'][0]),prior_error_y=float(conditions['prior_error'][1]))],
                 output='screen',on_exit=Shutdown()))
     if video:
         actions.append(Node(package='sauvc_sim',executable='video_mission',parameters=[LaunchConfiguration('video_params').perform(context) and yaml.safe_load(LaunchConfiguration('video_params').perform(context)) or {}],output='screen',on_exit=Shutdown()))
     if autonomous:
-        params = {'lane': lane,'edition':edition, 'mode': mode,
+        params = {'lane': lane,'edition':edition, 'mode': mode,'dvl':dvl,
                   'physical':physical,
                   'speed_scale': float(LaunchConfiguration('speed_scale').perform(context)),
                   'output': LaunchConfiguration('output').perform(context),
@@ -131,6 +134,7 @@ def generate_launch_description():
         DeclareLaunchArgument('yaw', default_value='0.0'),
         DeclareLaunchArgument('output', default_value=''),
         DeclareLaunchArgument('video',default_value='false',choices=['true','false']),
+        DeclareLaunchArgument('dvl',default_value='false',choices=['true','false'],description='Kapal asli tanpa DVL; true = misi lama berbasis posisi DVL'),
         DeclareLaunchArgument('video_params',default_value=''),
         DeclareLaunchArgument('surface_hold',default_value='false',choices=['true','false']),
         DeclareLaunchArgument('conditions_file',default_value=''),

@@ -132,7 +132,7 @@ class PhysicalRuntime(Node):
             self.health.publish(String(data=json.dumps(dict(valid=self.valid and fresh,
                 reason=self.reason if fresh else 'stale_sensors',time=self.stamp,
                 sensor_age_wall_s=now-self.last_received,
-                source='pressure_gyro_magnetometer_dvl',dvl_bias_xy_mps=self.estimator.dvl_bias,
+                source='pressure_gyro_magnetometer'+('_dvl' if self.estimator.use_dvl else ''),dvl_bias_xy_mps=self.estimator.dvl_bias,
                 dvl_bias_samples=self.estimator.bias_samples,
                 dvl_bias_uncertainty_mps=self.estimator.dvl_bias_uncertainty,
                 dvl_calibration_ready=self.estimator.calibration_ready,

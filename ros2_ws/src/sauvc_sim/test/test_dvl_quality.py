@@ -105,3 +105,15 @@ def test_native_fault_proof_rejects_preflight_or_missing_injection():
 def test_preflight_budget_separates_renderer_startup_without_extending_missing_data(now,calibration_started,physical,fresh,expired):
     from sauvc_sim.runtime import preflight_timed_out
     assert preflight_timed_out(now,0.,calibration_started,physical,fresh)==expired
+
+
+def test_no_dvl_vehicle_needs_only_valid_estimate_before_thrust():
+    import importlib.util
+    from pathlib import Path
+    spec=importlib.util.spec_from_file_location('quality_check',Path(__file__).resolve().parents[3]/'tools/check_qualification.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    ok=dict(time=1.9,valid=True,source='pressure_gyro_magnetometer')
+    data=dict(dynamics=[dict(time=2.,force_n=[1.]*7)],trajectory=[[i*.02,0.,0.,-.05] for i in range(100)],health=[ok])
+    assert module.calibration_evidence(data)['passed']
+    data['health']=[dict(ok,valid=False)]
+    assert not module.calibration_evidence(data)['passed']
