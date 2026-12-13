@@ -11,6 +11,9 @@ import math
 def wrap(a): return math.atan2(math.sin(a),math.cos(a))
 
 
+DEPTH_W=4.  # rad/s: tinggi = ikut tekanan lebih cepat (noise naik), rendah = lebih percaya akselerometer
+
+
 class StateEstimator:
     def __init__(self, lane=1, lateral_offset=0., density=1000., gravity=9.81,edition='2026',arena='qualification',calibrate_dvl=False,prior_error=(0.,0.),use_dvl=True,surface_pa=101325.):
         self.use_dvl=use_dvl
@@ -38,7 +41,7 @@ class StateEstimator:
         self.roll=self.pitch=self.yaw=0.
         self.velocity=[0.,0.,0.]
         self.integration_velocity=[0.,0.,0.]
-        self.depth_rate=0.;self.last_depth=None  # tanpa DVL: laju naik/turun dari tekanan
+        self.vz=0.;self.accel_bias=0.;self.last_pressure_t=None  # tanpa DVL: kedalaman = akselerometer + koreksi tekanan
         self.yaw_rate=0.
         self.density,self.gravity=density,gravity
         self.last=None
@@ -138,17 +141,25 @@ class StateEstimator:
         bx,bz=cp*bx+sp*bz,-sp*bx+cp*bz
         self.x+=dt*(bx*math.cos(self.yaw)-by*math.sin(self.yaw))
         self.y+=dt*(bx*math.sin(self.yaw)+by*math.cos(self.yaw))
-        self.z+=dt*(bz if self.use_dvl else self.depth_rate)
+        if self.use_dvl:
+            self.z+=dt*bz
+        elif self.initialized:
+            # Gaya spesifik akselerometer ke sumbu vertikal dunia, gravitasi dan bias dikurangkan.
+            fz=-sp*ax+sr*cp*ay+cr*cp*az
+            self.vz+=dt*(fz-self.gravity-self.accel_bias)
+            self.z+=dt*self.vz
         if 'pressure_pa' in packet or not self.initialized:
             if self.surface_pa is None:self.surface_pa=self.instruments['pressure_pa']
             depth=-(self.instruments['pressure_pa']-self.surface_pa)/(self.density*self.gravity)
-            if not self.use_dvl and 'pressure_pa' in packet:
-                if self.last_depth is not None and t>self.last_depth[0]:
-                    rate=(depth-self.last_depth[1])/(t-self.last_depth[0])
-                    self.depth_rate+=(1-math.exp(-(t-self.last_depth[0])/.1))*(rate-self.depth_rate)
-                self.last_depth=(t,depth)
-            a=1. if not self.initialized else 1-math.exp(-.05/.12)
-            self.z+=a*(depth-self.z)
+            if self.use_dvl or not self.initialized:
+                a=1. if not self.initialized else 1-math.exp(-.05/.12)
+                self.z+=a*(depth-self.z)
+            elif 'pressure_pa' in packet:
+                # Filter komplementer 3 state (z, vz, bias accel), kutub rangkap tiga di -DEPTH_W rad/s.
+                h=min(.2,t-self.last_pressure_t) if self.last_pressure_t is not None else .05
+                e=depth-self.z;w=DEPTH_W
+                self.z+=3*w*h*e;self.vz+=3*w*w*h*e;self.accel_bias-=w**3*h*e
+            if 'pressure_pa' in packet:self.last_pressure_t=t
         self.xy_variance+=dt*(.003**2+.001**2*t)
         self.initialized=True
         self.last=t;self.reason=''
