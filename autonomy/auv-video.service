@@ -8,7 +8,7 @@ After=multi-user.target
 [Service]
 User=aero
 WorkingDirectory=/home/aero/AUV/autonomy
-ExecStart=/home/aero/AUV/.venv-vehicle/bin/python -u video_run.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --down -100 --wait-switch --send --no-prompt
+ExecStart=/home/aero/AUV/.venv-vehicle/bin/python -u video_run.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --wait-switch --send --no-prompt
 # Pixhawk belum siap saat boot -> coba lagi; misi selesai (exit 0) -> tidak diulang sampai reboot.
 Restart=on-failure
 RestartSec=5

@@ -70,7 +70,7 @@ Parameter: `--speed` `--shift` `--gate-gain` `--deadband` `--sway-dir` `--max-ag
 
 ## 3b. Trial video (hitungan waktu, tanpa kamera)
 
-Di Jetson (`ssh auv-wifi`). Langkah `gerak:level:detik`: maju, samping, putar (+ = searah jarum jam), naik (− = turun, + = ke permukaan), diam. `--down` = dorongan turun tetap selama langkah selain naik.
+Di Jetson (`ssh auv-wifi`). Langkah `gerak:level:detik`: maju, samping, putar (+ = searah jarum jam), naik (− = turun, + = ke permukaan), diam. Mode ALT_HOLD (otomatis): `naik` = laju naik/turun lalu kedalaman ditahan Pixhawk; `--down` harus 0, atau pakai `--depth-target <m>`.
 Urutan video (sudah dicoba di Gazebo, 36 s): menyelam 3 s → maju 13 s → putar 180° 12 s → maju 4 s → naik 4 s.
 
 ## Level
@@ -89,11 +89,11 @@ Karena mixer membagi perintah ke beberapa motor, level 300 hanya menghasilkan se
 VV=~/AUV/.venv-vehicle/bin/python; cd ~/AUV/autonomy
 M=naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4
 
-$VV video_run.py --steps $M --down -100                   # 1. simulasi: cetak timeline, motor diam
+$VV video_run.py --steps $M                   # 1. simulasi: cetak timeline, motor diam
 $VV video_run.py --steps putar:300:12 --down 0 --send     # 2. kalibrasi putar 180° (ubah detik; 6 s = ~90°)
-$VV video_run.py --steps $M --down -100 --send            # 3. misi video (ketik 'jalankan')
+$VV video_run.py --steps $M --send            # 3. misi video (ketik 'jalankan')
 $VV video_run.py --wait-switch                            # 4. uji kabel switch pin 31: lepas=tunggu, tekan=terbaca
-$VV video_run.py --steps $M --down -100 --wait-switch --send   # 5. misi mulai saat switch ditekan
+$VV video_run.py --steps $M --wait-switch --send   # 5. misi mulai saat switch ditekan
 
 # fix
 cd ~/AUV/autonomy
@@ -120,7 +120,7 @@ Kapal asli + Gazebo bersamaan (laptop; Gazebo meniru tiap langkah yang dicetak k
 ```bash
 cd ~/AUV/ros2_ws && bash tools/ros.sh launch sauvc_sim arena.launch.py vehicle_model:=dynamic perception:=false
 # terminal lain (ketik 'jalankan' di sini):
-cd ~/AUV/ros2_ws && ssh -t auv-wifi 'cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --down -100 --send' | bash tools/ros.sh python tools/video_run_sim.py --follow
+cd ~/AUV/ros2_ws && ssh -t auv-wifi 'cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --send' | bash tools/ros.sh python tools/video_run_sim.py --follow
 ```
 
 ## 3c. Log uji ALT_HOLD (otomatis)
