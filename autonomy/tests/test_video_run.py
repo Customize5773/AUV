@@ -31,6 +31,10 @@ class T(unittest.TestCase):
         r = subprocess.run([sys.executable, str(ROOT / 'video_run.py'), '--send', '--no-prompt'], capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=ROOT)
         self.assertNotEqual(r.returncode, 0); self.assertIn('--wait-switch', r.stderr)
 
+    def test_down_bias_refused_in_alt_hold(self):
+        r = subprocess.run([sys.executable, str(ROOT / 'video_run.py'), '--down', '-100'], capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=ROOT)
+        self.assertNotEqual(r.returncode, 0); self.assertIn('ALT_HOLD', r.stderr)
+
     def test_dry_run_sends_nothing(self):
         r = subprocess.run([sys.executable, str(ROOT / 'video_run.py')], capture_output=True, text=True, stdin=subprocess.DEVNULL, cwd=ROOT)
         self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('SIMULASI', r.stdout)

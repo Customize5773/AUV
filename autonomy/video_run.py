@@ -54,7 +54,7 @@ def command(name, level, down):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--steps', default=DEFAULT)
-    ap.add_argument('--down', type=int, default=-100, help='dorongan vertikal tetap selama misi, -500..0 (negatif = turun)')
+    ap.add_argument('--down', type=int, default=0, help='harus 0: PixhawkLink memakai ALT_HOLD (stik z = laju naik/turun, bukan dorongan)')
     ap.add_argument('--depth-target', type=float, default=None,
                 help='target kedalaman dalam meter (positif ke bawah)')
     ap.add_argument('--device', default='udpin:127.0.0.1:14551')
@@ -64,7 +64,8 @@ def main():
     a = ap.parse_args()
     try:
         steps = parse(a.steps)
-        if not -MAX_LEVEL <= a.down <= 0: raise ValueError('--down harus -500..0')
+        # ALT_HOLD: z<500 = turun terus. --down -100 selama 40 s = kapal ke dasar. Pakai naik:-300:3 / --depth-target.
+        if a.down != 0: raise ValueError('--down harus 0 di ALT_HOLD (bias tetap = turun terus sampai dasar)')
         if a.depth_target is not None:
             if a.depth_target < 0:
                 raise ValueError('--depth-target harus >= 0')
