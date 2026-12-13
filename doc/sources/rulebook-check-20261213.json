@@ -1,0 +1,19 @@
+{
+  "checked_on": "2026-12-13",
+  "timezone": "Asia/Jakarta",
+  "published_url": "https://sauvc.org/rulebook/",
+  "published_version": "2027.4.1",
+  "published_last_updated": "2026-11-23",
+  "newest_commit": {
+    "sha": "75789ac",
+    "date": "2026-12-01",
+    "message": "dependabot playwright bump (no rule change)"
+  },
+  "rule_changes_since_20261211": [],
+  "notes": [
+    "Video s6: 40-45 s, >=20 s untethered: dive, straight, 180 deg clockwise, swim back; person operates kill switch underwater, all thrusters stop immediately; deadline 23:59 20 Dec 2026 AoE",
+    "No rule on start switch / how run starts; s8.2/11.3 (competition): submerge autonomously before leaving start zone, start maneuver only after fully submerged",
+    "s10.3 kill switch: turns off vehicle incl. thrusters, easy to reach/operate underwater, bright colour, same as video"
+  ],
+  "simulator_rule_migration_required": false
+}

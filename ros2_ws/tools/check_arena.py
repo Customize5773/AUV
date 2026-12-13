@@ -56,6 +56,7 @@ def main():
     parser.add_argument('--bridge-layout',choices=['single','isolated'],default=None,help='Override bridge process isolation; omit to use launch default')
     parser.add_argument('--vehicle-model',choices=['auto','ideal','dynamic'],default='auto')
     parser.add_argument('--gui',action='store_true')
+    parser.add_argument('--dvl',action='store_true',help='misi lama berbasis DVL (kapal asli tanpa DVL)')
     parser.add_argument('--pov',action='store_true',help='Open and verify both annotated camera viewers (requires --gui)')
     parser.add_argument('--edition',choices=['2026','2027'],default='2027')
     parser.add_argument('--output',type=Path,required=True)
@@ -131,7 +132,7 @@ def main():
     viewers=[];viewer_logs=[];pov_windows=[]
     with args.output.with_suffix('.log').open('w') as log:
         process=subprocess.Popen(['bash','tools/ros.sh','launch','sauvc_sim','arena.launch.py',
-            'arena:=finals',f'compact:={str(args.compact).lower()}',f'vehicle_model:={args.vehicle_model}',f'edition:={args.edition}','autonomous:=true',f'headless:={str(not args.gui).lower()}',f'flare_order:={args.order}',
+            'arena:=finals',f'compact:={str(args.compact).lower()}',f'vehicle_model:={args.vehicle_model}',f'dvl:={str(args.dvl).lower()}',f'edition:={args.edition}','autonomous:=true',f'headless:={str(not args.gui).lower()}',f'flare_order:={args.order}',
             f'scene_variant:={args.scene_variant}',f'blue_drum:={args.blue_drum}',
             f'prefer_pinger:={str(args.prefer_pinger).lower()}', f'extended:={str(args.extended).lower()}',f'pinger_drum:={args.pinger_drum}',
             f'surface_hold:={str(args.surface_hold).lower()}',
@@ -197,7 +198,7 @@ def main():
                 report['referee_pose_isolated']=not bool({'sauvc_arena','sauvc_propulsion','sauvc_state_estimator','sauvc_command_guard'}&consumers)
                 report['sensor_only_control']=not bool({'sauvc_arena','sauvc_propulsion','sauvc_state_estimator','sauvc_command_guard'}&set(truth))
                 report['sensor_contract_valid']=bool(observed['sensors']) and all(set(p)<={'time','deployment_held','actuator_timeout','gyro','accel','mag','dvl','pressure_pa'} for p in observed['sensors'])
-                report['estimation_error']=estimation_errors(observed['trajectory'],observed['estimates'])
+                report['estimation_error']=estimation_errors(observed['trajectory'],observed['estimates'],xy=args.dvl)
                 report['estimation_error']['qualification_reference_passed']=report['estimation_error'].pop('passed')
                 report['estimation_error']['reference_limits']={'max_xy_m':.2,'max_depth_m':.03,'max_yaw_rad':.03}
                 report['estimated_state_available']=report['estimation_error']['samples']>50

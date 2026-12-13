@@ -21,7 +21,8 @@ from sauvc_sim.qualification import MAX_SPEED_SCALE
 from sauvc_sim.conditions import load_conditions
 
 
-def estimation_errors(truth,estimates):
+def estimation_errors(truth,estimates,xy=True):
+    """xy=False: kendaraan tanpa DVL tidak mengestimasi x,y; hanya kedalaman dan yaw yang dinilai (x,y tetap dilaporkan)."""
     times=[p[0] for p in truth];errors=[]
     for e in estimates:
         j=bisect.bisect_left(times,e[0])
@@ -37,7 +38,7 @@ def estimation_errors(truth,estimates):
     maximum=[max(row[i] for row in errors) for i in range(3)]
     return dict(samples=len(errors),max_xy_m=maximum[0],max_depth_m=maximum[1],
                 max_yaw_rad=maximum[2],rms=[math.sqrt(sum(row[i]**2 for row in errors)/len(errors)) for i in range(3)],
-                passed=len(errors)>50 and all(a<b for a,b in zip(maximum,(.2,.03,.03))))
+                xy_judged=xy,passed=len(errors)>50 and all(a<b for a,b in zip(maximum,(.2 if xy else math.inf,.03,.03))))
 
 
 def calibration_evidence(observed):
@@ -45,13 +46,14 @@ def calibration_evidence(observed):
     before=[p for p in observed['health'] if thrust is not None and p['time']<=thrust]
     start=before[-1] if before else {};end=observed['health'][-1] if observed['health'] else {}
     uncertainty=start.get('dvl_bias_uncertainty_mps')
-    ready=(start.get('valid') is True and start.get('dvl_calibration_ready') is True
+    no_dvl='source' in start and not str(start['source']).endswith('_dvl')  # data lama tanpa source tetap diperiksa ketat
+    ready=start.get('valid') is True if no_dvl else (start.get('valid') is True and start.get('dvl_calibration_ready') is True
            and start.get('dvl_bias_samples',0)>=200 and isinstance(uncertainty,(int,float))
            and math.isfinite(uncertainty) and 0<=uncertainty<=.0004)
     poses=[p for p in observed['trajectory'] if thrust is not None and p[0]<thrust-.1]
     held_motion=max((math.dist(p[1:4],poses[0][1:4]) for p in poses),default=None)
-    frozen=end.get('dvl_calibrating') is False and end.get('dvl_calibration_ready') is True
-    return dict(first_thrust_s=thrust,ready_before_thrust=ready,preflight_motion_m=held_motion,
+    frozen=no_dvl or (end.get('dvl_calibrating') is False and end.get('dvl_calibration_ready') is True)
+    return dict(dvl=not no_dvl,first_thrust_s=thrust,ready_before_thrust=ready,preflight_motion_m=held_motion,
                 pre_thrust_health=start,final_health=end,
                 passed=ready and frozen and len(poses)>50 and held_motion<.001)
 
@@ -91,6 +93,7 @@ def main():
                                           'odom_loss', 'contact_loss', 'clock_loss',
                                           'controller_freeze','imu_loss','pressure_loss','dvl_loss','actuator_loss'], default='')
     parser.add_argument('--gui', action='store_true')
+    parser.add_argument('--dvl',action='store_true',help='misi lama berbasis DVL (kapal asli tanpa DVL)')
     parser.add_argument('--pov',action='store_true',help='Open both annotated camera viewers; requires --gui')
     parser.add_argument('--edition',choices=['2026','2027'],default='2027')
     parser.add_argument('--output', type=Path, required=True)
@@ -160,7 +163,7 @@ def main():
     with args.output.with_suffix('.log').open('w') as log:
         process = subprocess.Popen(['bash', 'tools/ros.sh', 'launch', 'sauvc_sim', 'arena.launch.py',
             'autonomous:=true',f'edition:={args.edition}', f'mode:={args.mode}', f'lane:={args.lane}',
-            f'vehicle_model:={args.vehicle_model}',
+            f'vehicle_model:={args.vehicle_model}',f'dvl:={str(args.dvl).lower()}',
             f'surface_hold:={str(args.surface_hold).lower()}',
             *([f'conditions_file:={args.conditions.resolve()}'] if args.conditions else []),
             *([f'bridge_layout:={args.bridge_layout}'] if args.bridge_layout else []),
@@ -262,7 +265,7 @@ def main():
                 if not args.fault:
                     report['calibration_verification']=calibration_evidence(observed)
                     report['passed']=report['passed'] and report['calibration_verification']['passed']
-                    report['estimation_error']=estimation_errors(observed['trajectory'],observed['estimates'])
+                    report['estimation_error']=estimation_errors(observed['trajectory'],observed['estimates'],xy=report['calibration_verification']['dvl'])
                     report['passed']=report['passed'] and report['estimation_error']['passed']
             if args.surface_hold and mission_passed:
                 from surface_hold_check import verify_hold

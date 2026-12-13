@@ -38,6 +38,7 @@ class StateEstimator:
         self.roll=self.pitch=self.yaw=0.
         self.velocity=[0.,0.,0.]
         self.integration_velocity=[0.,0.,0.]
+        self.depth_rate=0.;self.last_depth=None  # tanpa DVL: laju naik/turun dari tekanan
         self.yaw_rate=0.
         self.density,self.gravity=density,gravity
         self.last=None
@@ -59,6 +60,7 @@ class StateEstimator:
 
     @property
     def calibration_ready(self):
+        if not self.use_dvl:return True  # tanpa DVL tidak ada bias yang perlu dikalibrasi
         return self.bias_samples>=200 and self.dvl_bias_uncertainty<=.0004
 
     def finish_calibration(self):
@@ -136,10 +138,15 @@ class StateEstimator:
         bx,bz=cp*bx+sp*bz,-sp*bx+cp*bz
         self.x+=dt*(bx*math.cos(self.yaw)-by*math.sin(self.yaw))
         self.y+=dt*(bx*math.sin(self.yaw)+by*math.cos(self.yaw))
-        self.z+=dt*bz
+        self.z+=dt*(bz if self.use_dvl else self.depth_rate)
         if 'pressure_pa' in packet or not self.initialized:
             if self.surface_pa is None:self.surface_pa=self.instruments['pressure_pa']
             depth=-(self.instruments['pressure_pa']-self.surface_pa)/(self.density*self.gravity)
+            if not self.use_dvl and 'pressure_pa' in packet:
+                if self.last_depth is not None and t>self.last_depth[0]:
+                    rate=(depth-self.last_depth[1])/(t-self.last_depth[0])
+                    self.depth_rate+=(1-math.exp(-(t-self.last_depth[0])/.1))*(rate-self.depth_rate)
+                self.last_depth=(t,depth)
             a=1. if not self.initialized else 1-math.exp(-.05/.12)
             self.z+=a*(depth-self.z)
         self.xy_variance+=dt*(.003**2+.001**2*t)

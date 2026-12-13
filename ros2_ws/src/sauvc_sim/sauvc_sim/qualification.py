@@ -164,3 +164,86 @@ class QualificationController:
             return (0., 0., 0., 0.)
         command=tuple(self.speed_scale*v for v in (vx, vy, vz, yaw_rate))
         return tuple(clamp(v,limit) for v,limit in zip(command,(.9,.6,.3,.7))) if self.physical else command
+
+
+class QualificationVision:
+    """Kualifikasi tanpa DVL, seperti kapal asli: hanya deteksi gate (bearing/jarak dari kamera), heading IMU, kedalaman, waktu.
+    Aturan sama dengan autonomy/auv_autonomy/control.py: maju sambil yaw ke arah gate; gate hilang di dekat -> lewati dengan heading terakhir."""
+    DEPTH, SPEED, PASS_SPEED = -.5, .3, .25
+    CLEARANCE = .6        # jarak lewat setelah tiang (m), sama dengan turn_clearance lama
+    NEAR = 2.5            # gate hilang di bawah jarak ini = sudah dekat (zona buta kamera), bukan hilang
+    LOST_S, SEARCH_S, TIMEOUT_S = 1., 20., 180.
+    turn_clearance = CLEARANCE  # dicatat runtime di laporan
+
+    def __init__(self, edition='2027'):
+        self.edition = edition
+        self.state, self.reason, self.since, self.started = 'WAIT_READY', '', 0, None
+        self.heading = self.distance = self.lost_since = self.last_yaw = None
+        self.turn_progress = 0.
+        self.history = []
+
+    change = QualificationController.change
+
+    def command(self, pose, t, detection, detection_age, sensed=None):
+        _, _, z, yaw = pose
+        if self.state in ('DONE', 'ABORT'):
+            return (0., 0., 0., 0.)
+        if self.started is None:
+            self.started = t; self.change('DIVE', t)
+        if t-self.started > self.TIMEOUT_S:
+            self.change('ABORT', t, 'mission_timeout'); return (0., 0., 0., 0.)
+        vx = yaw_rate = 0.
+        vz = clamp((self.DEPTH-z)*1.5, .2)
+        returning = self.state.endswith('RETURN') or self.state == 'PASS_BACK'
+        seen = detection is not None and detection_age < .6
+        if seen and self.state == 'FIND_RETURN':
+            seen = detection.get('stamp', t) >= self.since  # gambar sebelum putar masih arah lama
+        if self.state == 'DIVE':
+            if z <= -.25: self.change('FIND_GATE', t)
+        elif self.state in ('FIND_GATE', 'FIND_RETURN'):
+            if seen:
+                self.lost_since, self.distance = None, detection['distance']
+                self.change('FOLLOW_RETURN' if returning else 'FOLLOW', t)
+            elif t-self.since > self.SEARCH_S:
+                self.change('ABORT', t, 'gate_not_found'); return (0., 0., 0., 0.)
+            else:
+                yaw_rate = .18*math.cos((t-self.since)*.7)  # sapuan kiri-kanan
+        elif self.state in ('FOLLOW', 'FOLLOW_RETURN'):
+            if seen:
+                self.lost_since = None
+                bearing = detection['bearing']; self.distance = detection['distance']
+                self.heading = yaw+bearing
+                yaw_rate = clamp(1.6*bearing, .4)
+                vx = self.SPEED if abs(bearing) < .12 else .08
+                if self.distance < 1.8 and abs(bearing) < .05:
+                    self.change('PASS_BACK' if returning else 'PASS_OUT', t)
+            else:
+                if self.lost_since is None: self.lost_since = t
+                if t-self.lost_since > self.LOST_S:
+                    if self.distance is not None and self.distance < self.NEAR:
+                        self.change('PASS_BACK' if returning else 'PASS_OUT', t)
+                    else:
+                        self.change('FIND_RETURN' if returning else 'FIND_GATE', t)
+        elif self.state in ('PASS_OUT', 'PASS_BACK'):
+            # Waktu tempuh = jarak terakhir ke gate + clearance pada kecepatan lewat (tanpa posisi).
+            yaw_rate = clamp(wrap(self.heading-yaw)*2, .4)
+            vx = self.PASS_SPEED
+            if t-self.since > (self.distance+self.CLEARANCE)/self.PASS_SPEED:
+                vx = 0.
+                if self.state == 'PASS_BACK':
+                    self.change('SURFACE', t)
+                else:
+                    self.last_yaw, self.turn_progress = yaw, 0.; self.change('TURN', t)
+        elif self.state == 'TURN':
+            self.turn_progress += wrap(yaw-self.last_yaw); self.last_yaw = yaw
+            remaining = -math.pi-self.turn_progress  # searah jarum jam = yaw turun
+            yaw_rate = clamp(remaining*1.8, .7)
+            if abs(remaining) < .025:
+                self.distance = None; self.change('FIND_RETURN', t)
+        elif self.state == 'SURFACE':
+            vz = clamp((-.05-z)*1.5, .2)
+            if z >= -.06: self.change('STOP', t); vz = 0.
+        elif self.state == 'STOP':
+            if t-self.since >= 1.: self.change('DONE', t)
+            return (0., 0., 0., 0.)
+        return tuple(clamp(v, lim) for v, lim in zip((vx, 0., vz, yaw_rate), (.9, .6, .3, .7)))

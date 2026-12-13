@@ -74,7 +74,12 @@ class Runtime(Node):
         self.fault_latched = False
         self.logged_state = None
         self.command = Twist()
-        self.controller = QualificationController(self.mode, lane, self.speed_scale,self.physical,edition=self.edition)
+        self.declare_parameter('dvl',True)
+        if self.physical and not self.get_parameter('dvl').value:
+            from sauvc_sim.qualification import QualificationVision
+            self.controller = QualificationVision(self.edition)  # kapal asli: tanpa DVL
+        else:
+            self.controller = QualificationController(self.mode, lane, self.speed_scale,self.physical,edition=self.edition)
         self.judge = QualificationJudge(lane,self.physical,edition=self.edition)
         self.started_wall = time.monotonic()
         self.ready_since = None

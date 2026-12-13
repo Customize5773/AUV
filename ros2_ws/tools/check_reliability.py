@@ -92,7 +92,7 @@ def main():
             report['status']='source_changed';save();raise RuntimeError('source changed during batch; use a new output directory')
         output=args.output/(row['name']+'.json');condition_path=args.output/(row['name']+'-conditions.json')
         condition_path.write_text(json.dumps(row['conditions'],indent=2)+'\n')
-        cmd=['bash','tools/ros.sh','python',f"tools/check_{row['suite']}.py",'--vehicle-model','dynamic','--conditions',str(condition_path),'--output',str(output),*row['args']]
+        cmd=['bash','tools/ros.sh','python',f"tools/check_{row['suite']}.py",'--vehicle-model','dynamic','--conditions',str(condition_path),'--output',str(output),*row['args'],*(['--dvl'] if row['suite']=='arena' else [])]  # ARENA masih versi DVL
         env=dict(os.environ,ROS_DOMAIN_ID='230',IGN_PARTITION='sauvc_reliability_matrix')
         with output.with_suffix('.console.log').open('w') as log:
             process=subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,env=env,start_new_session=True)
