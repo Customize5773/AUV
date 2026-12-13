@@ -123,6 +123,16 @@ cd ~/AUV/ros2_ws && bash tools/ros.sh launch sauvc_sim arena.launch.py vehicle_m
 cd ~/AUV/ros2_ws && ssh -t auv-wifi 'cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --down -100 --send' | bash tools/ros.sh python tools/video_run_sim.py --follow
 ```
 
+## 3c. Log uji ALT_HOLD (otomatis)
+
+Setiap skrip yang memakai `PixhawkLink` merekam `~/AUV/logs/<skrip>-<waktu>.tlog` (pesan Pixhawk + perintah skrip; jalurnya dicetak `LOG: ...`).
+
+```bash
+ls -t ~/AUV/logs | head -3                                                     # log terbaru
+~/AUV/.venv-vehicle/bin/python ~/AUV/tools/tlog_report.py ~/AUV/logs/<file>.tlog   # kedalaman/heading vs target per ARM
+scp auv-wifi:AUV/logs/<file>.tlog ~/AUV/logs/                                    # salin ke laptop (tidak di-commit)
+```
+
 ## 4. Cek sensor (pasif, tidak menggerakkan apa pun)
 
 ```bash

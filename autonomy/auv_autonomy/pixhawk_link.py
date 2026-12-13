@@ -27,9 +27,35 @@ def stick(forward=0., lateral=0., yaw=0., vertical=0., limit=MAX_STICK):
     )
 
 
+def start_log(link, log=True):
+    """Rekam .tlog dua arah: pesan dari Pixhawk + perintah yang dikirim skrip.
+
+    log=True -> ~/AUV/logs/<skrip>-<waktu>.tlog. Baca dengan tools/tlog_report.py.
+    """
+    import pathlib
+    import struct
+    import sys
+
+    if log is True:
+        name = pathlib.Path(sys.argv[0]).stem or 'link'
+        log = pathlib.Path.home() / 'AUV/logs' / f"{name}-{time.strftime('%Y%m%d-%H%M%S')}.tlog"
+
+    log = pathlib.Path(log)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    link.setup_logfile(str(log), 'wb')
+
+    def sent(msg, *_):
+        # Format tlog sama dengan pesan masuk: timestamp usec big-endian + paket MAVLink.
+        link.logfile.write(struct.pack('>Q', int(time.time() * 1e6)) + msg.get_msgbuf())
+
+    link.mav.set_send_callback(sent)
+    print('LOG:', log, flush=True)
+    return log
+
+
 class PixhawkLink:
 
-    def __init__(self, device='udpin:127.0.0.1:14551'):
+    def __init__(self, device='udpin:127.0.0.1:14551', log=True):
 
         from pymavlink import mavutil
 
@@ -55,6 +81,9 @@ class PixhawkLink:
             raise ValueError(
                 'device harus berupa udpin:host:port atau perangkat serial'
             )
+
+        if log:
+            self.log_path = start_log(self.link, log)
 
         hb = self.link.wait_heartbeat(timeout=5)
 
@@ -368,4 +397,6 @@ class PixhawkLink:
     # ========================================================
 
     def close(self):
+        if getattr(self.link, 'logfile', None):
+            self.link.logfile.close()
         self.link.close()
