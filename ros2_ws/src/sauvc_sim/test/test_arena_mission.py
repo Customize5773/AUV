@@ -20,6 +20,18 @@ class ArenaMissionTest(unittest.TestCase):
         for _ in range(3):ctrl.observe(packet,(10.,8.,-.3,0.))
         self.assertEqual(ctrl.targets['blue_flare'],[16.5,21.,-1.6])
 
+    def test_no_dvl_landmark_returns_pose_innovation(self):
+        ctrl=ArenaController(edition='2027',physical=True);ctrl.anchor=True
+        obj=dict(label='blue_flare',confirmed=True,position_body_m=[6.5,13.,-1.3],bbox=[100,100,102,180],bearing=.1)
+        packet=dict(fresh=True,valid_image=True,detections=[obj])
+        for _ in range(3):ctrl.observe(packet,(10.,8.,-.3,0.))
+        # Kapal hanyut +0,4 m di x tanpa terukur: flare tampak 0,4 m lebih dekat.
+        obj['position_body_m']=[6.1,13.,-1.3]
+        dx,dy=ctrl.observe(packet,(10.,8.,-.3,0.))[0]
+        self.assertAlmostEqual(dx,.4);self.assertAlmostEqual(dy,0.)
+        self.assertLess(abs(ctrl.targets['blue_flare'][0]-16.5),.02)
+        self.assertEqual(ctrl.bearings['blue_flare'][1],.1)
+
     def test_gate_mapping_corrects_short_oblique_range_before_crossing(self):
         model=CameraModel()
         pose=(10.,7.3,-1.,.3)

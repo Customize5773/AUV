@@ -10,6 +10,11 @@ from sauvc_sim.rules2027 import floor_z as floor2027
 from sauvc_sim.onboard_evidence import GateCrossing, outside_target_zone
 
 
+def pose_time(packet):
+    stamp=packet.get('stamp',{})
+    return stamp.get('sec',0)+stamp.get('nanosec',0)*1e-9
+
+
 def level_rates(roll,pitch):
     return tuple(max(-.4,min(.4,-2*v)) for v in (roll,pitch))
 
@@ -100,6 +105,8 @@ class ArenaController:
         self.navigation_crossing=GateCrossing(window)
         self.reacquisition_crossing=GateCrossing(window)
         self.navigation_passed=False
+        self.anchor=False  # True tanpa DVL: koreksi posisi dari landmark
+        self.bearings={}  # label -> (stamp, bearing kamera depan)
         self.reacquisition_crossed=False
 
     def change(self, state, t, reason=''):
@@ -109,7 +116,7 @@ class ArenaController:
 
     def observe(self, packet, pose):
         if not packet.get('fresh') or not packet.get('valid_image'):
-            return
+            return []
         camera=CameraModel(packet.get('width',640),packet.get('height',480),
                            bottom_tilt=COMPACT_CAMERA_TILT if self.compact else 0.)
         candidates={}
@@ -159,13 +166,19 @@ class ArenaController:
             if not all(math.isfinite(v) for v in point) or not (0<point[0]<25 and (-8<point[1]<42 if self.edition=='2027' else 0<point[1]<16)):
                 continue
             candidates.setdefault(label,[]).append((point,obj))
+        innovations=[]
         for label,choices in candidates.items():
             old=self.targets.get(label)
             if old is not None:
-                point,_=min(choices,key=lambda row:math.dist(old[:2],row[0][:2]))
+                point,obj=min(choices,key=lambda row:math.dist(old[:2],row[0][:2]))
                 # Static props cannot jump metres when a thin pole fragments in the image.
-                if math.dist(old[:2],point[:2])>.75: continue
-                self.targets[label]=[a*.75+b*.25 for a,b in zip(old,point)]
+                if math.dist(old[:2],point[:2])>(1.5 if self.anchor else .75): continue
+                if 'bearing' in obj:self.bearings[label]=(pose_time(packet),obj['bearing'])
+                if self.anchor:
+                    # Tanpa DVL: prop statis = jangkar; selisihnya mengoreksi posisi kapal, peta hampir tetap.
+                    innovations.append((old[0]-point[0],old[1]-point[1]))
+                    self.targets[label]=[a*.97+b*.03 for a,b in zip(old,point)]
+                else:self.targets[label]=[a*.75+b*.25 for a,b in zip(old,point)]
             else:
                 point,_=max(choices,key=lambda row:row[1]['bbox'][3]-row[1]['bbox'][1])
                 prior,hits=self.pending.get(label,(point,0))
@@ -173,6 +186,7 @@ class ArenaController:
                 filtered=[a*.5+b*.5 for a,b in zip(prior,point)] if hits else point
                 self.pending[label]=(filtered,hits+1)
                 if hits+1>=3: self.targets[label]=filtered
+        return innovations
 
     def go(self, pose, goal, speed=.65, depth=-1.):
         x,y,z,yaw = pose
@@ -273,7 +287,10 @@ class ArenaController:
             if t-self.since > 8:
                 self.change('ABORT',t,'flare_contact_did_not_drop_ball')
                 return zero
-            return .18,0.,max(-.2,min(.2,(self.flare_depth-z)*1.5)),0.
+            seen=self.bearings.get(label)
+            # Tiang 8 mm: arahkan haluan ke bearing kamera terbaru, jangan maju buta.
+            turn=max(-.3,min(.3,1.5*seen[1])) if seen and t-seen[0]<.5 else 0.
+            return .18,0.,max(-.2,min(.2,(self.flare_depth-z)*1.5)),turn
         if self.state == 'BACK_OFF':
             if math.dist(pose[:2],self.origin) > .75:
                 self.index+=1
