@@ -66,7 +66,7 @@ bash tools/ros.sh python tools/check_arena.py --dvl --edition 2027 --compact --e
 bash tools/ros.sh python tools/check_reliability.py --suite qualification --output evidence/reliability-$(date +%m%d-%H%M)   # uji berulang tanpa jendela
 ```
 
-Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi tanpa DVL (13 Des): 9/12 lulus, error kedalaman ≤0,9 cm; 3 kasus arus `q-current-*` gagal `stationary` (kapal hanyut setelah motor mati) — sama dengan versi DVL lama. ARENA tanpa DVL (13 Des): lulus penuh (3 flare, drum biru, Surfacing Square), error posisi maks 0,62 m; massa/hambatan di `config/dynamics.yaml` perlu dikalibrasi di kolam untuk kapal asli, arus tidak terukur. Hapus `--gui --pov` untuk jalan tanpa jendela.
+Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi tanpa DVL (13 Des): 9/12 lulus, error kedalaman ≤0,9 cm; 3 kasus arus `q-current-*` gagal `stationary` (kapal hanyut setelah motor mati) — sama dengan versi DVL lama. ARENA tanpa DVL (13 Des): lulus penuh (3 flare, drum biru, Surfacing Square), error posisi maks 0,62 m; uji berulang 4/5 lulus (nominal ×2, posisi awal salah, redup), gagal di arus 2 cm/s (posisi hanyut 3 m); massa/hambatan di `config/dynamics.yaml` perlu dikalibrasi di kolam untuk kapal asli, arus tidak terukur. Hapus `--gui --pov` untuk jalan tanpa jendela.
 
 ## 6. Pantau / rekam
 
