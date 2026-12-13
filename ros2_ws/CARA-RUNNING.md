@@ -20,12 +20,12 @@ bash tools/ros.sh build --symlink-install    # sekali, atau setelah kode simulat
 # kedalaman = akselerometer + koreksi tekanan (error ~0,6 cm); x,y tidak diestimasi
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1
 
-# ARENA masih versi lama berbasis DVL (dvl:=true, mulai ~25 s setelah kalibrasi DVL)
+# ARENA TANPA DVL (default): posisi x,y = dead-reckoning dari gaya thruster + heading IMU, mulai ~3 s. Tambah dvl:=true untuk versi lama
 # ARENA blue drum: flare → gate → bola flare (urutan B-R-Y) → drop ke drum → Surfacing Square
-bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic dvl:=true flare_order:=B-R-Y
+bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic flare_order:=B-R-Y
 
 # ARENA, drop ke drum merah berpinger
-bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic dvl:=true prefer_pinger:=true
+bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic prefer_pinger:=true
 
 # ARENA manual (tanpa autonomy), skenario extended
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=false extended:=true vehicle_model:=dynamic scene_variant:=1 blue_drum:=3 pinger_drum:=4 flare_order:=Y-B-R
@@ -61,12 +61,12 @@ ssh -t auv-wifi "cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.p
 ```bash
 run=$(mktemp -d evidence/qual-XXXXXX)
 bash tools/ros.sh python tools/check_qualification.py --edition 2027 --vehicle-model dynamic --gui --pov --lane 1 --output $run/check.json   # kualifikasi + GUI
-bash tools/ros.sh python tools/check_arena.py --dvl --edition 2027 --vehicle-model dynamic --gui --pov --output $run/arena.json                     # ARENA + GUI
-bash tools/ros.sh python tools/check_arena.py --dvl --edition 2027 --compact --extended --vehicle-model dynamic --pinger-drum 4 --output $run/drum4.json   # badan kompak, drum pinger 4
+bash tools/ros.sh python tools/check_arena.py --edition 2027 --vehicle-model dynamic --gui --pov --output $run/arena.json                     # ARENA + GUI
+bash tools/ros.sh python tools/check_arena.py --dvl --edition 2027 --compact --extended --vehicle-model dynamic --pinger-drum 4 --output $run/drum4.json   # badan kompak, drum pinger 4 (masih butuh DVL, presisi mm)
 bash tools/ros.sh python tools/check_reliability.py --suite qualification --output evidence/reliability-$(date +%m%d-%H%M)   # uji berulang tanpa jendela
 ```
 
-Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi tanpa DVL (13 Des): 9/12 lulus, error kedalaman ≤0,9 cm; 3 kasus arus `q-current-*` gagal `stationary` (kapal hanyut setelah motor mati) — sama dengan versi DVL lama. Hapus `--gui --pov` untuk jalan tanpa jendela.
+Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi tanpa DVL (13 Des): 9/12 lulus, error kedalaman ≤0,9 cm; 3 kasus arus `q-current-*` gagal `stationary` (kapal hanyut setelah motor mati) — sama dengan versi DVL lama. ARENA tanpa DVL (13 Des): lulus penuh (3 flare, drum biru, Surfacing Square), error posisi maks 0,62 m; massa/hambatan di `config/dynamics.yaml` perlu dikalibrasi di kolam untuk kapal asli, arus tidak terukur. Hapus `--gui --pov` untuk jalan tanpa jendela.
 
 ## 6. Pantau / rekam
 

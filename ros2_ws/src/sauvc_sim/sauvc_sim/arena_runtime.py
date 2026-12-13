@@ -68,6 +68,7 @@ class ArenaRuntime(Node):
         self.judgement={}
         self.ready_since=None
         self.calibration_ready=False
+        self.state_source=''
         self.calibration_started_wall=None
         self.start_wall=time.monotonic()
         self.logged=None
@@ -118,6 +119,7 @@ class ArenaRuntime(Node):
 
     def estimate_health(self,msg):
         packet=json.loads(msg.data)
+        self.state_source=packet.get('source','')
         self.calibration_ready=packet.get('valid') is True and packet.get('dvl_calibration_ready') is True
         if packet.get('valid'):
             now=time.monotonic()
@@ -267,7 +269,7 @@ class ArenaRuntime(Node):
             self.get_logger().info(ctrl.state+': '+ctrl.reason);self.logged=ctrl.state
         if ctrl.state in ('DONE','ABORT'):
             self.save('-controller',dict(state=ctrl.state,reason=ctrl.reason,history=ctrl.history,
-                                        state_source='pressure_gyro_magnetometer_dvl' if self.physical else 'ground_truth',
+                                        state_source=self.state_source if self.physical else 'ground_truth',
                                         targets=ctrl.targets,order=ctrl.order,release_sent=self.release_sent,
                                         pickup_ball_fix=ctrl.ball_fix,pickup_fix_time=ctrl.ball_fix_time if ctrl.ball_fix_count else None,
                                         pickup_fix_count=ctrl.ball_fix_count,pickup_alignment=ctrl.pickup_alignment,

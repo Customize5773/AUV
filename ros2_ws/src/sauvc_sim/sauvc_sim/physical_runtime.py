@@ -13,7 +13,7 @@ from std_msgs.msg import String
 from sensor_msgs.msg import Image
 from sauvc_sim.gate_detection import detect_gate
 from sauvc_sim.state_estimation import wrap
-from sauvc_sim.dynamics import PropulsionController,config
+from sauvc_sim.dynamics import PropulsionController,config,allocation
 from sauvc_sim.state_estimation import StateEstimator
 
 
@@ -38,6 +38,9 @@ class PhysicalRuntime(Node):
             self.health=self.create_publisher(String,'/sauvc/state/health',10)
             self.create_subscription(String,'/sauvc/sensors',self.sensor,10)
             self.create_subscription(Twist,'/sauvc/cmd_vel',self.command,10)
+            if not self.estimator.use_dvl:
+                self.estimator.model=self.cfg;self.matrix=allocation();self.forces=[0.]*7;self.force_time=None
+                self.create_subscription(String,'/sauvc/thrusters',self.thrust,10)
         else:
             self.controller=PropulsionController(self.cfg)
             self.hold_status=self.create_publisher(String,'/sauvc/surface_hold/status',10)
@@ -76,6 +79,16 @@ class PhysicalRuntime(Node):
         except (ValueError,KeyError,TypeError):
             self.valid=False;self.reason='invalid_sensors'
 
+    def thrust(self,msg):
+        # Gaya target per thruster, lag orde-1 seperti plugin dinamika; diubah ke gaya XY badan.
+        now=time.monotonic();u=[float(v) for v in msg.data.split()]
+        a=1. if self.force_time is None else 1-math.exp(-min(.2,now-self.force_time)/self.cfg['thruster_tau'])
+        self.force_time=now
+        for i,v in enumerate(u):
+            target=(self.cfg['horizontal_thrust'] if i<4 else self.cfg['vertical_thrust'])*v*abs(v)
+            self.forces[i]+=a*(target-self.forces[i])
+        f=self.matrix@self.forces;self.estimator.body_force=(float(f[0]),float(f[1]))
+
     def gate_image(self,msg):
         if self.mission_state not in ('FIND_GATE','ALIGN'):return
         stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
@@ -111,7 +124,8 @@ class PhysicalRuntime(Node):
         self.cmd_time=time.monotonic()
         self.desired=[msg.linear.x,msg.linear.y,msg.linear.z,msg.angular.z]
         if any(abs(v)>1e-6 for v in self.desired):self.active=True
-        if self.role=='state_estimator' and self.active:self.estimator.finish_calibration()
+        if self.role=='state_estimator':
+            if self.active:self.estimator.finish_calibration()
 
     def state(self,msg):
         self.mission_state=msg.data
