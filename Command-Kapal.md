@@ -133,6 +133,20 @@ ls -t ~/AUV/logs | head -3                                                     #
 scp auv-wifi:AUV/logs/<file>.tlog ~/AUV/logs/                                    # salin ke laptop (tidak di-commit)
 ```
 
+## 3d. Model ARENA (arena-v3, 9 kelas) di Jetson
+`vision-test/` tidak ada di git, jadi file dikirim lewat scp. Bundle: bobot arena-v3 + `vision_preprocessing.py` (multi-kelas) + `export_yolo.py` (`--weights`).
+```bash
+# Laptop
+scp ~/AUV/vision-test/reports/arena-v3-jetson.tar.gz auv-wifi:~/
+# Jetson: cadangkan dua file lama dulu, lalu ekstrak dan ekspor TensorRT FP16 (±10 menit, tidak menggerakkan kapal)
+cd ~/AUV/vision-test && tar czf ~/vision-backup-$(date +%H%M).tgz benchmark/vision_preprocessing.py jetson/export_yolo.py
+tar xzf ~/arena-v3-jetson.tar.gz
+cd jetson && python3 export_yolo.py --model yolov8n --weights ../YOLOv8/runs/arena-v3/weights/best.pt --output ../reports/jetson-export-arena-v3
+# Autonomy dengan model arena (simulasi, tanpa --send): suar = orange_flare, kelas lain memakai namanya
+cd ~/AUV/autonomy && python3 run.py --engine ~/AUV/vision-test/reports/jetson-export-arena-v3 --view 8090
+```
+Model dilatih hanya dari render Gazebo; ambang `--threshold 0.25` belum dipilih dari video kolam. Cek dulu di viewer sebelum `--send`.
+
 ## 4. Cek sensor (pasif, tidak menggerakkan apa pun)
 
 ```bash

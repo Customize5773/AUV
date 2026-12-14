@@ -72,3 +72,10 @@ class T(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+def test_to_detections_maps_classes():
+    from auv_autonomy.perception import to_detections
+    raw = [dict(class_id=4, bbox=[900, 0, 1000, 10], score=.8), dict(class_id=1, bbox=[0, 0, 100, 10], score=.6)]
+    d = to_detections(raw, {4: 'suar', 1: 'red_flare'})
+    assert [x.label for x in d] == ['suar', 'red_flare'] and d[0].x == 1920 / 2 - 950
