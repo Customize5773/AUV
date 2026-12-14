@@ -218,7 +218,9 @@ def main():
                         if observed['trajectory'][-1][0]-terminal_sim<args.hold_duration+5:continue
                     stable=len(observed['trajectory'])>20 and math.dist(
                         observed['trajectory'][-1][1:4],observed['trajectory'][-20][1:4])<.01
-                    if not observed['sensors'] or stable or time.monotonic()-terminal_since>40:
+                    # Tunggu vonis referee agar tidak membaca hasil sebelum dinilai.
+                    verdict = observed['result'].get('passed') or observed['result'].get('phase') == 'FAILED'
+                    if (not observed['sensors'] or stable) and verdict or time.monotonic()-terminal_since>40:
                         break
             else:
                 raise TimeoutError('qualification mission/hold exceeded wall-time deadline')

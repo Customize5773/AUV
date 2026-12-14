@@ -20,7 +20,7 @@ bash tools/ros.sh build --symlink-install    # sekali, atau setelah kode simulat
 # kedalaman = akselerometer + koreksi tekanan (error ~0,6 cm); x,y tidak diestimasi
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1
 
-# ARENA TANPA DVL (default): posisi x,y = dead-reckoning dari gaya thruster + heading IMU, mulai ~3 s. Tambah dvl:=true untuk versi lama
+# ARENA TANPA DVL (default): posisi x,y = dead-reckoning dari gaya thruster + heading IMU, dikoreksi landmark (gate/flare/drum) + estimasi arus, mulai ~3 s. Tambah dvl:=true untuk versi lama
 # ARENA blue drum: flare → gate → bola flare (urutan B-R-Y) → drop ke drum → Surfacing Square
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic flare_order:=B-R-Y
 
@@ -66,7 +66,7 @@ bash tools/ros.sh python tools/check_arena.py --dvl --edition 2027 --compact --e
 bash tools/ros.sh python tools/check_reliability.py --suite qualification --output evidence/reliability-$(date +%m%d-%H%M)   # uji berulang tanpa jendela
 ```
 
-Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi tanpa DVL (13 Des): 9/12 lulus, error kedalaman ≤0,9 cm; 3 kasus arus `q-current-*` gagal `stationary` (kapal hanyut setelah motor mati) — sama dengan versi DVL lama. ARENA tanpa DVL (13 Des): lulus penuh (3 flare, drum biru, Surfacing Square), error posisi maks 0,62 m; dengan koreksi landmark (gate/flare/drum) + estimasi arus: nominal ×2 dan redup lulus; arus 2 cm/s misi selesai skor penuh tapi gagal `stationary` (hanyut setelah motor mati, sama dengan kualifikasi); `a-prior` (susunan 1) gagal: muncul 2 m sebelum square, penyebab belum ketemu; massa/hambatan di `config/dynamics.yaml` perlu dikalibrasi di kolam untuk kapal asli, arus tidak terukur. Hapus `--gui --pov` untuk jalan tanpa jendela.
+Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi tanpa DVL (13 Des): 9/12 lulus, error kedalaman ≤0,9 cm; 3 kasus arus `q-current-*` gagal `stationary` (kapal hanyut setelah motor mati) — sama dengan versi DVL lama. ARENA tanpa DVL (13 Des): lulus penuh (3 flare, drum biru, Surfacing Square), error posisi maks 0,62 m; dengan koreksi landmark (gate/flare/drum) + estimasi arus: uji berulang 15 Des 5/5 lulus (nominal ×2, susunan 1 `a-prior`, redup, arus 2 cm/s); square punya penanda di dua sisi, kapal memilih sisi dekat; checker kini menunggu vonis referee sebelum menilai (dulu bisa membaca hasil terlalu cepat); `a-pinger-91` (extended, DVL) gagal `fixed_gripper_unreachable`, pakai `--compact`; controller JSON mencatat offset/arus/pose per state; massa/hambatan di `config/dynamics.yaml` perlu dikalibrasi di kolam untuk kapal asli, arus tidak terukur. Hapus `--gui --pov` untuk jalan tanpa jendela.
 
 ## 6. Pantau / rekam
 
