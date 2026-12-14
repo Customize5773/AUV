@@ -19,6 +19,8 @@ def main():
     ap.add_argument('--seconds', type=float, default=60, help='batas waktu misi (maks 600)')
     ap.add_argument('--send', action='store_true', help='kirim ke Pixhawk (default simulasi)')
     ap.add_argument('--view', type=int, metavar='PORT', help='viewer kamera di 127.0.0.1:PORT (buka lewat SSH tunnel)')
+    ap.add_argument('--engine', help='folder export model arena (mis. ~/AUV/vision-test/reports/jetson-export-arena-v3); default model gate')
+    ap.add_argument('--threshold', type=float, default=.25, help='ambang skor untuk --engine')
     ap.add_argument('--no-verify', action='store_true', help='matikan verifier dua tiang oranye (untuk perbandingan)')
     ap.add_argument('--smooth', type=float, default=.4, help='0..1; kecil = x lebih halus tapi lebih lambat')
     ap.add_argument('--max-jump', type=float, default=150., help='piksel; lompatan target lebih jauh dianggap deteksi palsu')
@@ -32,7 +34,7 @@ def main():
     print(params, flush=True)
 
     from auv_autonomy.perception import YoloDetector
-    detector = YoloDetector(a.camera, verify=not a.no_verify)
+    detector = YoloDetector(a.camera, verify=not a.no_verify, engine=a.engine, threshold=a.threshold)
     viewer = None
     if a.view:
         from auv_autonomy.viewer import Viewer

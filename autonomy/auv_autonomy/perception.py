@@ -12,13 +12,16 @@ from pathlib import Path
 from .control import Detection
 
 VISION = Path(__file__).resolve().parents[2] / 'vision-test'
-LABELS = {'gate_frame': 'gate'}  # nama kelas model -> label kontrol; tambah mis. 'flare': 'suar'
+# nama kelas model -> label kontrol. Suar kualifikasi = flare oranye; kelas ARENA lain memakai namanya sendiri.
+LABELS = {'gate_frame': 'gate', 'orange_flare': 'suar'}
 WIDTH, HEIGHT = 1920, 1080
 
 
 def to_detections(raw, label='gate', width=WIDTH):
-    """raw: dict bbox [x1,y1,x2,y2] piksel + score (format project_boxes) -> Detection."""
-    return [Detection(label, width / 2 - (d['bbox'][0] + d['bbox'][2]) / 2, width, d['score']) for d in raw]
+    """raw: dict bbox [x1,y1,x2,y2] piksel + score (format project_boxes) -> Detection.
+    label: str untuk semua kotak, atau dict class_id -> label."""
+    name = (lambda d: label[d['class_id']]) if isinstance(label, dict) else (lambda d: label)
+    return [Detection(name(d), width / 2 - (d['bbox'][0] + d['bbox'][2]) / 2, width, d['score']) for d in raw]
 
 
 def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
@@ -43,7 +46,8 @@ def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
 
 
 class YoloDetector:
-    def __init__(self, camera, model='yolov8n', verify=True):
+    def __init__(self, camera, model='yolov8n', verify=True, engine=None, threshold=.25):
+        """engine: folder export arena (export_yolo.py --weights), multi-kelas; threshold hanya dipakai untuk engine."""
         sys.path[:0] = [str(VISION / 'jetson'), str(VISION / 'benchmark')]
         import cv2
         from benchmark_device import sha
@@ -52,12 +56,18 @@ class YoloDetector:
         if verify:  # dua tiang oranye vertikal harus ada DI DALAM kotak (opencv_gate dari vision-test)
             from opencv_gate import detect_gate
             self.verify = lambda image, raw: verify_in_box(image, raw, detect_gate)
-        weights = VISION / f'reports/jetson-export-{model}-160-fp16-v1/best.engine'
-        if sha(weights) != json.loads(weights.with_suffix('.engine.json').read_text())['engine_sha256']:
+        weights = Path(engine) / 'best.engine' if engine else VISION / f'reports/jetson-export-{model}-160-fp16-v1/best.engine'
+        info = json.loads(weights.with_suffix('.engine.json').read_text())
+        if sha(weights) != info['engine_sha256']:
             raise ValueError('engine tidak cocok dengan provenance')
-        self.threshold = json.loads((VISION / f'reports/{model}-render-validation-v1/threshold-selection.json')
-                                    .read_text())['selected']['threshold']
-        self.predict = make_predictor(weights, device='0')
+        names = {int(k): v for k, v in info.get('names', {0: 'gate_frame'}).items()}
+        self.labels = {k: LABELS.get(v, v) for k, v in names.items()}
+        if engine:  # ponytail: ambang tetap, belum dipilih dari validasi seperti model gate; pilih dari video kolam
+            self.threshold = threshold
+        else:
+            self.threshold = json.loads((VISION / f'reports/{model}-render-validation-v1/threshold-selection.json')
+                                        .read_text())['selected']['threshold']
+        self.predict = make_predictor(weights, device='0', input_size=info['input_size'], names=names)
         self.cap = cv2.VideoCapture(camera, cv2.CAP_V4L2)
         if not self.cap.isOpened():
             raise RuntimeError(f'kamera {camera!r} tidak bisa dibuka (dipakai proses lain? cek: fuser /dev/video0)')
@@ -76,13 +86,15 @@ class YoloDetector:
         self.image, self.boxes, self.rejected = image, raw, []  # untuk viewer/log
         self.candidates = None
         if self.verify:
-            checked = self.verify(image, raw)
+            gates = [d for d in raw if self.labels[d['class_id']] == 'gate']
+            others = to_detections([d for d in raw if self.labels[d['class_id']] != 'gate'], self.labels)
+            checked = self.verify(image, gates)
             ok = [d for d in checked if d['alignment_valid']]
             self.rejected = [d.get('alignment_reason', '?') for d in checked if not d['alignment_valid']]
-            self.candidates = to_detections(raw, LABELS['gate_frame'])  # semua kotak, untuk mengikuti target terkunci
+            self.candidates = to_detections(raw, self.labels)  # semua kotak, untuk mengikuti target terkunci
             # x = tengah bukaan gate dari verifier, lebih tepat dari tengah kotak
-            return [Detection(LABELS['gate_frame'], WIDTH / 2 - d['target_u'], WIDTH, d['score']) for d in ok], stamp
-        return to_detections(raw, LABELS['gate_frame']), stamp
+            return [Detection('gate', WIDTH / 2 - d['target_u'], WIDTH, d['score']) for d in ok] + others, stamp
+        return to_detections(raw, self.labels), stamp
 
     def jpeg(self, followed=(), scale=.5):
         """Frame terakhir + kotak deteksi (abu-abu) dan target yang diikuti (hijau), JPEG kecil untuk viewer."""
