@@ -19,7 +19,7 @@ def main():
         print("       ALT_HOLD HEADING TEST")
         print("====================================")
 
-        link = PixhawkLink(CONNECTION)
+        link = PixhawkLink(CONNECTION, required_mode="MANUAL")
 
         if link.link.flightmode != "MANUAL":
             raise RuntimeError("Mode awal harus MANUAL")
