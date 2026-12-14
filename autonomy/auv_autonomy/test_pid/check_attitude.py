@@ -34,7 +34,7 @@ print(
 
 
 # ============================================================
-# PEMBACAAN ROLL, PITCH, YAW
+# PEMBACAAN ATTITUDE DAN DEPTH
 # ============================================================
 
 print("\n==========================================")
@@ -45,25 +45,59 @@ print("Tekan CTRL+C untuk berhenti.\n")
 try:
     while True:
 
-        msg = master.recv_match(
+        # ------------------------------------
+        # BACA ATTITUDE
+        # ------------------------------------
+
+        attitude = master.recv_match(
             type="ATTITUDE",
             blocking=True,
             timeout=2
         )
 
-        if msg is None:
+        if attitude is None:
             print("Menunggu data ATTITUDE...")
             continue
 
-        roll = math.degrees(msg.roll)
-        pitch = math.degrees(msg.pitch)
-        yaw = math.degrees(msg.yaw) % 360
+        roll = math.degrees(attitude.roll)
+        pitch = math.degrees(attitude.pitch)
+        yaw = math.degrees(attitude.yaw) % 360
 
-        print(
-            f"ROLL: {roll:8.2f} deg | "
-            f"PITCH: {pitch:8.2f} deg | "
-            f"YAW: {yaw:8.2f} deg"
+        # ------------------------------------
+        # BACA KEDALAMAN
+        # ------------------------------------
+
+        position = master.recv_match(
+            type="GLOBAL_POSITION_INT",
+            blocking=True,
+            timeout=2
         )
+
+        if position is None:
+            depth_cm = None
+        else:
+            # relative_alt dalam millimeter
+            # Kedalaman positif ke bawah
+            depth_cm = -position.relative_alt / 10.0
+
+        # ------------------------------------
+        # TAMPILKAN DATA
+        # ------------------------------------
+
+        if depth_cm is not None:
+            print(
+                f"ROLL: {roll:8.2f} deg | "
+                f"PITCH: {pitch:8.2f} deg | "
+                f"YAW: {yaw:8.2f} deg | "
+                f"DEPTH: {depth_cm:8.2f} cm"
+            )
+        else:
+            print(
+                f"ROLL: {roll:8.2f} deg | "
+                f"PITCH: {pitch:8.2f} deg | "
+                f"YAW: {yaw:8.2f} deg | "
+                f"DEPTH: Menunggu data..."
+            )
 
 except KeyboardInterrupt:
     print("\nPembacaan dihentikan.")
