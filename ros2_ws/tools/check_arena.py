@@ -170,7 +170,9 @@ def main():
                         if terminal_sim is None:terminal_sim=observed['trajectory'][-1][0]
                         if observed['trajectory'][-1][0]-terminal_sim<args.hold_duration+5:continue
                     stable=len(observed['trajectory'])>20 and math.dist(observed['trajectory'][-1][1:4],observed['trajectory'][-20][1:4])<.01
-                    if args.vehicle_model=='ideal' or stable or time.monotonic()-terminal_since>40:break
+                    # Tunggu vonis referee (STOPPED butuh diam 1 s sim) agar tidak membaca hasil sebelum dinilai.
+                    verdict=observed['result'].get('passed') or observed['result'].get('phase')=='FAILED'
+                    if (args.vehicle_model=='ideal' or stable) and verdict or time.monotonic()-terminal_since>40:break
             else: raise TimeoutError('ARENA mission/hold exceeded wall-time deadline')
             recent=observed['commands'][-10:]
             zero=len(recent)==10 and all(all(abs(v)<1e-6 for v in row[1:]) for row in recent)
