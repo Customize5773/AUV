@@ -32,6 +32,13 @@ class ArenaMissionTest(unittest.TestCase):
         self.assertLess(abs(ctrl.targets['blue_flare'][0]-16.5),.02)
         self.assertEqual(ctrl.bearings['blue_flare'][1],.1)
 
+    def test_square_switches_from_far_marker_to_near_marker(self):
+        from sauvc_sim.arena_mission import square_near_marker
+        pose=(11.,31.,-.6,math.pi)
+        self.assertTrue(square_near_marker([5.4,31.],[7.4,31.],pose))   # terkunci sisi jauh -> pindah
+        self.assertFalse(square_near_marker([7.4,31.],[5.4,31.],pose))  # sisi jauh tidak menggantikan
+        self.assertFalse(square_near_marker([7.,31.],[7.3,31.],pose))   # noise biasa
+
     def test_gate_mapping_corrects_short_oblique_range_before_crossing(self):
         model=CameraModel()
         pose=(10.,7.3,-1.,.3)

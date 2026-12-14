@@ -289,6 +289,9 @@ class ArenaRuntime(Node):
         self.state_pub.publish(String(data=ctrl.state))
         if ctrl.state!=self.logged:
             self.get_logger().info(ctrl.state+': '+ctrl.reason);self.logged=ctrl.state
+            if ctrl.anchor and ctrl.history:  # jejak koreksi landmark per state (diagnosis tanpa DVL)
+                ctrl.history[-1].update(offset=[round(v,3) for v in self.offset],current=[round(v,4) for v in self.drift],
+                                        pose=[round(v,2) for v in self.pose] if self.pose else None)
         if ctrl.state in ('DONE','ABORT'):
             self.save('-controller',dict(state=ctrl.state,reason=ctrl.reason,history=ctrl.history,
                                         state_source=self.state_source if self.physical else 'ground_truth',
@@ -296,7 +299,7 @@ class ArenaRuntime(Node):
                                         pickup_ball_fix=ctrl.ball_fix,pickup_fix_time=ctrl.ball_fix_time if ctrl.ball_fix_count else None,
                                         pickup_fix_count=ctrl.ball_fix_count,pickup_alignment=ctrl.pickup_alignment,
                                         acoustic_target=ctrl.acoustic_target,acoustic_rays=len(self.acoustic.rays),
-                                        selected_drum=ctrl.selected_drum,landmark_offset=self.offset,estimated_current=self.drift,extended=self.extended,grip_requested=ctrl.grip))
+                                        selected_drum=ctrl.selected_drum,landmark_offset=self.offset,square_log=ctrl.square_log,estimated_current=self.drift,extended=self.extended,grip_requested=ctrl.grip))
 
 
 def run(referee=False):

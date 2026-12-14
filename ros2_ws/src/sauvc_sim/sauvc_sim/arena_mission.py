@@ -15,6 +15,12 @@ def pose_time(packet):
     return stamp.get('sec',0)+stamp.get('nanosec',0)*1e-9
 
 
+def square_near_marker(old, point, pose):
+    """Penanda square ada di sisi dekat DAN jauh (2 m). Pengamatan selalu dianggap sisi dekat (+1 m);
+    bila target terkunci sisi jauh, pengamatan ~2 m lebih dekat ke kapal adalah yang benar."""
+    return 1.5<math.dist(old[:2],point[:2])<2.5 and math.dist(pose[:2],point[:2])<math.dist(pose[:2],old[:2])
+
+
 def level_rates(roll,pitch):
     return tuple(max(-.4,min(.4,-2*v)) for v in (roll,pitch))
 
@@ -106,6 +112,7 @@ class ArenaController:
         self.reacquisition_crossing=GateCrossing(window)
         self.navigation_passed=False
         self.anchor=False  # True tanpa DVL: koreksi posisi dari landmark
+        self.square_log=[]  # diagnosis: pengamatan square mentah
         self.bearings={}  # label -> (stamp, bearing kamera depan)
         self.reacquisition_crossed=False
 
@@ -156,6 +163,7 @@ class ArenaController:
                 if body is None: continue
             point = to_world(body,pose)
             if label=='surfacing_square':point[0]+=math.copysign(1.,math.cos(pose[3]))
+            if label=='surfacing_square' and len(self.square_log)<400:self.square_log.append(dict(t=pose_time(packet),pose=[round(v,2) for v in pose],body=[round(v,2) for v in body],point=[round(v,2) for v in point[:2]],span=obj.get('span_px'),partial=obj.get('partial')))
             if label.endswith('_flare') and label != 'orange_flare':
                 # A 0.8 m pole stands on the configured pool floor. Surface
                 # markers and fragmented poles cannot supply its metric height.
@@ -171,11 +179,15 @@ class ArenaController:
             old=self.targets.get(label)
             if old is not None:
                 point,obj=min(choices,key=lambda row:math.dist(old[:2],row[0][:2]))
+                if label=='surfacing_square' and square_near_marker(old,point,pose):
+                    self.targets[label]=point;continue
                 # Static props cannot jump metres when a thin pole fragments in the image.
-                if math.dist(old[:2],point[:2])>(1.5 if self.anchor else .75): continue
-                if 'bearing' in obj:self.bearings[label]=(pose_time(packet),obj['bearing'])
                 # Square: jarak dari jauh kasar, harus terus diperbaiki saat mendekat -> bukan jangkar.
-                if self.anchor and label!='surfacing_square':
+                anchor=self.anchor and label!='surfacing_square'
+                # Jangkar boleh selisih lebih besar (hanyutan dikoreksi); target biasa tetap ketat.
+                if math.dist(old[:2],point[:2])>(1.5 if anchor else .75): continue
+                if 'bearing' in obj:self.bearings[label]=(pose_time(packet),obj['bearing'])
+                if anchor:
                     # Tanpa DVL: prop statis = jangkar; selisihnya mengoreksi posisi kapal, peta hampir tetap.
                     innovations.append((old[0]-point[0],old[1]-point[1]))
                     self.targets[label]=[a*.97+b*.03 for a,b in zip(old,point)]
