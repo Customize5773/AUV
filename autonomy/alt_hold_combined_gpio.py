@@ -224,7 +224,7 @@ def main():
         print("   AUV ALT_HOLD COMBINED CONTINUOUS")
         print("====================================")
 
-        link = PixhawkLink(CONNECTION)
+        link = PixhawkLink(CONNECTION, required_mode="MANUAL")
 
         if link.link.flightmode != "MANUAL":
             raise RuntimeError("Mode awal harus MANUAL")

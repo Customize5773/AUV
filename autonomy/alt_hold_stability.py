@@ -362,7 +362,7 @@ def main():
 
         print("[MAVLINK] Menghubungkan ke Pixhawk...")
 
-        link = PixhawkLink(CONNECTION)
+        link = PixhawkLink(CONNECTION, required_mode="MANUAL")
 
         print("[MAVLINK] Terhubung", flush=True)
 

@@ -362,7 +362,7 @@ def main():
     print(f"[INFO] Pixhawk connection: {CONNECTION}")
 
     try:
-        link = PixhawkLink(CONNECTION)
+        link = PixhawkLink(CONNECTION, required_mode="MANUAL")
 
     except Exception as error:
         print(f"[ERROR] Connection failed: {error}")

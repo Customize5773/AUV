@@ -14,7 +14,28 @@ import time
 
 MAX_CONTROL = 500
 
+MAX_STICK = 300
 NEUTRAL = (0, 0, 500, 0)
+
+Y_FROM, R_FROM = ('yaw', 1), ('lateral', 1)
+
+
+def stick(forward=0., lateral=0., yaw=0., vertical=0., limit=MAX_STICK):
+
+    def convert(value):
+        return int(max(-limit, min(limit, round(value * 1000))))
+
+    want = {
+        "lateral": lateral,
+        "yaw": yaw
+    }
+
+    return (
+        convert(forward),
+        convert(Y_FROM[1] * want[Y_FROM[0]]),
+        500 + convert(vertical) // 2,
+        convert(R_FROM[1] * want[R_FROM[0]])
+    )
 
 DEFAULT_DEVICE = "udpin:127.0.0.1:14551"
 
@@ -38,15 +59,22 @@ def start_log(link, log=True):
     log = pathlib.Path(log)
     log.parent.mkdir(parents=True, exist_ok=True)
 
-    link.setup_logfile(str(log), "wb")
+    # Bukan link.setup_logfile(): pymavlink tidak menulis pesan masuk untuk UDP (mavudp.recv_msg),
+    # sedangkan serial menulisnya sendiri (bakal ganda). Hook dipanggil untuk semua jenis koneksi.
+    link.tlog = log.open("wb")
 
-    def sent(msg, *_):
-        link.logfile.write(
+    def write(msg):
+        link.tlog.write(
             struct.pack(">Q", int(time.time() * 1e6))
             + msg.get_msgbuf()
         )
 
-    link.mav.set_send_callback(sent)
+    def received(_, msg):
+        if msg.get_type() != "BAD_DATA":
+            write(msg)
+
+    link.message_hooks.append(received)
+    link.mav.set_send_callback(lambda msg, *_: write(msg))
 
     print("LOG:", log, flush=True)
 
@@ -59,32 +87,53 @@ def start_log(link, log=True):
 
 class PixhawkLink:
 
-    def __init__(self, connection, required_mode="MANUAL"):
+    def __init__(self, device=DEFAULT_DEVICE, required_mode=None, log=True):
+        """required_mode=None: pindahkan ke ALT_HOLD. Selain itu mode harus sudah sesuai."""
         from pymavlink import mavutil
         self.mavutil = mavutil
 
         self.M = mavutil.mavlink
         self.armed = False
 
+        serial = {"baud": 115200} if device.startswith("/dev/serial/") else {}
         self.link = mavutil.mavlink_connection(
-            connection,
-            autoreconnect=False
+            device,
+            autoreconnect=False,
+            **serial
         )
+
+        if log:
+            self.log_path = start_log(self.link, log)
 
         hb = self.link.wait_heartbeat(timeout=10)
         if hb is None:
             raise RuntimeError("No heartbeat from Pixhawk")
 
         mode = mavutil.mode_string_v10(hb)
-        if mode != required_mode:
+        if required_mode is None:
+            if mode != "ALT_HOLD" and not self.set_mode("ALT_HOLD"):
+                raise RuntimeError("Gagal mengubah mode Pixhawk ke ALT_HOLD")
+        elif mode != required_mode:
             raise RuntimeError(
                 f"Mode Pixhawk {mode}, harus {required_mode}"
             )
+
     # ========================================================
     # VALIDASI MODE
     # ========================================================
 
+    def poll(self):
+        """Baca semua pesan masuk; flightmode dan motors_armed() hanya berubah saat dibaca."""
+        while True:
+            msg = self.link.recv_match(blocking=False)
+            if msg is None:
+                return
+            if msg.get_type() == "STATUSTEXT":
+                print("  pixhawk:", msg.text, flush=True)
+
     def check_alt_hold(self):
+
+        self.poll()
 
         if self.link.flightmode != "ALT_HOLD":
             raise RuntimeError(
@@ -288,6 +337,12 @@ class PixhawkLink:
 
     def send_neutral(self):
 
+        self.send(NEUTRAL, period=0)
+        self.poll()
+
+    def send(self, xyzr, on_servo=None, period=CONTROL_PERIOD):
+        """Kirim satu MANUAL_CONTROL lalu baca pesan selama period detik."""
+
         self.link.mav.heartbeat_send(
             self.M.MAV_TYPE_GCS,
             self.M.MAV_AUTOPILOT_INVALID,
@@ -296,29 +351,32 @@ class PixhawkLink:
 
         self.link.mav.manual_control_send(
             self.link.target_system,
-            *NEUTRAL,
+            *xyzr,
             0
         )
 
-    def hold(self, xyzr, seconds, period=CONTROL_PERIOD):
+        stop = time.monotonic() + period
+
+        while time.monotonic() < stop:
+
+            msg = self.link.recv_match(
+                type=["STATUSTEXT", "SERVO_OUTPUT_RAW"],
+                blocking=True,
+                timeout=0.05
+            )
+
+            if msg and msg.get_type() == "STATUSTEXT":
+                print("  pixhawk:", msg.text, flush=True)
+
+            elif msg and on_servo:
+                on_servo([getattr(msg, f"servo{i}_raw") for i in range(1, 8)])
+
+    def hold(self, xyzr, seconds, on_servo=None):
 
         end = time.monotonic() + seconds
 
         while time.monotonic() < end:
-
-            self.link.mav.heartbeat_send(
-                self.M.MAV_TYPE_GCS,
-                self.M.MAV_AUTOPILOT_INVALID,
-                0, 0, 0
-            )
-
-            self.link.mav.manual_control_send(
-                self.link.target_system,
-                *xyzr,
-                0
-            )
-
-            time.sleep(period)
+            self.send(xyzr, on_servo)
 
     # ========================================================
     # ARM / DISARM
@@ -564,7 +622,7 @@ class PixhawkLink:
 
     def close(self):
 
-        if getattr(self.link, "logfile", None):
-            self.link.logfile.close()
+        if getattr(self.link, "tlog", None):
+            self.link.tlog.close()
 
         self.link.close()
