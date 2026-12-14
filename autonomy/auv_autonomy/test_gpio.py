@@ -4,7 +4,11 @@ import time
 
 GPIO_CHIP = "gpiochip0"
 GPIO_OFFSET = "106"
-POLL_INTERVAL = 0.2
+
+POLL_INTERVAL = 0.02
+DEBOUNCE_TIME = 0.05
+
+output_state = 0
 
 
 def read_gpio():
@@ -21,43 +25,62 @@ def read_gpio():
             check=True
         )
 
-        value = int(result.stdout.strip().split("=")[-1])
-
-        if value not in (0, 1):
-            raise ValueError("Nilai GPIO tidak valid")
-
-        # Balik logika:
-        # GND (LOW) = 1
-        # Terputus (HIGH) = 0
-        return 1 if value == 0 else 0
+        return int(result.stdout.strip().split("=")[-1])
 
     except Exception as error:
-        print(f"\nGagal membaca GPIO: {error}")
+        print(f"Gagal membaca GPIO: {error}")
         return None
 
 
 def main():
+    global output_state
+
     print("================================")
-    print("       GPIO SWITCH TEST")
+    print("       GPIO TOGGLE TEST")
     print("================================")
     print("Physical Pin : 31")
     print("GPIO Offset  : 106")
-    print("================================")
+    print("Initial State: 0")
+    print("--------------------------------")
 
-    previous_value = None
+    previous_input = read_gpio()
+
+    if previous_input is None:
+        return
 
     try:
         while True:
-            value = read_gpio()
+            current_input = read_gpio()
 
-            if value is not None and value != previous_value:
-                if value == 1:
-                    print("GPIO = 1 | CONNECTED TO GND")
-                else:
-                    print("GPIO = 0 | DISCONNECTED")
+            if current_input is None:
+                time.sleep(POLL_INTERVAL)
+                continue
 
-                previous_value = value
+            # Trigger ketika GPIO berubah HIGH menjadi LOW
+            if previous_input == 1 and current_input == 0:
 
+                time.sleep(DEBOUNCE_TIME)
+
+                # Pastikan sinyal LOW stabil
+                confirmed_input = read_gpio()
+
+                if confirmed_input == 0:
+                    output_state = 1 - output_state
+
+                    print(
+                        f"TRIGGER GND | OUTPUT = {output_state}"
+                    )
+
+                    # Tunggu sampai GND dilepas
+                    while True:
+                        release_state = read_gpio()
+
+                        if release_state == 1:
+                            break
+
+                        time.sleep(POLL_INTERVAL)
+
+            previous_input = current_input
             time.sleep(POLL_INTERVAL)
 
     except KeyboardInterrupt:

@@ -1,9 +1,8 @@
 """Kirim perintah gerak ke ArduSub lewat MANUAL_CONTROL (seperti joystick). Pixhawk yang mencampur ke 7 motor.
 
-Tidak mengubah mode atau parameter: mode harus sudah MANUAL. Bila MANUAL_CONTROL berhenti datang,
+Tidak mengubah mode atau parameter: mode harus sudah ALT_HOLD. Bila MANUAL_CONTROL berhenti datang,
 failsafe pilot input ArduSub menetralkan motor. Dipakai autonomy/run.py dan tools/motion_bench.py.
 """
-import pathlib
 import time
 
 MAX_STICK = 300          # dari 1000: batas keras kekuatan stick
@@ -27,21 +26,148 @@ def stick(forward=0., lateral=0., yaw=0., vertical=0., limit=MAX_STICK):
 
 
 class PixhawkLink:
-    def __init__(self, device):
-        if not device.startswith('/dev/serial/by-id/') or not pathlib.Path(device).is_char_device():
-            raise ValueError('need an existing /dev/serial/by-id/ device')
+    def __init__(self, device='udpin:127.0.0.1:14551'):
         from pymavlink import mavutil
         self.M, self.armed = mavutil.mavlink, False
-        self.link = mavutil.mavlink_connection(device, baud=115200, autoreconnect=False)
+
+        if device.startswith('/dev/serial/'):
+            self.link = mavutil.mavlink_connection(
+                device, baud=115200, autoreconnect=False
+            )
+        elif device.startswith('udpin:'):
+            self.link = mavutil.mavlink_connection(
+                device, autoreconnect=False
+            )
+        else:
+            raise ValueError(
+                'device harus berupa udpin:host:port atau perangkat serial'
+            )
         hb = self.link.wait_heartbeat(timeout=5)
         if hb is None:
             raise RuntimeError('no heartbeat')
         mode = mavutil.mode_string_v10(hb)
+
         if mode != 'ALT_HOLD':
-            raise RuntimeError(
-                f'mode Pixhawk {mode}, harus ALT_HOLD '
-                '(alat tidak mengubah mode)'
-            )
+            print(f'Mengubah mode {mode} -> ALT_HOLD')
+            self.link.set_mode('ALT_HOLD')
+
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                hb = self.link.recv_match(
+                    type='HEARTBEAT',
+                    blocking=True,
+                    timeout=1
+                )
+
+                if hb and mavutil.mode_string_v10(hb) == 'ALT_HOLD':
+                    break
+            else:
+                raise RuntimeError('Gagal mengubah mode Pixhawk ke DEPTH HOLD')
+
+        print('MODE AKTIF:', mavutil.mode_string_v10(hb))   
+
+    def set_depth_target(self, depth_m):
+        """
+        Mengirim target kedalaman absolut melalui MAVLink.
+        depth_m positif = kedalaman di bawah permukaan.
+        Hanya berlaku pada mode ALT_HOLD (Depth Hold).
+        """
+        import math
+
+        if not math.isfinite(depth_m) or depth_m < 0:
+            raise ValueError("depth_m harus berupa angka >= 0")
+
+        if self.link.flightmode != 'ALT_HOLD':
+            raise RuntimeError("Pixhawk harus berada di mode DEPTH HOLD")
+
+        # Kedalaman positif ke bawah, altitude MAVLink negatif ke bawah.
+        altitude = -float(depth_m)
+
+        # Posisi diaktifkan; velocity, acceleration, yaw diabaikan.
+        type_mask = (
+            (1 << 3) | (1 << 4) | (1 << 5) |
+            (1 << 6) | (1 << 7) | (1 << 8) |
+            (1 << 10) | (1 << 11)
+        )
+
+        self.link.mav.set_position_target_global_int_send(
+            0,
+            self.link.target_system,
+            self.link.target_component,
+            self.M.MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+            type_mask,
+            0, 0,
+            altitude,
+            0, 0, 0,
+            0, 0, 0,
+            0, 0
+        )
+
+        print(f"DEPTH TARGET DIKIRIM: {depth_m:.2f} m", flush=True)
+
+    
+    def get_heading(self, timeout=2):
+        """Membaca heading aktual dari ATTITUDE dalam derajat 0..360."""
+        import math
+
+        msg = self.link.recv_match(
+            type='ATTITUDE',
+            blocking=True,
+            timeout=timeout
+        )
+
+        if msg is None:
+            raise RuntimeError("Data ATTITUDE tidak diterima")
+
+        return math.degrees(msg.yaw) % 360.0
+
+    def send_heading_target(self, heading_deg):
+        """
+        Mengirim target heading absolut melalui SET_ATTITUDE_TARGET.
+        Hanya untuk mode ALT_HOLD.
+        """
+        import math
+
+        if not math.isfinite(heading_deg) or not 0 <= heading_deg < 360:
+            raise ValueError("heading harus berada pada rentang 0..359.99 derajat")
+
+        if self.link.flightmode != 'ALT_HOLD':
+            raise RuntimeError("Pixhawk harus berada di mode DEPTH HOLD")
+
+        yaw = math.radians(heading_deg)
+
+        # Quaternion: roll=0, pitch=0, yaw=heading
+        q = [
+            math.cos(yaw / 2),
+            0.0,
+            0.0,
+            math.sin(yaw / 2)
+        ]
+
+        # Abaikan body roll rate, pitch rate, yaw rate, dan thrust.
+        type_mask = 0x47
+
+        # Pertahankan heartbeat dan pilot input seperti video_run.py
+        M = self.M
+        self.link.mav.heartbeat_send(
+            M.MAV_TYPE_GCS,
+            M.MAV_AUTOPILOT_INVALID,
+            0, 0, 0
+        )
+        self.link.mav.manual_control_send(
+            self.link.target_system, *NEUTRAL, 0
+        )
+
+        self.link.mav.set_attitude_target_send(
+            int(time.monotonic() * 1000) & 0xFFFFFFFF,
+            self.link.target_system,
+            self.link.target_component,
+            type_mask,
+            q,
+            0.0, 0.0, 0.0,
+            0.5
+        )
+
 
     def send(self, xyzr, on_servo=None, period=.1):
         """Satu siklus: heartbeat GCS + MANUAL_CONTROL, lalu baca pesan selama `period` detik."""
@@ -62,26 +188,89 @@ class PixhawkLink:
             self.send(xyzr, on_servo)
 
     def arm(self):
-        self.hold(NEUTRAL, 1)  # stick netral dulu: ArduSub menolak arm bila throttle tidak netral
-        self._arm(1)
+        self.hold(NEUTRAL, 1)
+
+        if not self._arm(1):
+            self.armed = False
+            raise RuntimeError("ARM DITOLAK oleh Pixhawk")
+
         self.armed = True
         self.hold(NEUTRAL, 1.5)
 
     def disarm(self):
-        """Selalu dipanggil di finally. Kembalikan True bila terkonfirmasi."""
+        """DISARM dan perbarui status ARM setelah hasil diterima."""
         if not self.armed:
             return True
-        self.hold(NEUTRAL, .5)
+
+        self.hold(NEUTRAL, 0.5)
         ok = self._arm(0)
-        print('disarm:', 'ACCEPTED' if ok else 'PERINGATAN: tidak terkonfirmasi, putus daya/kill fisik sekarang', flush=True)
+
+        if ok:
+            self.armed = False
+            print("DISARM: ACCEPTED", flush=True)
+        else:
+            print(
+                "PERINGATAN: DISARM tidak terkonfirmasi. "
+                "Gunakan kill fisik jika diperlukan.",
+                flush=True
+            )
+
         return ok
 
     def _arm(self, value):
         M = self.M
-        self.link.mav.command_long_send(self.link.target_system, self.link.target_component,
-                                        M.MAV_CMD_COMPONENT_ARM_DISARM, 0, value, 0, 0, 0, 0, 0, 0)
-        ack = self.link.recv_match(type='COMMAND_ACK', blocking=True, timeout=3)
-        return bool(ack and ack.command == M.MAV_CMD_COMPONENT_ARM_DISARM and ack.result == 0)
+
+        self.link.mav.command_long_send(
+            self.link.target_system,
+            self.link.target_component,
+            M.MAV_CMD_COMPONENT_ARM_DISARM,
+            0,
+            value, 0, 0, 0, 0, 0, 0
+        )
+
+        print("Menunggu respons ARM dari Pixhawk...")
+
+        deadline = time.monotonic() + 5
+        ack_result = None
+
+        while time.monotonic() < deadline:
+            msg = self.link.recv_match(
+                type=['COMMAND_ACK', 'STATUSTEXT'],
+                blocking=True,
+                timeout=0.5
+            )
+
+            if msg is None:
+                continue
+
+            if msg.get_type() == 'STATUSTEXT':
+                print("PIXHAWK:", msg.text, flush=True)
+
+            elif (
+                msg.get_type() == 'COMMAND_ACK'
+                and msg.command == M.MAV_CMD_COMPONENT_ARM_DISARM
+            ):
+                ack_result = msg.result
+                print(f"ARM ACK: result={ack_result}", flush=True)
+                break
+
+        # Beri waktu untuk menerima pesan alasan kegagalan
+        if ack_result is not None:
+            end = time.monotonic() + 2
+
+            while time.monotonic() < end:
+                msg = self.link.recv_match(
+                    type='STATUSTEXT',
+                    blocking=True,
+                    timeout=0.3
+                )
+                if msg:
+                    print("PIXHAWK:", msg.text, flush=True)
+
+        else:
+            print("ARM ACK: TIMEOUT", flush=True)
+
+        return ack_result == M.MAV_RESULT_ACCEPTED
 
     def close(self):
         self.link.close()

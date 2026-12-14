@@ -14,18 +14,18 @@ GPIO_CHIP = "gpiochip0"
 GPIO_OFFSET = "106"
 GPIO_POLL_INTERVAL = 0.1
 
-MAX_STICK = 300
+MAX_STICK = 500
 NEUTRAL = (0, 0, 500, 0)
 
 DEPTH_TARGET = 0.40
 SURFACE_TARGET = 0.00
 
-FORWARD_SPEED = 0.20
+FORWARD_SPEED = 0.0
 
-TARGET_HEADING = 179.0
+TARGET_HEADING = 17.0
 HEADING_TOLERANCE = 3.0
 
-LOOP_PERIOD = 0.1
+LOOP_PERIOD = 0.01
 TURN_TIMEOUT = 45.0
 
 
@@ -486,7 +486,7 @@ def run_mission(link, heading_offset):
         target_heading,
         DEPTH_TARGET,
         forward,
-        2.0,
+        10.0,
         "TAHAP 1 BERJALAN"
     )
 
