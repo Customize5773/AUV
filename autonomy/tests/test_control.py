@@ -59,7 +59,7 @@ class T(unittest.TestCase):
         def fake(crop):  # tiang di kolom 20 dan 180 potongan, bila potongan cukup lebar
             seen.append(crop.shape)
             return [dict(u_left_inner=20, u_right_inner=180)] if crop.shape[1] >= 200 else []
-        img = np.zeros((1080, 1920, 3), np.uint8)
+        img = np.full((1080, 1920, 3), (0, 128, 255), np.uint8)  # oranye jenuh: lolos cek warna tiang
         ok, small = verify_in_box(img, [dict(bbox=[1000, 100, 1200, 500], score=.9), dict(bbox=[0, 0, 100, 100], score=.9)], fake)
         self.assertTrue(ok['alignment_valid']); self.assertEqual(ok['target_u'], 980 + 100)  # potongan mulai 980 (margin 10%)
         self.assertFalse(small['alignment_valid']); self.assertEqual(small['alignment_reason'], 'no_post_pair_in_box')
@@ -80,10 +80,17 @@ class T(unittest.TestCase):
             img[400:820, x:x + 16] = orange
             cv2.line(img, (x - 60, 840), (x + 70, 800), orange, 14)  # kaki diagonal
         img[700:760, 860:1000] = orange  # kotak oranye di dalam gate
-        crop = lambda c: detect_gate(c, min_column_ratio=.25)
+        crop = lambda c: detect_gate(c, min_column_ratio=.15)
         row, = verify_in_box(img, [dict(bbox=[780, 390, 1135, 850], score=.9)], crop)
         self.assertTrue(row['alignment_valid'], row['alignment_reason'])
         self.assertAlmostEqual(row['target_u'], (816 + 1100) / 2, delta=4)
+        # lengan/kulit dalam bayangan (16 Des: HSV ~ 16,100,85) lolos HSV opencv_gate tapi bukan tiang gate
+        dull = np.full((1080, 1920, 3), 90, np.uint8)
+        skin = cv2.cvtColor(np.uint8([[[16, 100, 85]]]), cv2.COLOR_HSV2BGR)[0, 0].tolist()
+        for x in (800, 1100):
+            dull[400:820, x:x + 16] = skin
+        row, = verify_in_box(dull, [dict(bbox=[780, 390, 1135, 850], score=.9)], crop)
+        self.assertEqual(row['alignment_reason'], 'post_colour_dull')
 
     def test_stick_limits(self):
         # mixer CUSTOM_7T: putar dikirim lewat y, sway kanan lewat r
