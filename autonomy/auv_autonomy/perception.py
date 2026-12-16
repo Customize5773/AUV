@@ -24,9 +24,25 @@ def to_detections(raw, label='gate', width=WIDTH):
     return [Detection(name(d), width / 2 - (d['bbox'][0] + d['bbox'][2]) / 2, width, d['score']) for d in raw]
 
 
+def post_colour_ok(crop, u, side, min_sat=120, strip=14):
+    """Median saturasi piksel oranye di strip tiang (side -1 = kiri dari u, +1 = kanan dari u). Tiang gate asli
+    jenuh (kamera kapal 16 Des S~150, video HP S~220); lengan/kulit dalam bayangan S~100. Kecerahan tidak
+    dipakai: tergantung kamera (HP V~95, kapal V~175).
+    ponytail: ambang dari sesi darat; kalibrasi ulang di kolam (warna di air berubah)."""
+    import cv2
+    import numpy as np
+    band = crop[:, max(0, u - strip):u] if side < 0 else crop[:, u:u + strip]
+    if not band.size:
+        return False
+    hsv = cv2.cvtColor(band, cv2.COLOR_BGR2HSV).reshape(-1, 3)
+    hsv = hsv[(hsv[:, 0] >= 5) & (hsv[:, 0] <= 35) & (hsv[:, 1] >= 90) & (hsv[:, 2] >= 35)]  # = hsv opencv_gate
+    return len(hsv) > 0 and np.median(hsv[:, 1]) >= min_sat
+
+
 def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
     """Cari pasangan tiang oranye di potongan tiap kotak (bukan seluruh gambar, agar benda oranye lain
-    tidak mengalahkan gate). Lolos bila bukaan tiang >= min_span lebar kotak. target_u = tengah bukaan."""
+    tidak mengalahkan gate). Lolos bila bukaan tiang >= min_span lebar kotak dan kedua tiang oranye jenuh
+    (bukan kulit/benda kusam). target_u = tengah bukaan."""
     h, w = image.shape[:2]
     out = []
     for d in raw:
@@ -39,6 +55,8 @@ def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
             left, right = pairs[0]['u_left_inner'] + cx1, pairs[0]['u_right_inner'] + cx1
             if right - left < min_span * (x2 - x1):
                 row['alignment_reason'] = 'opening_too_narrow'
+            elif not (post_colour_ok(image, int(left), -1) and post_colour_ok(image, int(right), +1)):
+                row['alignment_reason'] = 'post_colour_dull'
             else:
                 row.update(alignment_valid=True, target_u=(left + right) / 2, alignment_reason='post_pair_in_box')
         out.append(row)
@@ -55,7 +73,7 @@ class YoloDetector:
         self.verify = None
         if verify:  # dua tiang oranye vertikal harus ada DI DALAM kotak (opencv_gate dari vision-test)
             from opencv_gate import detect_gate
-            self.verify = lambda image, raw: verify_in_box(image, raw, lambda crop: detect_gate(crop, min_column_ratio=.25))
+            self.verify = lambda image, raw: verify_in_box(image, raw, lambda crop: detect_gate(crop, min_column_ratio=.15))
         weights = Path(engine) / 'best.engine' if engine else VISION / f'reports/jetson-export-{model}-160-fp16-v1/best.engine'
         info = json.loads(weights.with_suffix('.engine.json').read_text())
         if sha(weights) != info['engine_sha256']:
