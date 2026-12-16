@@ -4,6 +4,7 @@ import subprocess
 import time
 
 from auv_autonomy.pixhawk_link import PixhawkLink, NEUTRAL
+from auv_autonomy.arm_switch import read_switch
 
 class DisarmRequested(Exception):
     pass
@@ -33,25 +34,8 @@ LOG_INTERVAL = 0.5
 # ============================================================
 
 def read_button():
-    result = subprocess.run(
-        [
-            "gpioget",
-            "--bias=pull-up",
-            GPIO_CHIP,
-            GPIO_OFFSET
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=1
-    )
-
-    value = int(result.stdout.strip().split("=")[-1])
-
-    if value not in (0, 1):
-        raise ValueError("GPIO tidak valid")
-
-    return value
+    # Aman-gagal: pin 31 tersambung GND = 1 (ARM); lepas/putus/gagal baca = 0 (OFF).
+    return read_switch()
 
 
 def check_disarm(link):
@@ -82,7 +66,7 @@ def check_disarm(link):
 
 def wait_arm_switch():
     print("\n=== MENUNGGU ARM ===", flush=True)
-    print("GPIO 0 = OFF | GPIO 1 = ARM", flush=True)
+    print("Switch pin 31: tersambung GND = ARM | lepas = OFF (aman-gagal)", flush=True)
 
     while read_button() != 0:
         time.sleep(POLL_INTERVAL)

@@ -133,6 +133,24 @@ ls -t ~/AUV/logs | head -3                                                     #
 scp auv-wifi:AUV/logs/<file>.tlog ~/AUV/logs/                                    # salin ke laptop (tidak di-commit)
 ```
 
+### ALT_HOLD dari Jetson = jalur joystick QGC (PixhawkLink baru)
+- Jetson hanya mengirim **MANUAL_CONTROL 20 Hz** (+ heartbeat GCS 1 Hz) dari satu thread, seperti joystick QGC. **Tidak ada** SET_ATTITUDE_TARGET / SET_POSITION_TARGET: di ArduSub 4.1 keduanya mengganti jalur kontrol ALT_HOLD.
+- `set_depth_target()` / `send_heading_target()` / `send_auto()` mencapai target lewat stick z/r. Di dalam deadband (0,05 m, 3°) stick netral dan ALT_HOLD menahan sendiri. Knob: `link.depth_kp`, `link.depth_z_min`, `link.depth_z_max`, `link.heading_kp` (atur setelah uji kolam).
+- Pemanggil macet > 0,5 s → netral otomatis.
+- **Satu pengirim**: PixhawkLink kedua di Jetson langsung gagal ("PixhawkLink lain sedang berjalan"). Sebelum uji, pastikan tidak ada pengirim lain:
+```bash
+systemctl is-active auv-video.service       # harus inactive saat uji manual; sudo systemctl stop auv-video.service
+ps aux | grep -E "python|mavproxy" | grep -v grep
+```
+- Log membedakan pengirim: QGC = 255/190, Jetson = 255/191. `tlog_report.py` menulis "LEBIH DARI SATU PENGIRIM" bila keduanya mengirim di segmen yang sama.
+
+### Uji A/B di kolam (izin uji gerak, kill switch dipegang)
+1. QGC ALT_HOLD, stick netral 60 s (log MAVProxy `~/AUV/mav.tlog`).
+2. QGC ditutup. Jetson ALT_HOLD **hanya netral** 60 s, mis. `alt_hold_only_gpio.py` (log `~/AUV/logs/`).
+3. Jetson: depth 0,3 → 0,6 m (`depth_target_gpio.py` / `test_target.py`).
+4. Jetson: tahan heading, putar 90°, lalu surge kecil (`alt_hold_combined_gpio.py`).
+Bandingkan baris "stabilitas (SD)" `tlog_report.py` antar-run: SD roll/pitch/depth Jetson-netral harus ≤ 1,5× QGC-netral. Kalau langkah 2 sudah tidak stabil, sebabnya bukan hukum kontrol: cek pengirim lain dan parameter.
+
 ## 3d. Model ARENA (arena-v3, 9 kelas) di Jetson
 `vision-test/` tidak ada di git, jadi file dikirim lewat scp. Bundle: bobot arena-v3 + `vision_preprocessing.py` (multi-kelas) + `export_yolo.py` (`--weights`).
 ```bash

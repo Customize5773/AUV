@@ -1,6 +1,7 @@
 
 import subprocess
 import time
+from arm_switch import read_switch
 
 GPIO_CHIP = "gpiochip0"
 GPIO_OFFSET = "106"
@@ -12,24 +13,8 @@ output_state = 0
 
 
 def read_gpio():
-    try:
-        result = subprocess.run(
-            [
-                "gpioget",
-                "--bias=pull-up",
-                GPIO_CHIP,
-                GPIO_OFFSET
-            ],
-            capture_output=True,
-            text=True,
-            check=True
-        )
-
-        return int(result.stdout.strip().split("=")[-1])
-
-    except Exception as error:
-        print(f"Gagal membaca GPIO: {error}")
-        return None
+    # Aman-gagal: pin 31 tersambung GND = 1 (ARM); lepas/putus/gagal baca = 0 (OFF).
+    return read_switch()
 
 
 def main():

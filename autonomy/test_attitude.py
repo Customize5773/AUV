@@ -12,9 +12,7 @@ try:
 
     while True:
 
-        msg = link.link.recv_match(
-            type="ATTITUDE_TARGET",
-            blocking=True,
+        msg = link.wait_message("ATTITUDE_TARGET",
             timeout=2
         )
 
