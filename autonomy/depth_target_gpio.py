@@ -6,6 +6,7 @@ import time
 
 from pymavlink import mavutil
 from auv_autonomy.pixhawk_link import PixhawkLink, NEUTRAL
+from auv_autonomy.arm_switch import read_switch
 
 
 # ==================================================
@@ -48,24 +49,8 @@ last_pressure_time = 0.0
 # ==================================================
 
 def read_gpio():
-    try:
-        result = subprocess.run(
-            [
-                "gpioget",
-                "--bias=pull-up",
-                GPIO_CHIP,
-                GPIO_OFFSET
-            ],
-            capture_output=True,
-            text=True,
-            check=True
-        )
-
-        return int(result.stdout.strip().split("=")[-1])
-
-    except Exception as error:
-        print(f"[ERROR] GPIO: {error}")
-        return None
+    # Aman-gagal: pin 31 tersambung GND = 1 (ARM); lepas/putus/gagal baca = 0 (OFF).
+    return read_switch()
 
 
 # ==================================================

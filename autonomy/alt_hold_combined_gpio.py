@@ -3,6 +3,7 @@ import subprocess
 import time
 
 from auv_autonomy.pixhawk_link import PixhawkLink, NEUTRAL
+from auv_autonomy.arm_switch import read_switch
 
 
 # ============================================================
@@ -17,10 +18,12 @@ GPIO_OFFSET = "106"
 POLL_INTERVAL = 0.02
 DEBOUNCE_TIME = 0.10
 
-TARGET_DEPTH = 0.30
+TARGET_DEPTH = 0.15
 
 CONTROL_INTERVAL = 0.1
 LOG_INTERVAL = 1.0
+
+HEARTBEAT_TIMEOUT = 2.0
 
 
 # ============================================================
@@ -28,53 +31,97 @@ LOG_INTERVAL = 1.0
 # ============================================================
 
 def read_button():
-    result = subprocess.run(
-        [
-            "gpioget",
-            "--bias=pull-up",
-            GPIO_CHIP,
-            GPIO_OFFSET
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=1
-    )
-
-    value = int(result.stdout.strip().split("=")[-1])
-
-    if value not in (0, 1):
-        raise ValueError("GPIO tidak valid")
-
-    return value
+    # Aman-gagal: pin 31 tersambung GND = 1 (ARM); lepas/putus/gagal baca = 0 (OFF).
+    return read_switch()
 
 
-def wait_arm_switch():
+def wait_arm_switch(link):
+
     print("\n=== MENUNGGU ARM ===", flush=True)
-    print("GPIO 0 = OFF | GPIO 1 = ARM", flush=True)
+    print("Switch pin 31: tersambung GND = ARM | lepas = OFF (aman-gagal)", flush=True)
 
     while read_button() != 0:
+
+        check_heartbeat(link)
+
         time.sleep(POLL_INTERVAL)
 
     print("[GPIO] OFF terdeteksi. Menunggu ARM...", flush=True)
 
     while True:
+
+        check_heartbeat(link)
+
         if read_button() == 1:
+
             time.sleep(DEBOUNCE_TIME)
 
+            check_heartbeat(link)
+
             if read_button() == 1:
-                print("[GPIO] SWITCH ARM TERDETEKSI", flush=True)
+
+                print(
+                    "[GPIO] SWITCH ARM TERDETEKSI",
+                    flush=True
+                )
+
                 return
 
         time.sleep(POLL_INTERVAL)
 
 
 def check_off_switch():
+
     if read_button() == 0:
-        print("\n[GPIO] SWITCH OFF TERDETEKSI", flush=True)
+
+        print(
+            "\n[GPIO] SWITCH OFF TERDETEKSI",
+            flush=True
+        )
+
         return True
 
     return False
+
+
+# ============================================================
+# PEMERIKSAAN HEARTBEAT
+# ============================================================
+
+def check_heartbeat(link):
+
+    status = link.heartbeat_status()
+
+    if not status["received"]:
+
+        raise RuntimeError(
+            f"HEARTBEAT PIXHAWK HILANG "
+            f"(AGE={status['age']:.2f}s)"
+        )
+
+    return status
+
+
+def check_vehicle_status(link, required_mode=None, require_armed=False):
+
+    status = check_heartbeat(link)
+
+    if require_armed and not status["armed"]:
+
+        raise RuntimeError(
+            "Pixhawk berubah menjadi DISARM"
+        )
+
+    if required_mode is not None:
+
+        if status["mode"] != required_mode:
+
+            raise RuntimeError(
+                f"Mode berubah: {status['mode']}, "
+                f"seharusnya {required_mode}"
+            )
+
+    return status
 
 
 # ============================================================
@@ -82,11 +129,10 @@ def check_off_switch():
 # ============================================================
 
 def arm_vehicle(link):
+
     print("\n=== ARMING ===", flush=True)
 
-    if link.link.flightmode != "MANUAL":
-        if not link.set_mode("MANUAL"):
-            raise RuntimeError("Gagal masuk MANUAL")
+    check_vehicle_status(link, required_mode="MANUAL")
 
     link.hold(NEUTRAL, 0.5)
 
@@ -94,33 +140,51 @@ def arm_vehicle(link):
 
     link.arm()
 
-    if not link.link.motors_armed():
-        raise RuntimeError("ARM tidak terkonfirmasi")
+    status = check_vehicle_status(
+        link,
+        required_mode="MANUAL",
+        require_armed=True
+    )
 
     print("[ARM] Berhasil dikonfirmasi", flush=True)
 
-    # Ambil heading baru pada setiap siklus ARM
+    # Heading baru setiap siklus ARM.
     heading_reference = link.get_heading(timeout=3)
-
-    if heading_reference is None:
-        raise RuntimeError("Gagal membaca heading")
 
     heading_reference %= 360.0
 
     print(
-        f"[HEADING] Referensi baru: {heading_reference:.2f} deg",
+        f"[HEADING] Referensi baru: "
+        f"{heading_reference:.2f} deg",
         flush=True
     )
 
     if not link.set_mode("ALT_HOLD"):
-        raise RuntimeError("Gagal masuk ALT_HOLD")
+
+        raise RuntimeError(
+            "Gagal masuk ALT_HOLD"
+        )
+
+    check_vehicle_status(
+        link,
+        required_mode="ALT_HOLD",
+        require_armed=True
+    )
 
     print("[MODE] ALT_HOLD aktif", flush=True)
 
-    # Beri waktu untuk transisi mode
     link.hold(NEUTRAL, 0.5)
 
-    print("[SYSTEM] Kontrol combined siap", flush=True)
+    check_vehicle_status(
+        link,
+        required_mode="ALT_HOLD",
+        require_armed=True
+    )
+
+    print(
+        "[SYSTEM] Kontrol combined siap",
+        flush=True
+    )
 
     return heading_reference
 
@@ -131,13 +195,25 @@ def arm_vehicle(link):
 
 def run_combined_control(link, heading_reference):
 
-    print("\n=== ALT_HOLD COMBINED AKTIF ===", flush=True)
-    print(f"[DEPTH] Target: {TARGET_DEPTH:.2f} m", flush=True)
+    print(
+        "\n=== ALT_HOLD COMBINED AKTIF ===",
+        flush=True
+    )
+
+    print(
+        f"[DEPTH] Target: {TARGET_DEPTH:.2f} m",
+        flush=True
+    )
+
     print(
         f"[HEADING] Target: {heading_reference:.2f} deg",
         flush=True
     )
-    print("[CONTROL] Berjalan sampai tombol OFF", flush=True)
+
+    print(
+        "[CONTROL] Berjalan sampai tombol OFF",
+        flush=True
+    )
 
     last_control_time = 0.0
     last_log_time = 0.0
@@ -146,37 +222,44 @@ def run_combined_control(link, heading_reference):
 
     while True:
 
-        # Periksa tombol OFF
+        # Periksa tombol OFF.
         if check_off_switch():
             return
 
-        # Periksa status kendaraan
-        if not link.link.motors_armed():
-            raise RuntimeError("Pixhawk berubah menjadi DISARM")
-
-        if link.link.flightmode != "ALT_HOLD":
-            raise RuntimeError("Mode berubah dari ALT_HOLD")
+        # Periksa HEARTBEAT, ARM, dan mode.
+        status = check_vehicle_status(
+            link,
+            required_mode="ALT_HOLD",
+            require_armed=True
+        )
 
         now = time.monotonic()
 
-        # Kirim target setiap 0,1 detik
+        # Kirim target setiap 0,1 detik.
         if now - last_control_time >= CONTROL_INTERVAL:
 
             link.set_depth_target(TARGET_DEPTH)
-            link.send_heading_target(heading_reference)
+
+            link.send_heading_target(
+                heading_reference
+            )
+
             link.send_neutral()
 
             last_control_time = now
 
-        # Logging
+        # Logging.
         elapsed = now - start_time
 
         if now - last_log_time >= LOG_INTERVAL:
+
             print(
                 f"[ALT_HOLD] {elapsed:.1f}s"
                 f" | DEPTH={TARGET_DEPTH:.2f}m"
                 f" | HEADING={heading_reference:.2f} deg"
-                f" | ARMED={link.link.motors_armed()}",
+                f" | ARMED={status['armed']}"
+                f" | MODE={status['mode']}"
+                f" | HB={status['age']:.2f}s",
                 flush=True
             )
 
@@ -193,22 +276,39 @@ def disarm_vehicle(link):
 
     print("\n=== PROSES DISARM ===", flush=True)
 
-    if link.armed or link.link.motors_armed():
+    if link.armed:
 
-        print("[SAFETY] Mengirim input netral...", flush=True)
+        print(
+            "[SAFETY] Mengirim input netral...",
+            flush=True
+        )
+
         link.hold(NEUTRAL, 0.5)
 
-        if link.link.flightmode != "MANUAL":
+        status = check_heartbeat(link)
+
+        if status["mode"] != "MANUAL":
+
             if not link.set_mode("MANUAL"):
-                raise RuntimeError("Gagal kembali ke MANUAL")
+
+                raise RuntimeError(
+                    "Gagal kembali ke MANUAL"
+                )
 
         print("[MODE] MANUAL aktif", flush=True)
 
         if not link.disarm():
-            raise RuntimeError("DISARM tidak terkonfirmasi")
+
+            raise RuntimeError(
+                "DISARM tidak terkonfirmasi"
+            )
 
     print("[DISARM] Berhasil", flush=True)
-    print("[SYSTEM] Siap untuk siklus berikutnya", flush=True)
+
+    print(
+        "[SYSTEM] Siap untuk siklus berikutnya",
+        flush=True
+    )
 
 
 # ============================================================
@@ -220,24 +320,42 @@ def main():
     link = None
 
     try:
+
         print("====================================")
         print("   AUV ALT_HOLD COMBINED CONTINUOUS")
         print("====================================")
 
         link = PixhawkLink(CONNECTION, required_mode="MANUAL")
 
-        if link.link.flightmode != "MANUAL":
-            raise RuntimeError("Mode awal harus MANUAL")
+        status = check_heartbeat(link)
 
-        if link.link.motors_armed():
-            raise RuntimeError("Kendaraan harus DISARM")
+        if status["mode"] != "MANUAL":
 
-        print("[MAVLINK] Pixhawk terhubung", flush=True)
-        print("[STATUS] MANUAL | DISARM", flush=True)
+            raise RuntimeError(
+                "Mode awal harus MANUAL"
+            )
+
+        if status["armed"]:
+
+            raise RuntimeError(
+                "Kendaraan harus DISARM"
+            )
+
+        print(
+            "[MAVLINK] Pixhawk terhubung",
+            flush=True
+        )
+
+        print(
+            "[STATUS] MANUAL | DISARM",
+            flush=True
+        )
 
         cycle = 0
 
         while True:
+
+            check_heartbeat(link)
 
             cycle += 1
 
@@ -246,42 +364,85 @@ def main():
                 flush=True
             )
 
-            # Tunggu tombol ARM
-            wait_arm_switch()
+            # Tunggu tombol ARM.
+            wait_arm_switch(link)
 
-            # ARM dan ambil heading baru
+            # ARM dan ambil heading baru.
             heading_reference = arm_vehicle(link)
 
-            # Jalankan kontrol sampai tombol OFF
-            run_combined_control(link, heading_reference)
+            # Jalankan kontrol sampai tombol OFF.
+            run_combined_control(
+                link,
+                heading_reference
+            )
 
-            # Kembali MANUAL dan DISARM
+            # Kembali MANUAL dan DISARM.
             disarm_vehicle(link)
 
             time.sleep(0.5)
 
     except KeyboardInterrupt:
-        print("\n[EXIT] Program dihentikan", flush=True)
+
+        print(
+            "\n[EXIT] Program dihentikan",
+            flush=True
+        )
+
+    except Exception as error:
+
+        print(
+            f"\n[ERROR] {error}",
+            flush=True
+        )
 
     finally:
 
         if link is not None:
+
             try:
-                if link.armed or link.link.motors_armed():
-                    print("[SAFETY] Mengirim netral dan DISARM...", flush=True)
+
+                status = link.heartbeat_status()
+
+                if status["received"] and status["armed"]:
+
+                    print(
+                        "[SAFETY] Mengirim netral dan DISARM...",
+                        flush=True
+                    )
+
                     link.hold(NEUTRAL, 0.5)
 
-                    if link.link.flightmode != "MANUAL":
-                        link.set_mode("MANUAL")
+                    if link.heartbeat_status()["received"]:
 
-                    link.disarm()
+                        if link.mode != "MANUAL":
+                            link.set_mode("MANUAL")
+
+                        link.disarm()
+
+                elif status["armed"]:
+
+                    print(
+                        "[WARNING] HEARTBEAT hilang. "
+                        "Tidak dapat memastikan kondisi Pixhawk. "
+                        "Gunakan pengamanan fisik.",
+                        flush=True
+                    )
 
             except Exception as error:
-                print(f"[WARNING] {error}", flush=True)
 
-            link.close()
+                print(
+                    f"[WARNING] {error}",
+                    flush=True
+                )
 
-        print("[EXIT] Program selesai", flush=True)
+            finally:
+
+                link.close()
+
+        print(
+            "[EXIT] Program selesai",
+            flush=True
+        )
 
 
 if __name__ == "__main__":

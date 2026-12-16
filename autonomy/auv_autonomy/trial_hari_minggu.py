@@ -4,6 +4,7 @@ import subprocess
 
 from pymavlink import mavutil
 from pixhawk_link import PixhawkLink
+from arm_switch import read_switch
 
 
 # ============================================================
@@ -64,36 +65,8 @@ def stick(forward=0., lateral=0., yaw=0., vertical=0., limit=MAX_STICK):
 # ============================================================
 
 def read_gpio():
-
-    try:
-
-        result = subprocess.run(
-            [
-                "gpioget",
-                "--bias=pull-up",
-                GPIO_CHIP,
-                GPIO_OFFSET
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=1
-        )
-
-        value = int(
-            result.stdout.strip().split("=")[-1]
-        )
-
-        if value not in (0, 1):
-            raise ValueError("Nilai GPIO tidak valid")
-
-        return value
-
-    except Exception as error:
-
-        raise RuntimeError(
-            f"Gagal membaca GPIO: {error}"
-        )
+    # Aman-gagal: pin 31 tersambung GND = 1 (ARM); lepas/putus/gagal baca = 0 (OFF).
+    return read_switch()
 
 
 def check_disarm(link):
@@ -147,7 +120,7 @@ def wait_arm_switch():
     )
 
     print(
-        "GPIO 0 = SIAP | GPIO 1 = ARM",
+        "Switch pin 31: lepas = SIAP | tersambung GND = ARM (aman-gagal)",
         flush=True
     )
 

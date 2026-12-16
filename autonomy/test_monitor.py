@@ -19,13 +19,11 @@ try:
 
     while True:
 
-        msg = link.link.recv_match(
-            type=[
+        msg = link.wait_message([
                 "ATTITUDE",
                 "GLOBAL_POSITION_INT",
                 "VFR_HUD"
             ],
-            blocking=True,
             timeout=1
         )
 

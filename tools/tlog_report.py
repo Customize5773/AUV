@@ -38,12 +38,14 @@ def rows(path):
             yield t, 'depth', -m.alt
         elif k == 'ATTITUDE':
             yield t, 'heading', math.degrees(m.yaw) % 360
+            yield t, 'att', (math.degrees(m.roll), math.degrees(m.pitch), math.degrees(m.yawspeed))
         elif k == 'SET_POSITION_TARGET_GLOBAL_INT':
             yield t, 'depth_t', -m.alt
         elif k == 'SET_ATTITUDE_TARGET':
             yield t, 'heading_t', yaw_of(m.q)
         elif k == 'MANUAL_CONTROL':
             yield t, 'stick', (m.x, m.y, m.z, m.r)
+            yield t, 'src', f'{m.get_srcSystem()}/{m.get_srcComponent()}'  # QGC 255/190, PixhawkLink baru 255/191
         elif k == 'STATUSTEXT':
             yield t, 'text', m.text
         elif k == 'COMMAND_ACK' and m.command != 410:  # 410: GET_HOME_POSITION gagal tiap 2 s tanpa GPS
@@ -61,7 +63,8 @@ def report(events, every=1.):
         if kind == 'mode' and seg is not None and value not in seg['modes']:
             seg['modes'].append(value)
         if kind == 'armed' and value and seg is None:
-            seg = dict(start=t, modes=[state['mode']], depth_err=[], heading_err=[], depth_t=set(), heading_t=set())
+            seg = dict(start=t, modes=[state['mode']], depth_err=[], heading_err=[], depth_t=set(), heading_t=set(),
+                       roll=[], pitch=[], yawrate=[], depth=[], src={})
             lines.append(f'{t:7.1f}  ARM ({state["mode"]})')
         elif kind == 'armed' and not value and seg is not None:
             seg['end'] = t; segments.append(seg); seg = None
@@ -72,6 +75,10 @@ def report(events, every=1.):
             seg['depth_err'].append(value - state['depth_t'])
         if kind == 'heading' and 'heading_t' in state:
             seg['heading_err'].append(wrap(value - state['heading_t']))
+        if kind == 'att':
+            for key, v in zip(('roll', 'pitch', 'yawrate'), value): seg[key].append(v)
+        if kind == 'depth': seg['depth'].append(value)
+        if kind == 'src': seg['src'][value] = seg['src'].get(value, 0) + 1
         if kind == 'depth_t': seg['depth_t'].add(round(value, 2))
         if kind == 'heading_t': seg['heading_t'].add(round(value))
         if t >= nxt:
@@ -84,6 +91,13 @@ def report(events, every=1.):
     return lines, segments
 
 
+def sd(values):
+    if len(values) < 2:
+        return float('nan')
+    mean = sum(values) / len(values)
+    return math.sqrt(sum((v - mean) ** 2 for v in values) / len(values))
+
+
 def summary(seg):
     def stats(errors, unit):
         if not errors:
@@ -92,7 +106,14 @@ def summary(seg):
         return (f'error maks {max(map(abs, errors)):.2f} {unit}, paruh akhir rata-rata {sum(tail)/len(tail):+.2f} '
                 f'maks {max(map(abs, tail)):.2f} {unit}')
     end = f"{seg['end']:.1f}" if seg['end'] is not None else 'akhir log (tidak disarm!)'
+    duration = (seg['end'] if seg['end'] is not None else seg['start']) - seg['start']
+    senders = ', '.join(f'{k} {v / duration:.1f} Hz' if duration > 0 else f'{k} x{v}'
+                        for k, v in sorted(seg['src'].items())) or '-'
     return (f"ARM {seg['start']:.1f}-{end} s, mode {'/'.join(seg['modes'])}\n"
+            f"  stabilitas (SD): roll {sd(seg['roll']):.2f} deg, pitch {sd(seg['pitch']):.2f} deg, "
+            f"yaw-rate {sd(seg['yawrate']):.2f} deg/s, depth {sd(seg['depth']):.3f} m\n"
+            f"  pengirim MANUAL_CONTROL: {senders}"
+            f"{'  <- LEBIH DARI SATU PENGIRIM' if len(seg['src']) > 1 else ''}\n"
             f"  target kedalaman {sorted(seg['depth_t']) or '-'} m: {stats(seg['depth_err'], 'm')}\n"
             f"  target heading {sorted(seg['heading_t']) or '-'} derajat: {stats(seg['heading_err'], 'derajat')}")
 
@@ -104,6 +125,10 @@ def self_check():
     assert [round(e, 2) for e in s['depth_err']] == [-.3, -.01]
     assert [round(e) for e in s['heading_err']] == [-10, -1] and s['end'] == 4
     assert round(wrap(359 - 1)) == -2
+    ev = [(0, 'armed', True), (1, 'att', (1., 0., 0.)), (2, 'att', (3., 0., 0.)), (2, 'src', '255/190'),
+          (3, 'src', '255/191'), (4, 'armed', False)]
+    _, [s] = report(ev)
+    assert sd(s['roll']) == 1. and 'LEBIH DARI SATU' in summary(s)
 
 
 def main():
