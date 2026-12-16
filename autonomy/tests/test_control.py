@@ -64,6 +64,27 @@ class T(unittest.TestCase):
         self.assertTrue(ok['alignment_valid']); self.assertEqual(ok['target_u'], 980 + 100)  # potongan mulai 980 (margin 10%)
         self.assertFalse(small['alignment_valid']); self.assertEqual(small['alignment_reason'], 'no_post_pair_in_box')
 
+    def test_verify_real_detect_gate_ignores_feet_and_clutter(self):
+        # kamera kapal 16 Des: kaki diagonal + benda oranye di dalam gate melebarkan "tiang" -> semua kotak ditolak
+        import numpy as np
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'vision-test/benchmark'))
+            from opencv_gate import detect_gate
+        except ImportError:
+            self.skipTest('vision-test/benchmark/opencv_gate.py tidak ada')
+        import cv2
+        from auv_autonomy.perception import verify_in_box
+        img = np.full((1080, 1920, 3), 90, np.uint8)
+        orange = (0, 128, 255)
+        for x in (800, 1100):  # tiang 16 px, tinggi 420
+            img[400:820, x:x + 16] = orange
+            cv2.line(img, (x - 60, 840), (x + 70, 800), orange, 14)  # kaki diagonal
+        img[700:760, 860:1000] = orange  # kotak oranye di dalam gate
+        crop = lambda c: detect_gate(c, min_column_ratio=.25)
+        row, = verify_in_box(img, [dict(bbox=[780, 390, 1135, 850], score=.9)], crop)
+        self.assertTrue(row['alignment_valid'], row['alignment_reason'])
+        self.assertAlmostEqual(row['target_u'], (816 + 1100) / 2, delta=4)
+
     def test_stick_limits(self):
         # mixer CUSTOM_7T: putar dikirim lewat y, sway kanan lewat r
         self.assertEqual(stick(.15, -.15, .3), (150, 300, 500, -150))

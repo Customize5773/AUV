@@ -55,7 +55,7 @@ class YoloDetector:
         self.verify = None
         if verify:  # dua tiang oranye vertikal harus ada DI DALAM kotak (opencv_gate dari vision-test)
             from opencv_gate import detect_gate
-            self.verify = lambda image, raw: verify_in_box(image, raw, detect_gate)
+            self.verify = lambda image, raw: verify_in_box(image, raw, lambda crop: detect_gate(crop, min_column_ratio=.25))
         weights = Path(engine) / 'best.engine' if engine else VISION / f'reports/jetson-export-{model}-160-fp16-v1/best.engine'
         info = json.loads(weights.with_suffix('.engine.json').read_text())
         if sha(weights) != info['engine_sha256']:
@@ -67,7 +67,9 @@ class YoloDetector:
         else:
             self.threshold = json.loads((VISION / f'reports/{model}-render-validation-v1/threshold-selection.json')
                                         .read_text())['selected']['threshold']
-        self.predict = make_predictor(weights, device='0', input_size=info['input_size'], names=names)
+        # names hanya untuk model arena: vision_preprocessing lama (tanpa bundel arena) tidak mengenalnya.
+        extra = {'names': names} if engine else {}
+        self.predict = make_predictor(weights, device='0', input_size=info['input_size'], **extra)
         self.cap = cv2.VideoCapture(camera, cv2.CAP_V4L2)
         if not self.cap.isOpened():
             raise RuntimeError(f'kamera {camera!r} tidak bisa dibuka (dipakai proses lain? cek: fuser /dev/video0)')
