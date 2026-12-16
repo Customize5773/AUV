@@ -55,7 +55,7 @@ $VV tools/motion_bench.py $PX --axis maju    --level -300 --seconds 5 --send   #
 ```bash
 cd ~/AUV/autonomy
 $VJ run.py --seconds 30 --view 8090            # simulasi: cetak deteksi + perintah, motor diam
-$VJ run.py --seconds 30 --view 8090 --send --device udpin:127.0.0.1:14551   # sungguhan (lewat MAVProxy; ARM sendiri, pindah ke ALT_HOLD)
+$VJ run.py --seconds 30 --view 8090 --send --device udpin:127.0.0.1:14551   # sungguhan (lewat MAVProxy, pindah ke ALT_HOLD): ketik jalankan, switch pin 31 OFF lalu ON = ARM, OFF = berhenti+disarm
 $VJ run.py --seconds 30 --view 8090 --engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v1 --threshold 0.5   # model gate baru (16 Des: render+lab+Roboflow, input 320; di kamera kapal 1 kotak stabil)
 $VJ run.py --seconds 30 --no-verify            # tanpa verifier tiang oranye (perbandingan)
 $VJ run.py --seconds 30 --speed 0.2 --gate-gain 0.4 --smooth 0.2   # atur parameter
