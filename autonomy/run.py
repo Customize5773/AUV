@@ -1,8 +1,9 @@
 """Loop autonomy kapal: kamera -> deteksi (gate, suar) -> aturan kontrol -> Pixhawk (MANUAL_CONTROL 10 Hz).
 
 Default SIMULASI: kamera dan detektor jalan, perintah hanya dicetak, Pixhawk tidak disentuh.
-Kirim sungguhan: --send lalu ketik 'jalankan'. Kapal diikat / di kolam dengan kill dipegang.
-Selesai saat --seconds habis atau Ctrl-C: netral lalu disarm.
+Kirim sungguhan: --send, ketik 'jalankan', lalu switch pin 31: OFF dulu, ON = ARM dan misi mulai.
+Kapal diikat / di kolam dengan kill dipegang.
+Selesai saat --seconds habis, switch OFF (atau kabel lepas), atau Ctrl-C: netral lalu disarm.
 """
 import argparse
 import glob
@@ -48,9 +49,21 @@ def main():
         link = PixhawkLink(a.device)
     try:
         if link:
+            from auv_autonomy.arm_switch import read_switch
+            print('switch pin 31: tunggu OFF...', flush=True)
+            while read_switch():
+                time.sleep(.2)
+            print('OFF. Nyalakan switch (ON = ARM, misi mulai)', flush=True)
+            while not (read_switch() and (time.sleep(.2) or read_switch())):  # ON dua kali berturut
+                time.sleep(.2)
             link.arm()
-        end = time.monotonic() + a.seconds
+        end, next_check = time.monotonic() + a.seconds, 0.
         while time.monotonic() < end:
+            if link and time.monotonic() >= next_check:  # ponytail: gpioget ~5 Hz, cukup untuk kill lunak
+                next_check = time.monotonic() + .2
+                if not read_switch():
+                    print('switch OFF: berhenti', flush=True)
+                    break
             raw, stamp = detector.read()
             detections = tracker.update(raw, stamp, detector.candidates) if stamp else []
             cmd = decide(detections, params, age=time.monotonic() - stamp)
