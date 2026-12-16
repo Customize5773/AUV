@@ -173,6 +173,14 @@ $VV tools/request_rates.py $PX                        # minta IMU 20 Hz + tekana
 $VV tools/sensor_adapter_passive.py $PX --seconds 15  # IMU + kedalaman siap?
 ```
 
+Cek switch dan link Pixhawk (jangan jalankan bersamaan dengan skrip uji/misi):
+
+```bash
+cd ~/AUV/autonomy
+python3 auv_autonomy/arm_switch.py     # gerakkan switch pin 31: GND = ARM, lepas = OFF; Ctrl+C untuk berhenti
+python3 heartbeat_test.py              # HEARTBEAT + mode terbaca; Ctrl+C untuk berhenti
+```
+
 ## 5. Masalah umum
 
 | Gejala | Command / tindakan |
