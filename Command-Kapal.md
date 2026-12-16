@@ -152,6 +152,42 @@ ps aux | grep -E "python|mavproxy" | grep -v grep
 4. Jetson: tahan heading, putar 90°, lalu surge kecil (`alt_hold_combined_gpio.py`).
 Bandingkan baris "stabilitas (SD)" `tlog_report.py` antar-run: SD roll/pitch/depth Jetson-netral harus ≤ 1,5× QGC-netral. Kalau langkah 2 sudah tidak stabil, sebabnya bukan hukum kontrol: cek pengirim lain dan parameter.
 
+## 3e. Uji kolam: ALT_HOLD netral + ikut gate (kamera)
+Kill switch dipegang, satu orang di tepi kolam. Kapal di air, gate kualifikasi di depan ±2–4 m. Tidak ada orang tepat di depan kamera.
+Switch pin 31 pada semua `--send`: ketik `jalankan`, switch OFF, lalu ON = ARM. OFF = netral + DISARM.
+```bash
+# Jetson, sekali sebelum uji
+cd ~/AUV/autonomy; VJ=~/AUV/vision-test/.venv-jetson/bin/python
+GATE="--engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v1 --threshold 0.5"
+DEV="--device udpin:127.0.0.1:14551"
+pgrep -af mavproxy                                          # harus jalan
+systemctl is-active auv-video.service                       # harus inactive
+ls /dev/v4l/by-id/ | grep index0                            # kamera ada
+python3 -m auv_autonomy.arm_switch                          # OFF/ARM ikut switch, Ctrl-C
+
+# 0. Kamera saja di air (motor diam): gate harus "1 det, ikut gate@...", bukan "tolak: ..."
+$VJ run.py --seconds 20 $GATE --view 8090
+
+# 1. QGC ALT_HOLD, stick netral 60 s (QGC buka, Jetson tidak mengirim). Log: ~/AUV/mav.tlog
+# 2. QGC ditutup. Jetson ALT_HOLD netral murni 60 s (maju/sway/yaw = 0)
+$VJ run.py --seconds 60 --send $DEV $GATE --speed 0 --shift 0 --gate-gain 0
+# 3. Ikut gate pelan, 15 s. Mulai dengan gate di tengah, ulangi dengan kapal diputar ±30° dari gate
+$VJ run.py --seconds 15 --send $DEV $GATE --view 8090
+# 4. Bila 3 benar: lebih lama/lebih cepat
+$VJ run.py --seconds 30 --send $DEV $GATE --view 8090 --speed 0.2
+
+# Sesudah tiap run: ringkasan per ARM (SD roll/pitch/depth, pengirim, perintah)
+ls -t ~/AUV/logs | head -3
+~/AUV/.venv-vehicle/bin/python ~/AUV/tools/tlog_report.py ~/AUV/logs/<file>.tlog   # run 2–4
+~/AUV/.venv-vehicle/bin/python ~/AUV/tools/tlog_report.py ~/AUV/mav.tlog           # run 1 (QGC)
+```
+Lulus:
+
+- Run 2: SD roll/pitch/depth ≤ 1,5× run 1 (QGC). Pengirim hanya 255/191.
+- Run 3: heading berubah ke arah gate (gate di kanan → heading naik), yaw mengecil saat gate di tengah, gate hilang → netral.
+
+Kalau gate di air sering `tolak: post_colour_dull`, ambang saturasi tiang (120, `post_colour_ok` di `perception.py`) perlu diturunkan dari rekaman kolam. Simpan beberapa frame dari viewer atau `--view`.
+
 ## 3d. Model ARENA (arena-v3, 9 kelas) di Jetson
 `vision-test/` tidak ada di git, jadi file dikirim lewat scp. Bundle: bobot arena-v3 + `vision_preprocessing.py` (multi-kelas) + `export_yolo.py` (`--weights`).
 ```bash
