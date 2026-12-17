@@ -20,8 +20,8 @@ bash tools/ros.sh build --symlink-install    # sekali, atau setelah kode simulat
 # kedalaman = akselerometer + koreksi tekanan (error ~0,6 cm); x,y tidak diestimasi
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1
 
-# Kualifikasi di air kolam latihan lokal (hijau keruh, gate 10 m hampir tak terlihat; ganti ke water-sauvc.json untuk air SAUVC)
-bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1 conditions_file:="$PWD/src/sauvc_sim/config/water-pool-local.json"
+# Kualifikasi di air kolam SAUVC (biru jernih, diukur dari frame bawah air HyFeb)
+bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1 conditions_file:="$PWD/src/sauvc_sim/config/water-sauvc.json"
 
 # ARENA TANPA DVL (default): posisi x,y = dead-reckoning dari gaya thruster + heading IMU, dikoreksi landmark (gate/flare/drum) + estimasi arus, mulai ~3 s. Tambah dvl:=true untuk versi lama
 # ARENA blue drum: flare → gate → bola flare (urutan B-R-Y) → drop ke drum → Surfacing Square
@@ -36,7 +36,6 @@ bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals a
 # Tambahan opsional di akhir launch:
 #   surface_hold:=true                                              tahan posisi setelah surface
 #   conditions_file:="$PWD/src/sauvc_sim/config/water-light.json"   kamera dengan efek air keruh
-#   conditions_file:="$PWD/src/sauvc_sim/config/water-pool-local.json"  air kolam latihan lokal (hijau keruh, dari video yolov8n_200_epoch.mp4)
 #   conditions_file:="$PWD/src/sauvc_sim/config/water-sauvc.json"       air kolam SAUVC (biru jernih, dari 300 frame bawah air HyFeb)
 ```
 
@@ -94,5 +93,5 @@ bash tools/ros.sh bag record -o evidence/bag-$(date +%H%M%S) /sauvc/camera_botto
 Detail riwayat/hasil uji ada di `plan/` (laporan 31, 32, 35, 42, 43, 79, 80).
 
 Catatan air (17 Des): warna air + rasio redam kanal RGB diukur dari frame asli, kekuatan redam (`water_attenuation`) dan kecerahan
-dicocokkan agar rata-rata warna dan kontras gambar simulasi = frame asli (lokal: galat 6/255, kontras 25 vs 26; SAUVC: warna cocok,
-kontras 20 vs 38 karena adegan simulasi polos — garis lintasan/pantulan cahaya dasar belum ada). Air lokal: gate 10 m hampir tak terlihat.
+dicocokkan agar rata-rata warna dan kontras gambar simulasi = frame asli kolam SAUVC (warna cocok, kontras 20 vs 38 karena adegan
+simulasi polos — garis lintasan/pantulan cahaya dasar belum ada).

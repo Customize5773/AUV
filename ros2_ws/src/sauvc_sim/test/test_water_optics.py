@@ -93,11 +93,11 @@ class WaterProfileTest(unittest.TestCase):
     def test_measured_profiles_load_and_far_pixels_take_water_color(self):
         from pathlib import Path
         from sauvc_sim.conditions import load_conditions
-        for name in ('water-pool-local.json','water-sauvc.json'):
+        for name in ('water-sauvc.json',):
             c=load_conditions(Path(__file__).parents[1]/'config'/name)
             out=attenuate(np.full((1,1,3),255,np.uint8),np.full((1,1),30.,np.float32),c['water_attenuation'],c['water_color'],c['water_ratio'])
             near=np.abs(out[0,0].astype(float)-c['water_color'])
-            self.assertLess(near.max(),40 if 'local' in name else 255)  # keruh: 30 m = warna air
+            self.assertLess(near.max(),60)  # 30 m: hampir warna air
         with self.assertRaises(ValueError):load_conditions_dict(dict(water_color=[300,0,0]))
 
 
