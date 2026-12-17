@@ -57,6 +57,7 @@ cd ~/AUV/autonomy
 $VJ run.py --seconds 30 --view 8090            # simulasi: cetak deteksi + perintah, motor diam
 $VJ run.py --seconds 30 --view 8090 --send --device udpin:127.0.0.1:14551   # sungguhan (lewat MAVProxy, pindah ke ALT_HOLD): ketik jalankan, switch pin 31 OFF lalu ON = ARM, OFF = berhenti+disarm
 $VJ run.py --seconds 30 --view 8090 --engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v1 --threshold 0.5   # model gate baru (16 Des: render+lab+Roboflow, input 320; di kamera kapal 1 kotak stabil)
+$VJ run.py --seconds 30 --view 8090 --engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v2 --threshold 0.5   # model gate v2 (17 Des: + data Roboflow v2; frame miring fisheye 0,68 -> 0,90, 14 ms/frame)
 $VJ run.py --seconds 30 --no-verify            # tanpa verifier tiang oranye (perbandingan)
 $VJ run.py --seconds 30 --speed 0.2 --gate-gain 0.4 --smooth 0.2   # atur parameter
 ```
@@ -155,6 +156,7 @@ Bandingkan baris "stabilitas (SD)" `tlog_report.py` antar-run: SD roll/pitch/dep
 ## 3e. Uji kolam: ALT_HOLD netral + ikut gate (kamera)
 Kill switch dipegang, satu orang di tepi kolam. Kapal di air, gate kualifikasi di depan ±2–4 m. Tidak ada orang tepat di depan kamera.
 Switch pin 31 pada semua `--send`: ketik `jalankan`, switch OFF, lalu ON = ARM. OFF = netral + DISARM.
+`run.py` jalan **tanpa batas waktu** (kecuali `--seconds N`) sampai switch OFF / Ctrl-C, dan selalu merekam `~/AUV/logs/run-<waktu>.mp4` (kamera + kotak + perintah, 960×540, 10 fps waktu nyata; `--no-record` untuk mematikan). Salin ke laptop: `scp auv-wifi:AUV/logs/run-*.mp4 ~/AUV/logs/`.
 ```bash
 # Jetson, sekali sebelum uji
 cd ~/AUV/autonomy; VJ=~/AUV/vision-test/.venv-jetson/bin/python
@@ -230,3 +232,10 @@ python3 heartbeat_test.py              # HEARTBEAT + mode terbaca; Ctrl+C untuk 
 
 Catatan kalibrasi (10 Des 2026): firmware `CUSTOM_7T` menukar sumbu sway/yaw; dikoreksi di
 `autonomy/auv_autonomy/pixhawk_link.py` (`Y_FROM, R_FROM`). Motor N = MAIN OUT N.
+
+
+cd ~/AUV/autonomy && ~/AUV/vision-test/.venv-jetson/bin/python run.py --send \
+  --device udpin:127.0.0.1:14551 \
+  --engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v1 --threshold 0.5 --view 8080
+
+  $VJ run.py --view 8090 --send --device udpin:127.0.0.1:14551 --engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v2 --threshold 0.5

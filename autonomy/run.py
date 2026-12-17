@@ -3,10 +3,12 @@
 Default SIMULASI: kamera dan detektor jalan, perintah hanya dicetak, Pixhawk tidak disentuh.
 Kirim sungguhan: --send, ketik 'jalankan', lalu switch pin 31: OFF dulu, ON = ARM dan misi mulai.
 Kapal diikat / di kolam dengan kill dipegang.
-Selesai saat --seconds habis, switch OFF (atau kabel lepas), atau Ctrl-C: netral lalu disarm.
+Selesai saat switch OFF (atau kabel lepas), Ctrl-C, atau --seconds habis (0 = tanpa batas): netral lalu disarm.
+Rekaman kamera + kotak + perintah: ~/AUV/logs/run-<waktu>.mp4 (--no-record untuk mematikan).
 """
 import argparse
 import glob
+import pathlib
 import time
 
 from auv_autonomy.control import Params, Tracker, decide
@@ -17,7 +19,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--camera', default=(glob.glob('/dev/v4l/by-id/*exploreHD*index0') or [''])[0])
     ap.add_argument('--device', default=(glob.glob('/dev/serial/by-id/*ArduPilot*') or [''])[0])
-    ap.add_argument('--seconds', type=float, default=60, help='batas waktu misi (maks 600)')
+    ap.add_argument('--seconds', type=float, default=0, help='batas waktu misi, 0 = tanpa batas (berhenti lewat switch/Ctrl-C)')
+    ap.add_argument('--no-record', action='store_true', help='jangan rekam mp4 ke ~/AUV/logs')
     ap.add_argument('--send', action='store_true', help='kirim ke Pixhawk (default simulasi)')
     ap.add_argument('--view', type=int, metavar='PORT', help='viewer kamera di 127.0.0.1:PORT (buka lewat SSH tunnel)')
     ap.add_argument('--engine', help='folder export model arena (mis. ~/AUV/vision-test/reports/jetson-export-arena-v3); default model gate')
@@ -28,8 +31,8 @@ def main():
     for name, value in vars(Params()).items():  # semua parameter kontrol bisa diatur dari command line
         ap.add_argument('--' + name.replace('_', '-'), type=type(value), default=value)
     a = ap.parse_args()
-    if not 0 < a.seconds <= 600:
-        ap.error('--seconds harus 0..600')
+    if a.seconds < 0:
+        ap.error('--seconds harus >= 0')
     params = Params(**{k: getattr(a, k) for k in vars(Params())})
     tracker = Tracker(a.max_jump, params.max_age, a.smooth)
     print(params, flush=True)
@@ -41,7 +44,7 @@ def main():
         from auv_autonomy.viewer import Viewer
         viewer = Viewer(a.view)
         print(f'viewer: di laptop jalankan  ssh -L {a.view}:127.0.0.1:{a.view} auv-wifi  lalu buka http://localhost:{a.view}', flush=True)
-    link = None
+    link = writer = video = None
     if a.send:
         if input("Kapal aman & kill dipegang? ketik 'jalankan': ").strip() != 'jalankan':
             ap.exit(1, 'dibatalkan\n')
@@ -57,7 +60,8 @@ def main():
             while not (read_switch() and (time.sleep(.2) or read_switch())):  # ON dua kali berturut
                 time.sleep(.2)
             link.arm()
-        end, next_check = time.monotonic() + a.seconds, 0.
+        end, next_check = (time.monotonic() + a.seconds if a.seconds else float('inf')), 0.
+        fps, fps_n, fps_t0, last_stamp = 0., 0, time.monotonic(), None
         while time.monotonic() < end:
             if link and time.monotonic() >= next_check:  # ponytail: gpioget ~5 Hz, cukup untuk kill lunak
                 next_check = time.monotonic() + .2
@@ -68,12 +72,30 @@ def main():
             detections = tracker.update(raw, stamp, detector.candidates) if stamp else []
             cmd = decide(detections, params, age=time.monotonic() - stamp)
             xyzr = stick(cmd.forward, cmd.lateral, cmd.yaw)
+            if stamp and stamp != last_stamp:  # hitung frame baru yang diproses, rata-rata per 1 s
+                last_stamp, fps_n = stamp, fps_n + 1
+            if time.monotonic() - fps_t0 >= 1:
+                fps, fps_n, fps_t0 = fps_n / (time.monotonic() - fps_t0), 0, time.monotonic()
             seen = f"{len(raw)} det, ikut " + (' '.join(f'{d.label}@{d.x:+.0f}' for d in detections) or '-')
             if getattr(detector, 'rejected', None):
                 seen += ' | tolak: ' + ','.join(sorted(set(detector.rejected)))
-            print(f'{seen:24s} -> maju {cmd.forward:+.2f} sway {cmd.lateral:+.2f} yaw {cmd.yaw:+.2f}  stick {xyzr}', flush=True)
+            print(f'{fps:4.1f} fps  {seen:24s} -> maju {cmd.forward:+.2f} sway {cmd.lateral:+.2f} yaw {cmd.yaw:+.2f}  stick {xyzr}', flush=True)
             if viewer and stamp:
                 viewer.publish(detector.jpeg(detections))
+            if not a.no_record and stamp:
+                frame = detector.annotate(detections, text=f'{time.strftime("%H:%M:%S")}  {fps:.1f} fps  {seen}  maju {cmd.forward:+.2f} yaw {cmd.yaw:+.2f}'
+                                          + ('  SEND' if link else '  sim'))
+                if writer is None:
+                    import cv2
+                    video = pathlib.Path.home() / 'AUV/logs' / f'run-{time.strftime("%Y%m%d-%H%M%S")}.mp4'
+                    video.parent.mkdir(parents=True, exist_ok=True)
+                    writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*'mp4v'), 10, frame.shape[1::-1])
+                    rec_t0, written = stamp, 0
+                    print(f'REKAM: {video}', flush=True)
+                # video 10 fps mengikuti jam: frame diulang bila loop lebih lambat, sehingga durasi video = waktu nyata
+                while written <= (stamp - rec_t0) * 10:
+                    writer.write(frame)
+                    written += 1
             if link:
                 link.send(xyzr)
             else:
@@ -87,6 +109,9 @@ def main():
             link.close()
         if viewer:
             viewer.close()
+        if writer is not None:
+            writer.release()
+            print(f'rekaman tersimpan: {video}', flush=True)
         detector.close()
 
 
