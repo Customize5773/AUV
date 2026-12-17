@@ -98,3 +98,5 @@ simulasi polos — garis lintasan/pantulan cahaya dasar belum ada).
 Kolam seperti foto rulebook (17 Des): garis lintasan biru tua (10 lintasan @2,5 m, ujung T 2 m dari dinding), keramik + dinding biru muda,
 air SAUVC jernih (`water-sauvc.json`, redam 0,06/m: gate 10 m terlihat). Uji berulang 17/18 lulus (`evidence/reliability-1217-pool`);
 garis lintasan tidak mengganggu deteksi drum biru; `a-pinger-91` tetap gagal `fixed_gripper_unreachable` (lama).
+Pantulan cahaya dasar (kaustik statis, berulang mulus tiap 2 m) + riak permukaan 3× lebih kuat (`tools/prepare_pool_assets.py`):
+kontras kamera 27 → 31 (foto rulebook 47); 3 kasus perwakilan lulus (q-nominal-91, q-current-91, a-nominal-7).
