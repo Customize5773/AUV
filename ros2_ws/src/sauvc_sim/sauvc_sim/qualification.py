@@ -173,6 +173,7 @@ class QualificationVision:
     CLEARANCE = .6        # jarak lewat setelah tiang (m), sama dengan turn_clearance lama
     NEAR = 2.5            # gate hilang di bawah jarak ini = sudah dekat (zona buta kamera), bukan hilang
     LOST_S, SEARCH_S, TIMEOUT_S = 1., 20., 180.
+    BACK_S, BACK_SPEED = 8., .15  # mundur maks 1,2 m saat mencari gate setelah putar (jarak lewat dari waktu, bisa kurang)
     turn_clearance = CLEARANCE  # dicatat runtime di laporan
 
     def __init__(self, edition='2027'):
@@ -208,6 +209,8 @@ class QualificationVision:
                 self.change('ABORT', t, 'gate_not_found'); return (0., 0., 0., 0.)
             else:
                 yaw_rate = .18*math.cos((t-self.since)*.7)  # sapuan kiri-kanan
+                if returning and t-self.since < self.BACK_S:
+                    vx = -self.BACK_SPEED  # habis putar gate terlalu dekat untuk kamera: mundur agar gate muat di gambar
         elif self.state in ('FOLLOW', 'FOLLOW_RETURN'):
             if seen:
                 self.lost_since = None

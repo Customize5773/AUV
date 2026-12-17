@@ -33,3 +33,11 @@ class T(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+def test_find_return_backs_off_then_only_sweeps():
+    c = QualificationVision(); c.state, c.since, c.started = 'FIND_RETURN', 10., 0.
+    assert c.command((0, 0, -.5, 0), 11., None, 9.)[0] < 0  # gate terlalu dekat setelah putar: mundur
+    assert c.command((0, 0, -.5, 0), 10.+c.BACK_S+1, None, 9.)[0] == 0  # batas mundur
+    c.state = 'FIND_GATE'
+    assert c.command((0, 0, -.5, 0), 11., None, 9.)[0] == 0  # pencarian awal tidak mundur
