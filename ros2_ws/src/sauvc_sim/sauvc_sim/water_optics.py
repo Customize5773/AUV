@@ -16,7 +16,7 @@ IMAGE_QOS=QoSProfile(depth=1,reliability=ReliabilityPolicy.BEST_EFFORT)
 PAIR_QOS=QoSProfile(depth=3,reliability=ReliabilityPolicy.BEST_EFFORT)
 
 
-def attenuate(rgb, depth, coefficient):
+def attenuate(rgb, depth, coefficient, color=(38.,82.,92.), ratio=(1.4,1.,.7)):
     if not math.isfinite(coefficient) or not 0<=coefficient<=.5:
         raise ValueError('invalid water attenuation')
     if rgb.dtype!=np.uint8 or rgb.ndim!=3 or rgb.shape[2]!=3 or depth.shape!=rgb.shape[:2]:
@@ -27,9 +27,9 @@ def attenuate(rgb, depth, coefficient):
     y,x=np.ogrid[:h,:w]
     rays=np.sqrt(1+((x-(w-1)/2)/camera.focal)**2+((y-(h-1)/2)/camera.focal)**2)
     distance=np.clip(np.nan_to_num(depth,nan=30.,posinf=30.,neginf=0.),0.,30.)*rays
-    transmission=np.exp(-distance[:,:,None]*coefficient*np.array([1.4,1.,.7]))
-    # shortcut: fixed homogeneous water color, replace with measured optics for pool validation.
-    background=np.array([38.,82.,92.])
+    transmission=np.exp(-distance[:,:,None]*coefficient*np.array(ratio,float))
+    # Air homogen; warna/rasio diukur dari frame kolam asli (config/water-*.json), jarak-pandang = taksiran.
+    background=np.array(color,float)
     return np.clip(np.rint(rgb*transmission+background*(1-transmission)),0,255).astype(np.uint8)
 
 
@@ -51,7 +51,7 @@ class FramePairs:
         return None
 
 
-def image(rgb, depth, coefficient):
+def image(rgb, depth, coefficient, color=(38.,82.,92.), ratio=(1.4,1.,.7)):
     pixels=decode_rgb(rgb.data,rgb.width,rgb.height,rgb.step,rgb.encoding)
     if pixels is None or depth.encoding!='32FC1' or (depth.width,depth.height)!=(rgb.width,rgb.height):
         raise ValueError('invalid RGB/depth encoding or dimensions')
@@ -62,7 +62,7 @@ def image(rgb, depth, coefficient):
     result=Image(header=rgb.header,height=rgb.height,width=rgb.width,encoding='rgb8',
                  is_bigendian=0,step=rgb.width*3)
     # A typed buffer avoids ROS's Python validation loop over 921,600 byte values.
-    result.data=array('B',attenuate(pixels,values,coefficient).tobytes())
+    result.data=array('B',attenuate(pixels,values,coefficient,color,ratio).tobytes())
     return result
 
 
@@ -70,6 +70,8 @@ class WaterOptics(Node):
     def __init__(self):
         super().__init__('sauvc_water_optics')
         self.coefficient=self.declare_parameter('attenuation',0.).value
+        self.color=list(self.declare_parameter('color',[38.,82.,92.]).value)
+        self.ratio=list(self.declare_parameter('ratio',[1.4,1.,.7]).value)
         if not math.isfinite(self.coefficient) or not 0<self.coefficient<=.5:
             raise ValueError('water optics requires attenuation in (0, 0.5]')
         self.pairs={name:FramePairs() for name in ('front','bottom')}
@@ -83,7 +85,7 @@ class WaterOptics(Node):
     def receive(self, camera, kind, msg):
         pair=self.pairs[camera].add(kind,msg)
         if pair is None:return
-        try:output=image(*pair,self.coefficient)
+        try:output=image(*pair,self.coefficient,self.color,self.ratio)
         except ValueError as error:
             self.get_logger().error(str(error));return
         self.outputs[camera].publish(output)

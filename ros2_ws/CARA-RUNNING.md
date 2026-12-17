@@ -33,6 +33,8 @@ bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals a
 # Tambahan opsional di akhir launch:
 #   surface_hold:=true                                              tahan posisi setelah surface
 #   conditions_file:="$PWD/src/sauvc_sim/config/water-light.json"   kamera dengan efek air keruh
+#   conditions_file:="$PWD/src/sauvc_sim/config/water-pool-local.json"  air kolam latihan lokal (hijau keruh, dari video yolov8n_200_epoch.mp4)
+#   conditions_file:="$PWD/src/sauvc_sim/config/water-sauvc.json"       air kolam SAUVC (biru jernih, dari 300 frame bawah air HyFeb)
 ```
 
 ## 3. Kamera (Terminal 2 dan 3)
@@ -87,3 +89,7 @@ bash tools/ros.sh bag record -o evidence/bag-$(date +%H%M%S) /sauvc/camera_botto
 | `fixed_gripper_unreachable` | `autonomous:=true extended:=true` tidak didukung gripper 8 cm; pakai `--compact` |
 
 Detail riwayat/hasil uji ada di `plan/` (laporan 31, 32, 35, 42, 43, 79, 80).
+
+Catatan air (17 Des): warna air + rasio redam kanal RGB diukur dari frame asli, kekuatan redam (`water_attenuation`) dan kecerahan
+dicocokkan agar rata-rata warna dan kontras gambar simulasi = frame asli (lokal: galat 6/255, kontras 25 vs 26; SAUVC: warna cocok,
+kontras 20 vs 38 karena adegan simulasi polos — garis lintasan/pantulan cahaya dasar belum ada). Air lokal: gate 10 m hampir tak terlihat.
