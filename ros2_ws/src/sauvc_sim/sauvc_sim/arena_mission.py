@@ -4,7 +4,7 @@ import numpy as np
 from sauvc_sim.camera_geometry import CameraModel, to_world
 from sauvc_sim.geometry import wrap
 from sauvc_sim.geometry import floor_z_2026 as floor_z
-from sauvc_sim.vehicle_geometry import PICKUP_X, PICKUP_Z
+from sauvc_sim.vehicle_geometry import PICKUP_X, PICKUP_Z, MAGNET_REACH, MAGNET_HOVER, MAGNET_WINCH_Z
 from sauvc_sim.vehicle_geometry import HULL_SIZE, COMPACT_RADIUS, COMPACT_CAMERA_TILT, COMPACT_RIM_CLEARANCE, PICKUP_RIM_CLEARANCE
 from sauvc_sim.rules2027 import floor_z as floor2027
 from sauvc_sim.onboard_evidence import GateCrossing, outside_target_zone
@@ -92,6 +92,7 @@ class ArenaController:
         self.extended=extended
         self.grasp_since=None
         self.grip=False
+        self.magnet_on=False;self.winch=0.  # elektromagnet berkabel (ambil ulang bola)
         self.acoustic_target=None
         self.acoustic_time=-math.inf
         self.tilt_since=None
@@ -210,6 +211,46 @@ class ArenaController:
         forward = min(speed,distance*.8) if abs(angle) < .25 else 0.
         return forward,0.,max(-.3,min(.3,(depth-z)*1.5)),turn
 
+    def magnet_mode(self):
+        """Badan standar, gripper tetap tak menjangkau dasar drum -> ambil ulang dengan elektromagnet berkabel."""
+        return self.extended and not self.compact and PICKUP_RIM_CLEARANCE<0
+
+    def pickup_reachable(self):
+        if self.compact:return COMPACT_RIM_CLEARANCE>=0
+        return PICKUP_RIM_CLEARANCE>=0 or MAGNET_REACH>=0
+
+    def magnet_pickup(self,pose,t,sensed,zero):
+        x,y,z,yaw=pose
+        fresh=self.ball_fix is not None and t-self.ball_fix_time<1.
+        goal=self.ball_fix[:2] if fresh else self.acquisition_goal[:2]
+        hover=-2.+.32+MAGNET_HOVER-MAGNET_WINCH_Z  # dasar hull MAGNET_HOVER di atas bibir drum
+        dx,dy=goal[0]-x,goal[1]-y
+        if self.state=='MAGNET_ALIGN':
+            if math.hypot(dx,dy)<.03 and abs(z-hover)<.03:
+                if self.aligned_since is None:self.aligned_since=t
+                if t-self.aligned_since>1.:
+                    self.magnet_on=True;self.change('MAGNET_LOWER',t)
+            else:self.aligned_since=None
+            if t-self.since>60:
+                self.change('ABORT',t,'magnet_align_timeout');return zero
+        elif self.state=='MAGNET_LOWER':
+            # Ujung magnet ke puncak bola di dasar drum (+1 cm tekan); panjang dari kedalaman hull saat ini.
+            self.winch=max(0.,z+MAGNET_WINCH_Z-(-2.+.06))+.01
+            if sensed.get('magnet_attached'):self.change('MAGNET_RAISE',t)
+            elif t-self.since>25:
+                self.change('ABORT',t,'magnet_no_capture');return zero
+        elif self.state=='MAGNET_RAISE':
+            self.winch=0.
+            if not sensed.get('magnet_attached'):
+                self.change('ABORT',t,'magnet_lost');return zero
+            if float(sensed.get('winch_length',1.))<.02:
+                self.change('TO_SQUARE' if self.edition=='2027' else 'SURFACE',t);return zero
+            if t-self.since>15:
+                self.change('ABORT',t,'magnet_raise_timeout');return zero
+        c,sn=math.cos(yaw),math.sin(yaw)
+        return (max(-.12,min(.12,(dx*c+dy*sn)*.8)),max(-.12,min(.12,(-dx*sn+dy*c)*.8)),
+                max(-.12,min(.12,(hover-z)*1.5)),0.)
+
     def command(self, pose, t, sensed):
         """sensed: hanya field SIM_ORACLE_FIELDS (onboard_evidence). Sisanya dihitung dari pose."""
         zero = (0.,0.,0.,0.)
@@ -222,8 +263,8 @@ class ArenaController:
         if not self.navigation_passed and self.navigation_crossing.update(body,self.targets.get('navigation_gate')):
             self.navigation_passed=True
         if self.started is None:
-            if self.extended and (COMPACT_RIM_CLEARANCE if self.compact else PICKUP_RIM_CLEARANCE)<0:
-                self.change('ABORT',t,'fixed_gripper_unreachable');return zero
+            if self.extended and not self.pickup_reachable():
+                self.change('ABORT',t,'fixed_gripper_unreachable' if self.compact else 'magnet_unreachable');return zero
             self.started=t
             self.change('DIVE',t)
         if t-self.started > 850 or (t-self.since > 150 and self.state not in ('SCAN_DRUMS',)):
@@ -456,10 +497,12 @@ class ArenaController:
             return self.go(pose,self.goal,.65,depth=nav_depth)
         if self.state=='TO_PICKUP':
             if math.dist(pose[:2],self.goal[:2])<.4:
-                self.aligned_since=None;self.change('ALIGN_PICKUP',t)
+                self.aligned_since=None;self.change('MAGNET_ALIGN' if self.magnet_mode() else 'ALIGN_PICKUP',t)
             return self.go(pose,self.goal,.65,depth=self.cruise_depth)
+        if self.state in ('MAGNET_ALIGN','MAGNET_LOWER','MAGNET_RAISE'):
+            return self.magnet_pickup(pose,t,sensed,zero)
         if self.state in ('ALIGN_PICKUP','DESCEND_PICKUP','LIFT_PICKUP'):
-            if (COMPACT_RIM_CLEARANCE if self.compact else PICKUP_RIM_CLEARANCE)<0:
+            if not self.pickup_reachable() or self.magnet_mode():
                 self.change('ABORT',t,'fixed_gripper_unreachable');return zero
             dx,dy=self.goal[0]-(x+PICKUP_X*math.cos(yaw)),self.goal[1]-(y+PICKUP_X*math.sin(yaw))
             if self.compact and self.state!='LIFT_PICKUP':

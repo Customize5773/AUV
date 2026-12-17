@@ -79,15 +79,20 @@ class AcousticPickupTest(unittest.TestCase):
         self.assertFalse(c.grip)
 
     def test_fixed_gripper_rejects_unreachable_pickup_before_motion(self):
+        # 17 Des: gripper tetap tak menjangkau (-17 cm) -> badan standar ambil ulang dengan magnet berkabel.
+        from unittest.mock import patch
         self.assertAlmostEqual(PICKUP_RIM_CLEARANCE,-.17)
-        for state,started in (('WAIT',None),('DESCEND_PICKUP',0.)):
+        c=ArenaController(extended=True,edition='2027',physical=True)
+        c.command((.7,8.,-.05,0.),1.,{})
+        self.assertNotEqual(c.state,'ABORT')
+        c.state='DESCEND_PICKUP';c.started=0.;c.since=0.;c.goal=[22.,15.]
+        self.assertEqual(c.command((22.,15.,-.3,0.),1.,{}),(0.,0.,0.,0.))
+        self.assertEqual((c.state,c.reason),('ABORT','fixed_gripper_unreachable'))  # jalur gripper kaku tetap ditolak
+        self.assertFalse(c.grip)
+        with patch('sauvc_sim.arena_mission.MAGNET_REACH',-.01):  # kabel terlalu pendek: tolak sebelum bergerak
             c=ArenaController(extended=True,edition='2027',physical=True)
-            c.state=state;c.started=started;c.since=0.;c.goal=[22.,15.]
-            command=c.command((22.,15.,-.3,0.),1.,{})
-            self.assertEqual(command,(0.,0.,0.,0.))
-            self.assertEqual(c.state,'ABORT')
-            self.assertEqual(c.reason,'fixed_gripper_unreachable')
-            self.assertFalse(c.grip)
+            self.assertEqual(c.command((22.,15.,-.3,0.),1.,{}),(0.,0.,0.,0.))
+            self.assertEqual((c.state,c.reason),('ABORT','magnet_unreachable'))
 
     def test_supported_geometry_can_reach_ball_without_hull_contact(self):
         from unittest.mock import patch
@@ -218,10 +223,12 @@ class AcousticPickupTest(unittest.TestCase):
         self.assertEqual(j.reason,'')
         j.update((.7,8.,-1.04,0.),3.)
         self.assertEqual(j.reason,'pool_envelope')
-        c=ArenaController(extended=True)
-        c.command((.7,8.,-.65,0.),1.,{})
+        from unittest.mock import patch
+        with patch('sauvc_sim.arena_mission.MAGNET_REACH',-.01):  # 17 Des: badan standar memakai magnet; kabel pendek -> abort
+            c=ArenaController(extended=True)
+            c.command((.7,8.,-.65,0.),1.,{})
         self.assertEqual(c.state,'ABORT')
-        self.assertEqual(c.reason,'fixed_gripper_unreachable')
+        self.assertEqual(c.reason,'magnet_unreachable')
 
     def test_retrieval_requires_attachment_distance_and_loses_credit(self):
         j=ArenaJudge(extended=True)
@@ -426,3 +433,31 @@ def test_compact_alignment_holds_on_stale_fix_and_recovers_or_aborts():
     assert c.command(pose,3.,{})[3]<0
     assert c.command(pose,6.1,{})==(0.,0.,0.,0.)
     assert c.state=='ABORT' and c.reason=='pickup_ball_track_lost' and not c.grip
+
+
+def test_magnet_pickup_lowers_captures_raises_then_heads_to_square():
+    c=ArenaController(extended=True,edition='2027',physical=True)
+    c.acquisition_goal=[22.,15.];c.started=0.
+    hover=-2.+.32+.04+.1
+    c.state,c.since='MAGNET_ALIGN',0.
+    for t in (1.,2.,2.5):c.command((22.,15.,hover,0.),t,{})
+    assert c.state=='MAGNET_LOWER' and c.magnet_on
+    c.command((22.,15.,hover,0.),3.,{})
+    assert abs(c.winch-(hover-.1+1.94+.01))<1e-9  # dari dasar hull ke puncak bola +1 cm
+    c.command((22.,15.,hover,0.),4.,{'magnet_attached':True})
+    assert c.state=='MAGNET_RAISE'
+    c.command((22.,15.,hover,0.),5.,{'magnet_attached':True,'winch_length':.2})
+    assert c.state=='MAGNET_RAISE' and c.winch==0.
+    c.command((22.,15.,hover,0.),9.,{'magnet_attached':True,'winch_length':.01})
+    assert c.state=='TO_SQUARE'
+
+
+def test_magnet_pickup_aborts_on_no_capture_or_lost_ball():
+    c=ArenaController(extended=True,edition='2027',physical=True)
+    c.acquisition_goal=[22.,15.];c.started=0.;c.state,c.since='MAGNET_LOWER',0.
+    c.command((22.,15.,-1.54,0.),26.,{})
+    assert (c.state,c.reason)==('ABORT','magnet_no_capture')
+    c=ArenaController(extended=True,edition='2027',physical=True)
+    c.acquisition_goal=[22.,15.];c.started=0.;c.state,c.since='MAGNET_RAISE',0.
+    c.command((22.,15.,-1.54,0.),1.,{'winch_length':.2})
+    assert (c.state,c.reason)==('ABORT','magnet_lost')

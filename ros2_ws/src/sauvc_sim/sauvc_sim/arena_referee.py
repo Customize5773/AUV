@@ -11,7 +11,7 @@ from sauvc_sim.arena_scoring import ArenaScore
 MISSION_STATUS_FIELDS = (
     'phase', 'reason', 'navigation_passed', 'fallen_flares', 'payload_in_blue',
     'payload_in_pinger', 'payload_acquired', 'payload_grasped', 'reacquisition_crossed',
-    'payload_retrieved', 'target_zone_exited', 'passed',
+    'payload_retrieved', 'target_zone_exited', 'passed', 'magnet_attached', 'winch_length',
 )
 
 
@@ -40,6 +40,7 @@ class ArenaJudge:
         self.payload_acquired=False
         self.payload_grasped=False
         self.payload_retrieved=False
+        self.magnet_attached=False;self.winch_length=0.  # sensor kapal: hall magnet + encoder winch
         self.grasp_since=None
         self.gate_side=None
         self.crossing_seen=False
@@ -210,6 +211,10 @@ class ArenaJudge:
             joint=bool(data.get('payload_attached'))
             contact_grip=data.get('unlatched_bilateral_grip') is True
             near_tool=math.dist((x,y,z),point)<.075
+            self.magnet_attached=data.get('magnet_attached') is True
+            self.winch_length=float(data.get('winch_length',0.))
+            if self.magnet_attached:  # magnet berkabel: alat = ujung kabel, bukan titik gripper tetap
+                contact_grip,near_tool=True,math.dist((x,y,z),data.get('magnet_position',(1e9,)*3))<.075
             self.payload_grasped=(joint or contact_grip) and near_tool and self.score.retrieval_crossing
             if self.payload_grasped:
                 if self.grasp_since is None:
@@ -247,7 +252,7 @@ class ArenaJudge:
                     coordinate_frame='arena_UV' if self.edition=='2027' else 'world',
                     target_zone_exited=self.score.retrieval_crossing if self.edition=='2027' else False,
                     payload_in_pinger=self.payload_in_pinger(),payload_acquired=self.payload_acquired,payload_grasped=self.payload_grasped,
-                    payload_retrieved=self.payload_retrieved,reacquisition_crossed=self.edition=='2026' and self.score.retrieval_crossing,
+                    payload_retrieved=self.payload_retrieved,magnet_attached=self.magnet_attached,winch_length=self.winch_length,reacquisition_crossed=self.edition=='2026' and self.score.retrieval_crossing,
                     score=self.score.result(),scoring_policy='rulebook_penalties' if self.edition=='2027' else 'strict_training_abort',phase=self.phase,reason=self.reason,navigation_passed=self.navigation,
                     fallen_flares=self.fallen,payload_in_blue=self.payload_in_blue,
                     surface_completed=self.surface,stopped=self.stopped,

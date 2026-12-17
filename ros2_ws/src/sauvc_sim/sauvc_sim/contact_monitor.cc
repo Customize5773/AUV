@@ -78,7 +78,13 @@ public:
 class ArenaPhysics : public System, public ISystemConfigure, public ISystemPreUpdate, public ISystemPostUpdate {
   ignition::transport::Node node;
   ignition::transport::Node::Publisher publisher;
-  std::atomic<bool> request{false}, gripRequest{false};
+  std::atomic<bool> request{false}, gripRequest{false}, magnetOn{false};
+  // Elektromagnet berkabel (winch di tengah dasar hull): ambil ulang bola dari dasar drum tanpa hull masuk drum.
+  std::atomic<double> winchTarget{0.};
+  double winchLength{0.};
+  bool magnetAttached{false};
+  ignition::math::Vector3d magnetPoint;
+  static constexpr double kWinchZ=-.1, kWinchMax=.6, kWinchRate=.08, kCapture=.04, kBallRadius=.02;
   Entity attachment{kNullEntity}, loadingJoint{kNullEntity}, pinger{kNullEntity};
   Entity gripper{kNullEntity};
   std::array<std::vector<Entity>,2> fingers;
@@ -110,6 +116,8 @@ public:
       publisher=node.Advertise<ignition::msgs::StringMsg>("/sauvc/arena/physics");
       node.Subscribe("/sauvc/payload/release", &ArenaPhysics::Release, this);
       node.Subscribe("/sauvc/payload/grip", &ArenaPhysics::Grip, this);
+      node.Subscribe("/sauvc/magnet/on", &ArenaPhysics::Magnet, this);
+      node.Subscribe("/sauvc/magnet/length", &ArenaPhysics::Winch, this);
       acousticPublisher=node.Advertise<ignition::msgs::StringMsg>("/sauvc/acoustics");
       for (size_t i=0;i<2;++i)
         jawPublishers[i]=node.Advertise<ignition::msgs::Double>("/sauvc/gripper/"+std::to_string(i)+"/target");
@@ -208,6 +216,21 @@ public:
     if (!gripRequest.load() && jawsOpen && attachment!=kNullEntity) {
       ecm.RequestRemoveEntity(attachment);attachment=kNullEntity;
     }
+    // Winch: laju terbatas; magnet menggantung tegak (gravitasi), bukan sepanjang sumbu badan.
+    const double dt=std::chrono::duration<double>(info.dt).count();
+    const double target=std::clamp(winchTarget.load(),0.,kWinchMax);
+    winchLength+=std::clamp(target-winchLength,-kWinchRate*dt,kWinchRate*dt);
+    const auto body=worldPose(auv,ecm);
+    magnetPoint=body.Pos()+body.Rot().RotateVector({0,0,kWinchZ})-ignition::math::Vector3d(0,0,winchLength);
+    const auto under=magnetPoint-ignition::math::Vector3d(0,0,kBallRadius);
+    if (!magnetOn.load()) {
+      if (magnetAttached) Free(payload,ecm);
+      magnetAttached=false;
+    } else if (!magnetAttached && dropped && attachment==kNullEntity && loadingJoint==kNullEntity &&
+               worldPose(payload,ecm).Pos().Distance(under)<kCapture) {
+      magnetAttached=true;
+    }
+    if (magnetAttached) Hold(payload,ignition::math::Pose3d(under,ignition::math::Quaterniond::Identity),ecm);
     for (auto part : hullParts) {
       const auto *contacts=ecm.Component<components::ContactSensorData>(part);
       if (contacts) for (const auto &c:contacts->Data().contact()) {
@@ -222,6 +245,8 @@ public:
   }
   void Release(const ignition::msgs::Boolean &msg) { if (msg.data()) request.store(true); }
   void Grip(const ignition::msgs::Boolean &msg) { gripRequest.store(msg.data()); }
+  void Magnet(const ignition::msgs::Boolean &msg) { magnetOn.store(msg.data()); }
+  void Winch(const ignition::msgs::Double &msg) { if (std::isfinite(msg.data())) winchTarget.store(msg.data()); }
   void Hold(Entity e,const ignition::math::Pose3d &pose,EntityComponentManager &ecm) {
     Model(e).SetWorldPoseCmd(ecm,pose);
     auto link=Model(e).CanonicalLink(ecm);
@@ -253,6 +278,10 @@ public:
        <<",\"jaw_target_rad\":["<<jawTarget[0]<<','<<jawTarget[1]<<']'
        <<",\"unlatched_bilateral_grip\":"<<(bilateralWitness?"true":"false")
        <<",\"pickup_contact\":"<<(pickupContact?"true":"false")
+       <<",\"magnet_on\":"<<(magnetOn.load()?"true":"false")
+       <<",\"magnet_attached\":"<<(magnetAttached?"true":"false")
+       <<",\"winch_length\":"<<winchLength
+       <<",\"magnet_position\":["<<magnetPoint.X()<<','<<magnetPoint.Y()<<','<<magnetPoint.Z()<<']'
        <<",\"payload_attached\":"<<(attachment!=kNullEntity || loadingJoint!=kNullEntity?"true":"false")<<",\"balls\":{";
     auto emit=[&](const std::string &name,Entity e,bool freed) {
       const auto p=worldPose(e,ecm).Pos();

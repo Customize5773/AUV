@@ -9,7 +9,8 @@ from sauvc_sim.rules2027 import TARGET
 # ponytail: di simulator field ini masih diisi referee (oracle), di kapal belum ada sumbernya.
 # Ganti per field dengan bukti kamera/sensor gripper saat sensornya diputuskan.
 SIM_ORACLE_FIELDS = ('fallen_flares', 'payload_in_blue', 'payload_in_pinger',
-                     'payload_acquired', 'payload_grasped', 'payload_retrieved')
+                     'payload_acquired', 'payload_grasped', 'payload_retrieved',
+                     'magnet_attached', 'winch_length')  # kapal asli: sensor hall magnet + encoder winch
 
 GATE_HALF_OPENING = .75   # setengah lebar bukaan gate, m (sama dengan referee)
 PLANE_MARGIN = .025       # tebal bidang gate, m

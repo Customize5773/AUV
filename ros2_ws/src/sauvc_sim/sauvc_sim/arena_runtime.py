@@ -14,7 +14,7 @@ from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rosgraph_msgs.msg import Clock
 from ros_gz_interfaces.msg import Contacts
-from std_msgs.msg import String, Bool
+from std_msgs.msg import String, Bool, Float64
 
 from sauvc_sim.arena_mission import ArenaController, valid_order, level_rates
 from sauvc_sim.onboard_evidence import SIM_ORACLE_FIELDS
@@ -86,6 +86,8 @@ class ArenaRuntime(Node):
         self.order_pub=self.create_publisher(String,'/sauvc/arena/flare_order',STATUS_QOS)
         self.cmd=self.create_publisher(Twist,'/sauvc/mission/cmd_vel',10) if not referee else None
         self.grip=self.create_publisher(Bool,'/sauvc/payload/grip',10) if not referee else None
+        self.magnet=self.create_publisher(Bool,'/sauvc/magnet/on',10) if not referee else None
+        self.winch=self.create_publisher(Float64,'/sauvc/magnet/length',10) if not referee else None
         self.payload=self.create_publisher(Bool,'/sauvc/payload/release',10) if not referee else None
         self.create_subscription(Clock,'/clock',self.clock,qos_profile_sensor_data)
         self.create_subscription(Odometry,'/sauvc/state/odom' if self.physical and not referee else '/sauvc/odom',self.odom,qos_profile_sensor_data)
@@ -184,6 +186,7 @@ class ArenaRuntime(Node):
         packet=json.loads(msg.data)
         if self.edition=='2027':
             for ball in packet['balls'].values():ball['position']=list(to_local((*ball['position'],0.))[:3])
+            if 'magnet_position' in packet:packet['magnet_position']=list(to_local((*packet['magnet_position'],0.))[:3])
         self.judge.physics(packet)
 
     def perception(self,msg,camera):
@@ -284,6 +287,8 @@ class ArenaRuntime(Node):
             cmd.angular.x,cmd.angular.y=level_rates(*self.attitude)
         self.cmd.publish(cmd)
         self.grip.publish(Bool(data=ctrl.grip))
+        if getattr(self,'magnet',None):
+            self.magnet.publish(Bool(data=ctrl.magnet_on));self.winch.publish(Float64(data=float(ctrl.winch)))
         if ctrl.release and not self.release_sent:
             self.payload.publish(Bool(data=True));self.release_sent=True
         self.state_pub.publish(String(data=ctrl.state))
