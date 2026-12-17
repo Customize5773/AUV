@@ -289,3 +289,17 @@ class VisionTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_gate_detector_ignores_horizontal_orange_rope():
+    import numpy as np
+    from sauvc_sim.gate_detection import detect_gate
+    img = np.full((240, 320, 3), (120, 170, 200), np.uint8)
+    img[60:200, 100:106] = img[60:200, 214:220] = (230, 110, 20)  # dua tiang oranye tegak
+    assert detect_gate(img.tobytes(), 320, 240, 960) is not None
+    rope = np.full((240, 320, 3), (120, 170, 200), np.uint8)
+    rope[20:32, 0:140] = rope[20:32, 180:320] = (200, 150, 20)  # tali kuning berbayang, mendatar
+    assert detect_gate(rope.tobytes(), 320, 240, 960) is None
+    both = img.copy(); both[20:32] = rope[20:32]
+    d = detect_gate(both.tobytes(), 320, 240, 960)
+    assert d is not None and abs(d['bearing']) < .05  # tetap memilih tiang, bukan tali

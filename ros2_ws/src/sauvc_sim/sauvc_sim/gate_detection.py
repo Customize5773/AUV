@@ -37,6 +37,8 @@ def _detect_gate_rgb(rgb, width):
     r, g, b = (rgb[:, :, i].astype(np.int16) for i in range(3))
     # The reverse side is shaded; colour ratios survive the lower brightness.
     mask = (r > 40) & (g > 15) & (g < r * .8) & (r > b * 2) & (g > b * 1.5)
+    # Baris oranye selebar >25% gambar = struktur mendatar (tali lintasan berbayang), bukan tiang: buang dulu.
+    mask[mask.sum(axis=1) > .25 * width] = False
     columns = np.flatnonzero(mask.sum(axis=0) >= 5)
     if not len(columns):
         return None
@@ -49,6 +51,8 @@ def _detect_gate_rgb(rgb, width):
             yb=np.flatnonzero(mask[:,b].any(axis=1))
             if len(ya)<10 or len(yb)<10:continue
             ha,hb=ya[-1]-ya[0]+1,yb[-1]-yb[0]+1
+            # Tiang tegak; tali lintasan kuning-berbayang (tampak oranye) mendatar -> tolak kelompok yang tidak tinggi.
+            if ha<2*len(a) or hb<2*len(b):continue
             span=abs(float(a.mean()-b.mean()))
             if span<15 or min(ha,hb)/max(ha,hb)<.65 or not .65<span/max(ha,hb)<3.:continue
             pairs.append((int(mask[:,a].sum()+mask[:,b].sum()),a,b))
