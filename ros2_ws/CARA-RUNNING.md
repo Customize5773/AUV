@@ -104,3 +104,5 @@ Tali pembatas lintasan (9 tali, pelampung kuning/hijau di permukaan) + pantulan 
 pelampung kuning berbayang tampak oranye → detektor gate sim kini membuang baris oranye mendatar (>25% lebar) dan
 mensyaratkan tiang tegak (tinggi ≥ 2× lebar); tanpa ini `q-current-91` gagal `outside_gate_opening` (2/2). Setelah perbaikan
 3 kasus perwakilan lulus (q-nominal-91, q-current-91, a-nominal-7).
+Uji berulang penuh dengan tali + permukaan (17 Des, `evidence/reliability-1217-ropes`): 17/18 lulus (12/12 kualifikasi, 5/6 ARENA);
+`a-pinger-91` tetap gagal `fixed_gripper_unreachable` (lama, pakai `--compact`).
