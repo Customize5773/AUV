@@ -5,7 +5,9 @@ V4L2 MJPG 1920x1080). Hanya jalan di Jetson (CUDA). Model saat ini hanya kelas g
 kelas suar menunggu model baru: tambahkan ke LABELS.
 """
 import json
+import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -94,14 +96,28 @@ class YoloDetector:
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, WIDTH)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, HEIGHT)
-        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # ponytail: tanpa thread capture; pakai thread bila frame tertinggal
+        self.cap.set(cv2.CAP_PROP_FPS, 30)
+        # BUFFERSIZE 1 membuat kamera turun ke 15 fps (17 Des); buffer bawaan + thread = selalu frame terbaru di 30 fps.
+        # exposure_dynamic_framerate=1 membuat kamera turun fps saat redup; matikan (gambar redup sedikit lebih gelap).
+        subprocess.run(['v4l2-ctl', '-d', str(camera), '-c', 'exposure_dynamic_framerate=0'], capture_output=True)
+        self.latest, self.fresh, self.running = (None, 0.), threading.Event(), True
+        self.grabber = threading.Thread(target=self._grab, daemon=True)
+        self.grabber.start()
+
+    def _grab(self):
+        while self.running:
+            ok, image = self.cap.read()
+            self.latest = (image, time.monotonic()) if ok else (None, 0.)
+            self.fresh.set()
 
     def read(self):
         """(detections, waktu frame monotonic). Frame gagal -> ([], 0) sehingga kontrol melihatnya basi."""
-        ok, image = self.cap.read()
-        if not ok or image.shape != (HEIGHT, WIDTH, 3):
+        if not self.fresh.wait(.5):  # tunggu frame baru, jangan proses frame yang sama dua kali
             return [], 0.
-        stamp = time.monotonic()
+        self.fresh.clear()
+        image, stamp = self.latest
+        if image is None or image.shape != (HEIGHT, WIDTH, 3):
+            return [], 0.
         raw = [d for d in self.predict(image) if d['score'] >= self.threshold]
         self.image, self.boxes, self.rejected = image, raw, []  # untuk viewer/log
         self.candidates = None
@@ -140,4 +156,6 @@ class YoloDetector:
         return img
 
     def close(self):
+        self.running = False
+        self.grabber.join(1)
         self.cap.release()

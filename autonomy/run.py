@@ -82,7 +82,7 @@ def main():
             print(f'{fps:4.1f} fps  {seen:24s} -> maju {cmd.forward:+.2f} sway {cmd.lateral:+.2f} yaw {cmd.yaw:+.2f}  stick {xyzr}', flush=True)
             if viewer and stamp:
                 viewer.publish(detector.jpeg(detections))
-            if not a.no_record and stamp:
+            if not a.no_record and stamp and (writer is None or written <= (stamp - rec_t0) * 10):  # hanya frame yang jatuh jadwal 10 fps
                 frame = detector.annotate(detections, text=f'{time.strftime("%H:%M:%S")}  {fps:.1f} fps  {seen}  maju {cmd.forward:+.2f} yaw {cmd.yaw:+.2f}'
                                           + ('  SEND' if link else '  sim'))
                 if writer is None:
@@ -96,10 +96,8 @@ def main():
                 while written <= (stamp - rec_t0) * 10:
                     writer.write(frame)
                     written += 1
-            if link:
-                link.send(xyzr)
-            else:
-                time.sleep(.1)
+            if link:  # thread link mengirim 20 Hz tetap; loop tidak perlu menunggu, tempo diatur frame kamera
+                link.send(xyzr, period=0)
     except KeyboardInterrupt:
         print('Ctrl-C: berhenti', flush=True)
     finally:
