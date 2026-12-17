@@ -20,6 +20,8 @@ BLUE = '0.025 0.2 0.85 1'
 YELLOW = '1 0.8 0.02 1'
 ORANGE = '1 0.35 0.02 1'
 POOL = '0.55 0.75 0.85 1'
+LANE = '0.04 0.1 0.38 1'
+TILE = '0.62 0.88 1 1'  # keramik biru muda kolam SAUVC (foto rulebook)  # biru tua garis lintasan
 
 def tag(parent, element_name, text=None, **attrs):
     child = ET.SubElement(parent, element_name, attrs)
@@ -437,11 +439,23 @@ def pool2027(world):
         za,zb=depth(a),depth(b);pitch=math.atan2(za-zb,b-a)
         link=model(world,name,((a+b)/2-.05*math.sin(pitch),12.5,(za+zb)/2-.05*math.cos(pitch),0,pitch,0))
         part(link,'slab',(0,0,0,0,0,0),'box',(math.hypot(b-a,za-zb),25,.1),POOL)
+    # Garis lintasan biru tua kolam olimpiade (foto rulebook): 10 lintasan @2,5 m, lebar 25 cm, berakhir 2 m dari
+    # dinding dengan palang T 1 m. Visual saja; mengikuti lantai miring per potongan.
+    lanes=model(world,'lane_lines_visual_only',(0,0,0,0,0,0))
+    for k in range(10):
+        y=1.25+2.5*k
+        for i,(a,b) in enumerate([(2.,1.8),(1.8,19.3),(19.3,48.)]):
+            a,b=max(2.,min(a,b)),max(a,b)
+            if b<=a:continue
+            za,zb=depth(a)+.012,depth(b)+.012
+            part(lanes,f'lane{k}_{i}',((a+b)/2,y,(za+zb)/2,0,math.atan2(za-zb,b-a),0),'box',(math.hypot(b-a,za-zb),.25,.004),LANE,False)
+        for x in (2.,48.):
+            part(lanes,f'lane{k}_T{int(x)}',(x,y,depth(x)+.012,0,0,0),'box',(.25,1.,.004),LANE,False)
     for name,pose,size in [('wall_start',(-.1,12.5,-1.25,0,0,0),(.2,25.4,3)),
                            ('wall_end',(50.1,12.5,-1.25,0,0,0),(.2,25.4,3)),
                            ('wall_port',(25,25.1,-1.25,0,0,0),(50,.2,3)),
                            ('wall_starboard',(25,-.1,-1.25,0,0,0),(50,.2,3))]:
-        part(model(world,name,pose),'wall',(0,0,0,0,0,0),'box',size,WHITE)
+        part(model(world,name,pose),'wall',(0,0,0,0,0,0),'box',size,TILE)  # dinding berkeramik seperti lantai
     assets=Path(__file__).resolve().parent/'pool_assets'
     for name,mesh,z in [('water_surface_visual_only','water',.005),('pool_liner_visual_only','liner',0.)]:
         link=model(world,name,(0,0,z,0,0,0))
@@ -450,8 +464,8 @@ def pool2027(world):
         tag(visual,'cast_shadows','false')
         mat=tag(visual,'material')
         water=mesh=='water'
-        tag(mat,'ambient','0.12 0.36 0.4 1' if water else '1 1 1 1')
-        tag(mat,'diffuse','0.18 0.55 0.6 1' if water else '1 1 1 1')
+        tag(mat,'ambient','0.12 0.36 0.4 1' if water else TILE)
+        tag(mat,'diffuse','0.18 0.55 0.6 1' if water else TILE)
         metal=tag(tag(mat,'pbr'),'metal')
         tag(metal,'metalness',0)
         tag(metal,'roughness',.18 if water else .85)
