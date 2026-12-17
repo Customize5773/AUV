@@ -1,5 +1,5 @@
 {
-  "water_attenuation": 0.24,
-  "water_color": [1, 95, 189],
+  "water_attenuation": 0.06,
+  "water_color": [20, 110, 200],
   "water_ratio": [1.07, 1.0, 0.69]
 }

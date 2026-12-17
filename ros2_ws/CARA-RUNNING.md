@@ -95,3 +95,6 @@ Detail riwayat/hasil uji ada di `plan/` (laporan 31, 32, 35, 42, 43, 79, 80).
 Catatan air (17 Des): warna air + rasio redam kanal RGB diukur dari frame asli, kekuatan redam (`water_attenuation`) dan kecerahan
 dicocokkan agar rata-rata warna dan kontras gambar simulasi = frame asli kolam SAUVC (warna cocok, kontras 20 vs 38 karena adegan
 simulasi polos — garis lintasan/pantulan cahaya dasar belum ada).
+Kolam seperti foto rulebook (17 Des): garis lintasan biru tua (10 lintasan @2,5 m, ujung T 2 m dari dinding), keramik + dinding biru muda,
+air SAUVC jernih (`water-sauvc.json`, redam 0,06/m: gate 10 m terlihat). Uji berulang 17/18 lulus (`evidence/reliability-1217-pool`);
+garis lintasan tidak mengganggu deteksi drum biru; `a-pinger-91` tetap gagal `fixed_gripper_unreachable` (lama).
