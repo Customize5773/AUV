@@ -20,6 +20,9 @@ bash tools/ros.sh build --symlink-install    # sekali, atau setelah kode simulat
 # kedalaman = akselerometer + koreksi tekanan (error ~0,6 cm); x,y tidak diestimasi
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1
 
+# Kualifikasi di air kolam latihan lokal (hijau keruh, gate 10 m hampir tak terlihat; ganti ke water-sauvc.json untuk air SAUVC)
+bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1 conditions_file:="$PWD/src/sauvc_sim/config/water-pool-local.json"
+
 # ARENA TANPA DVL (default): posisi x,y = dead-reckoning dari gaya thruster + heading IMU, dikoreksi landmark (gate/flare/drum) + estimasi arus, mulai ~3 s. Tambah dvl:=true untuk versi lama
 # ARENA blue drum: flare → gate → bola flare (urutan B-R-Y) → drop ke drum → Surfacing Square
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic flare_order:=B-R-Y
