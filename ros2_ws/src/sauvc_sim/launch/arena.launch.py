@@ -59,7 +59,9 @@ def start(context):
     if conditions['water_attenuation']:
         entries=water_camera_bridges(entries)
         actions.append(Node(package='sauvc_sim',executable='water_optics',
-                            parameters=[{'attenuation':float(conditions['water_attenuation'])}],
+                            parameters=[{'attenuation':float(conditions['water_attenuation']),
+                                         'color':[float(v) for v in conditions['water_color']],
+                                         'ratio':[float(v) for v in conditions['water_ratio']]}],
                             additional_env=image_env,output='screen',on_exit=Shutdown()))
     for name,rows in bridge_groups(entries,LaunchConfiguration('bridge_layout').perform(context)).items():
         config_path=Path(directory.name)/(name+'.yaml')
