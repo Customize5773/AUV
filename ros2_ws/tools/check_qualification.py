@@ -80,6 +80,15 @@ def runtime_fault_evidence(log_text, fault, dynamics, delay):
         abs(p['started_s']-thrust)<.2 and delay<=p['injected_s']-p['started_s']<=delay+.3 for p in events))
 
 
+def still(trajectory, current, limit=.01):
+    """Motor mati = kapal diam RELATIF TERHADAP AIR: geser 20 sampel terakhir dikurangi geser arus < 1 cm.
+    Rulebook tidak mewajibkan diam setelah kualifikasi; arus dunia (m/s) dari file kondisi uji."""
+    if len(trajectory) <= 20:
+        return False
+    a, b = trajectory[-20], trajectory[-1]
+    return math.dist([q-p-c*(b[0]-a[0]) for p, q, c in zip(a[1:4], b[1:4], current)], [0, 0, 0]) < limit
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bridge-layout',choices=['single','isolated'],default=None,help='Override bridge process isolation; omit to use launch default')
@@ -216,8 +225,7 @@ def main():
                         if not observed['trajectory']:continue
                         if terminal_sim is None:terminal_sim=observed['trajectory'][-1][0]
                         if observed['trajectory'][-1][0]-terminal_sim<args.hold_duration+5:continue
-                    stable=len(observed['trajectory'])>20 and math.dist(
-                        observed['trajectory'][-1][1:4],observed['trajectory'][-20][1:4])<.01
+                    stable=still(observed['trajectory'],test_conditions['current'])
                     # Tunggu vonis referee agar tidak membaca hasil sebelum dinilai.
                     verdict = observed['result'].get('passed') or observed['result'].get('phase') == 'FAILED'
                     if (not observed['sensors'] or stable) and verdict or time.monotonic()-terminal_since>40:
@@ -226,8 +234,7 @@ def main():
                 raise TimeoutError('qualification mission/hold exceeded wall-time deadline')
             recent = observed['commands'][-10:]
             zero = len(recent) == 10 and all(all(abs(v) < 1e-6 for v in c[1:]) for c in recent)
-            stopped = len(observed['trajectory']) > 20 and math.dist(
-                observed['trajectory'][-1][1:4], observed['trajectory'][-20][1:4]) < .01
+            stopped = still(observed['trajectory'], test_conditions['current'])
             mission_passed = observed['state'] == 'DONE' and observed['result'].get('passed', False)
             fault_verified = False
             if args.fault:
