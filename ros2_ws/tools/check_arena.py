@@ -44,6 +44,9 @@ def payload_retained(physics, judgement):
     ball = sample.get('balls', {}).get('payload', {})
     if ball.get('released') is not True:
         return False
+    if sample.get('magnet_attached') is True:  # magnet berkabel: bukti = ujung kabel
+        point, tip = ball.get('position', ()), sample.get('magnet_position', ())
+        return len(point) == len(tip) == 3 and math.dist(point, tip) < .075
     if not (sample.get('payload_attached') is True or
             sample.get('unlatched_bilateral_grip') is True):
         return False
