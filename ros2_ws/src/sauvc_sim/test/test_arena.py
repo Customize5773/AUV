@@ -16,7 +16,7 @@ class ArenaTest(unittest.TestCase):
             self.assertIsNotNone(item)
             self.assertFalse(item.findall('.//collision'))
         water=world.find("model[@name='water_surface_visual_only']/link/visual")
-        self.assertAlmostEqual(float(water.findtext('transparency')),.88)
+        self.assertAlmostEqual(float(water.findtext('transparency')),.7)  # 17 Des: permukaan lebih memantul
         for uri in world.findall('.//material/pbr/metal/*'):
             if uri.tag.endswith('_map'):
                 path=Path(unquote(urlparse(uri.text).path))

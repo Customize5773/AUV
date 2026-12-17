@@ -61,7 +61,8 @@ def main():
     (target/'water.obj').write_text('# Optical surface; decorative normals, not physical waves.\n'
         'v 0 0 0\nv 50 0 0\nv 50 25 0\nv 0 25 0\n'
         'vt 0 0\nvt 50 0\nvt 50 25\nvt 0 25\n'
-        'vn 0 0 1\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n')
+        'vn 0 0 1\nvn 0 0 -1\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n'
+        'f 1/1/2 3/3/2 2/2/2\nf 1/1/2 4/4/2 3/3/2\n')  # sisi bawah: terlihat dari kamera bawah air
     rows=['# Liner follows collision floor; UV repeats every 2 m (4x4 tiles + caustics).']
     for i,(a,b) in enumerate(((0,1.8),(1.8,19.3),(19.3,50))):
         for x,y in ((a,0),(b,0),(b,25),(a,25)):rows.append(f'v {x} {y} {floor_z(x)+.001:.9g}')

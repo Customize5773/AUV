@@ -21,7 +21,8 @@ YELLOW = '1 0.8 0.02 1'
 ORANGE = '1 0.35 0.02 1'
 POOL = '0.55 0.75 0.85 1'
 LANE = '0.04 0.1 0.38 1'
-TILE = '0.62 0.88 1 1'  # keramik biru muda kolam SAUVC (foto rulebook)  # biru tua garis lintasan
+TILE = '0.62 0.88 1 1'
+ROPE = ('0.95 0.85 0.1 1', '0.1 0.6 0.25 1')  # pelampung tali lintasan kuning/hijau  # keramik biru muda kolam SAUVC (foto rulebook)  # biru tua garis lintasan
 
 def tag(parent, element_name, text=None, **attrs):
     child = ET.SubElement(parent, element_name, attrs)
@@ -451,6 +452,12 @@ def pool2027(world):
             part(lanes,f'lane{k}_{i}',((a+b)/2,y,(za+zb)/2,0,math.atan2(za-zb,b-a),0),'box',(math.hypot(b-a,za-zb),.25,.004),LANE,False)
         for x in (2.,48.):
             part(lanes,f'lane{k}_T{int(x)}',(x,y,depth(x)+.012,0,0,0),'box',(.25,1.,.004),LANE,False)
+    # Tali pembatas lintasan mengapung (foto rulebook 2017): 9 tali di antara lintasan, pelampung kuning/hijau
+    # berselang tiap 2,5 m. Visual saja (kapal menyelam ±0,5 m); pelampung kuning sengaja tetap: tantangan nyata kamera.
+    ropes=model(world,'lane_ropes_visual_only',(0,0,0,0,0,0))
+    for k in range(1,10):
+        for j in range(20):
+            part(ropes,f'rope{k}_{j}',(1.25+2.5*j,2.5*k,-.03,0,math.pi/2,0),'cylinder',(.055,2.5),ROPE[j%2],False)
     for name,pose,size in [('wall_start',(-.1,12.5,-1.25,0,0,0),(.2,25.4,3)),
                            ('wall_end',(50.1,12.5,-1.25,0,0,0),(.2,25.4,3)),
                            ('wall_port',(25,25.1,-1.25,0,0,0),(50,.2,3)),
@@ -464,14 +471,15 @@ def pool2027(world):
         tag(visual,'cast_shadows','false')
         mat=tag(visual,'material')
         water=mesh=='water'
-        tag(mat,'ambient','0.12 0.36 0.4 1' if water else TILE)
-        tag(mat,'diffuse','0.18 0.55 0.6 1' if water else TILE)
+        tag(mat,'ambient','0.35 0.62 0.75 1' if water else TILE)  # air: sisi bawah permukaan terang seperti foto
+        tag(mat,'diffuse','0.45 0.75 0.85 1' if water else TILE)
         metal=tag(tag(mat,'pbr'),'metal')
         tag(metal,'metalness',0)
         tag(metal,'roughness',.18 if water else .85)
         if water:
-            tag(visual,'transparency',.88)
-            tag(mat,'specular','0.7 0.8 0.85 1')
+            tag(visual,'transparency',.7)
+            tag(mat,'specular','0.95 0.98 1 1')
+            tag(mat,'emissive','0.1 0.32 0.55 1')  # sisi bawah permukaan diterangi matahari dari atas (lampu sim dari atas)
             tag(metal,'normal_map',(assets/'water-normal.png').as_uri())
         else:
             tag(metal,'albedo_map',(assets/'tile.png').as_uri())
