@@ -117,7 +117,12 @@ class YoloDetector:
         return to_detections(raw, self.labels), stamp
 
     def jpeg(self, followed=(), scale=.5):
-        """Frame terakhir + kotak deteksi (abu-abu) dan target yang diikuti (hijau), JPEG kecil untuk viewer."""
+        """annotate() sebagai JPEG kecil untuk viewer."""
+        import cv2
+        return cv2.imencode('.jpg', self.annotate(followed, scale), [cv2.IMWRITE_JPEG_QUALITY, 70])[1].tobytes()
+
+    def annotate(self, followed=(), scale=.5, text=''):
+        """Frame terakhir + kotak deteksi (abu-abu), target yang diikuti (hijau) dan teks (mis. perintah), diperkecil."""
         import cv2
         img = self.image.copy()
         for d in self.boxes:
@@ -129,7 +134,10 @@ class YoloDetector:
             cv2.putText(img, f'{d.label} {d.x:+.0f}', (cx + 8, 60), cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 255, 0), 4)
         cv2.line(img, (WIDTH // 2, 0), (WIDTH // 2, HEIGHT), (255, 255, 255), 1)
         img = cv2.resize(img, None, fx=scale, fy=scale)
-        return cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 70])[1].tobytes()
+        if text:
+            cv2.putText(img, text, (10, img.shape[0] - 15), cv2.FONT_HERSHEY_SIMPLEX, .6, (0, 0, 0), 4)
+            cv2.putText(img, text, (10, img.shape[0] - 15), cv2.FONT_HERSHEY_SIMPLEX, .6, (255, 255, 255), 1)
+        return img
 
     def close(self):
         self.cap.release()
