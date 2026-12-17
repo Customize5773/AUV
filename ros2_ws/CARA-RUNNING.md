@@ -115,3 +115,5 @@ Alur misi: MAGNET_ALIGN (melayang di atas drum, z −1,54) → MAGNET_LOWER (tur
 Run `evidence/magnet-1217b-a-pinger-91`: bola tertangkap ±3 s, misi DONE, skor 290,7 (target_reacquisition 60).
 Masih gagal satu cek: `accuracy_reference` — drift posisi DVL 0,37 m > batas 0,2 m (naik setelah detik ~200 saat kapal melaju 0,5 m/s);
 ini masalah estimator DVL misi panjang, bukan magnet. `a-pinger-91` satu-satunya kasus yang xy-nya dinilai.
+Tanpa DVL (kapal asli, `evidence/magnet-1217-nodvl-a-pinger-91`): ABORT `magnet_no_capture` — magnet turun 0,86 m di samping bola
+(radius tangkap 4 cm). Perlu penyelarasan visual di atas drum (kamera bawah) sebelum menurunkan kabel.
