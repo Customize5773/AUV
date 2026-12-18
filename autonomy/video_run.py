@@ -2,6 +2,7 @@ import argparse
 import glob
 import time
 
+from auv_autonomy.control import turn_step
 from auv_autonomy.pixhawk_link import HEADING_DEADBAND, NEUTRAL, stick, wrap
 
 AXES = {'maju': 'forward', 'samping': 'lateral', 'putar': 'yaw', 'putarw': 'yaw', 'naik': 'vertical', 'diam': None}  # putarw = putar stick berbasis waktu (cadangan tanpa kompas)
@@ -34,12 +35,9 @@ def turn(link, start, degrees, timeout, now=time.monotonic, sleep=time.sleep):
     True bila sampai (dalam deadband), False bila timeout."""
     end, done = now() + timeout, 0.
     while now() < end:
-        target = (start + min(degrees, done + 90)) % 360
+        target, done, finished = turn_step(start, degrees, done, link.get_heading(), HEADING_DEADBAND)
         link.steer(NEUTRAL, target)
-        err = abs(wrap(target - link.get_heading()))
-        if done + 90 < degrees and err < 20:
-            done += 90          # lanjut ke target berikutnya sebelum berhenti: tetap berputar ke kanan
-        elif done + 90 >= degrees and err <= HEADING_DEADBAND:
+        if finished:
             return True
         sleep(.05)
     return False
