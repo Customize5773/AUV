@@ -4,7 +4,7 @@ import time
 
 from auv_autonomy.pixhawk_link import HEADING_DEADBAND, NEUTRAL, stick, wrap
 
-AXES = {'maju': 'forward', 'samping': 'lateral', 'putar': 'yaw', 'naik': 'vertical', 'diam': None}
+AXES = {'maju': 'forward', 'samping': 'lateral', 'putar': 'yaw', 'putarw': 'yaw', 'naik': 'vertical', 'diam': None}  # putarw = putar stick berbasis waktu (cadangan tanpa kompas)
 DEFAULT = 'naik:-300:3,maju:300:8,putar:180:15,maju:300:8'  # putar:<derajat searah jarum jam>:<batas detik>
 MAX_LEVEL, MAX_STEP_S, MAX_TOTAL_S = 500, 30., 120.
 SWITCH_PIN, DEBOUNCE_S = 31, .2  # header 40-pin (BOARD): pin 31 -> GND saat ditekan, pull-up 10k ke 3.3V
@@ -104,7 +104,7 @@ def main():
 
     t = 0.
     for n, l, s, xyzr in plan:
-        print(f'{t:5.1f}-{t + s:5.1f} s  {n:7s} {l:+4d}  ' + (f'heading +{l}° searah jarum jam (maks {s:g} s)' if n == 'putar' else f'MANUAL_CONTROL x,y,z,r={xyzr} + tahan heading'))
+        print(f'{t:5.1f}-{t + s:5.1f} s  {n:7s} {l:+4d}  ' + (f'heading +{l}° searah jarum jam (maks {s:g} s)' if n == 'putar' else f'MANUAL_CONTROL x,y,z,r={xyzr}' + ('' if n == 'putarw' else ' + tahan heading')))
         t += s
     if a.no_prompt and not (a.wait_switch and a.send):
         ap.error('--no-prompt hanya boleh bersama --wait-switch --send')
@@ -141,6 +141,9 @@ def main():
                 ok = turn(link, heading, l, s)
                 heading = (heading + l) % 360
                 print(f'  putar {"selesai" if ok else "TIMEOUT"}: target {heading:.1f}°, terbaca {link.get_heading():.1f}°', flush=True)
+            elif n == 'putarw':
+                link.hold(xyzr, s)                      # cadangan: stick yaw berbasis waktu, tanpa kompas
+                heading = link.get_heading()            # lintasan pulang lurus di heading setelah putar
             else:
                 steer_for(link, xyzr, heading, s)
         print(f'{time.monotonic() - start:5.1f} s  selesai', flush=True)

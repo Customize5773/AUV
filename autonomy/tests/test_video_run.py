@@ -21,6 +21,7 @@ class T(unittest.TestCase):
         self.assertEqual(v.command('putar', 300, -100), (0, 300, 450, 0))  # putar CW lewat y (kalibrasi mixer)
         self.assertEqual(v.command('naik', -300, -100), (0, 0, 350, 0))    # langkah naik mengganti bias
         self.assertEqual(v.command('diam', 0, -100), (0, 0, 450, 0))
+        self.assertEqual(v.command('putarw', 300, 0), (0, 300, 500, 0))  # cadangan waktu: stick yaw lewat y
 
     def test_turn_is_clockwise_through_90_degree_targets(self):
         class Fake:

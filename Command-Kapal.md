@@ -93,6 +93,10 @@ M=naik:-300:3,maju:500:13,putar:180:20,maju:500:4,naik:300:4   # putar:<derajat 
 
 $VV video_run.py --steps $M                   # 1. simulasi: cetak timeline, motor diam
 $VV video_run.py --steps putar:180:20 --send     # 2. uji putar 180° kompas: cetak 'putar selesai' + heading target vs terbaca
+#    hasil uji 2: 'putar selesai' = OK | TIMEOUT baru sedikit berputar = naikkan HEADING_R_MAX (pixhawk_link.py, kini 200)
+#    | berosilasi / berputar terus = STOP (tanda/gain salah), lapor. Cadangan tanpa kompas: ganti putar:180:20 -> putarw:300:12
+#    Sebelum ke air: cek tanda kompas tanpa arm — putar kapal searah jarum jam dengan tangan, heading harus NAIK.
+#    Jalankan di tmux di Jetson (ssh putus tak menghentikan skrip); FS_PILOT_INPUT=2: perintah putus >3 s -> Pixhawk disarm.
 $VV video_run.py --steps $M --send            # 3. misi video (ketik 'jalankan')
 $VV video_run.py --wait-switch                            # 4. uji kabel switch pin 31: lepas=tunggu, tekan=terbaca
 $VV video_run.py --steps $M --wait-switch --send   # 5. misi mulai saat switch ditekan
