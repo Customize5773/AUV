@@ -138,3 +138,7 @@ Lanjutan 19 Des (tanpa DVL, semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,
   **coba ulang**: tak tertangkap 12 s → gulung, ukur ulang dari tinggi, turun lagi; maks 3 kali lalu `magnet_no_capture`.
 - `1219d`: 134 fix, kapal mandek 4 cm dari bola (toleransi 3 cm) → gain dekat target 0,8 → 2,0 (< 0,2 m). Belum teruji:
 - `1219e`: gagal lebih awal `payload_not_inside_selected_drum` (bola lepas di luar drum; variasi posisi tanpa DVL).
+- 3 run berulang (`magnet-1219-rep1..3`): rep2 **bola tertangkap magnet (2 cm) dan terangkat** → TO_SQUARE → ABORT `stale_sensors`
+  (skor 256, retensi ✔; penyelarasan 97 s); rep1 timeout di MAGNET_ALIGN (375 fix, tak pernah < 3 cm); rep3 `stale_sensors` di detik 22.
+  Berikutnya: (1) `stale_sensors` — cek apakah `nice 10` di sim_safe penyebabnya (uji `nice -n 0`); (2) penyelarasan lambat — catat
+  selisih kontroler di history untuk melihat kenapa tak mencapai 3 cm.
