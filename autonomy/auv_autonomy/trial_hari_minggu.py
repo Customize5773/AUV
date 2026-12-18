@@ -65,7 +65,7 @@ def stick(forward=0., lateral=0., yaw=0., vertical=0., limit=MAX_STICK):
 # ============================================================
 
 def read_gpio():
-    # Pin 31 HIGH = 1 (ARM); LOW = 0 (DISARM); gagal baca = 0. Kabel putus = HIGH = ARM!
+    # Aman-gagal: pin 31 tersambung GND = 1 (ARM); lepas/putus/gagal baca = 0 (OFF).
     return read_switch()
 
 
@@ -120,7 +120,7 @@ def wait_arm_switch():
     )
 
     print(
-        "Switch pin 31: LOW (tertutup ke GND) = DISARM | HIGH (terbuka) = ARM",
+        "Switch pin 31: lepas = SIAP | tersambung GND = ARM (aman-gagal)",
         flush=True
     )
 
