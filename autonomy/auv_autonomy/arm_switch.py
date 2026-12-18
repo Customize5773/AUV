@@ -1,11 +1,11 @@
 """Switch ARM di pin header 31 Jetson Orin NX (gpiochip0 line 106, PQ.06), aman-gagal.
 
-Switch menghubungkan pin 31 ke GND; pin memakai pull-up internal.
-  tersambung ke GND        -> 1 = ARM
-  lepas / kabel putus      -> 0 = OFF
-  gpioget gagal (3x)       -> 0 = OFF
-Jadi sambungan kendur atau putus menghentikan kapal, bukan menyalakannya.
-Nilai kembalian sama dengan konvensi skrip lama (1 = ARM, 0 = OFF), hanya arti fisiknya yang dibalik.
+Switch (biasa + magnet, seri) menghubungkan pin 31 ke GND; pull-up 10k eksternal ke 3.3V.
+  pin HIGH (switch terbuka)   -> 1 = ARM
+  pin LOW  (switch tertutup)  -> 0 = DISARM
+  gpioget gagal (3x)          -> 0 = DISARM
+PERINGATAN (diminta pengguna 18 Des): TIDAK aman-gagal. Kabel switch putus/lepas -> pull-up -> HIGH -> ARM.
+Periksa kabel sebelum tiap --send; kill switch fisik tetap dipegang.
 """
 import subprocess
 import time
@@ -15,8 +15,8 @@ GPIO_LINE = "106"
 
 
 def raw_to_switch(raw):
-    """Nilai mentah pin (pull-up) -> 1 = ARM bila pin ditarik ke GND, selain itu 0 = OFF."""
-    return 1 if raw == 0 else 0
+    """Nilai mentah pin -> 1 = ARM bila HIGH, 0 = DISARM bila LOW."""
+    return 1 if raw == 1 else 0
 
 
 def read_switch(retries=3):
@@ -36,7 +36,7 @@ def read_switch(retries=3):
 
 
 if __name__ == "__main__":
-    assert raw_to_switch(0) == 1 and raw_to_switch(1) == 0
+    assert raw_to_switch(1) == 1 and raw_to_switch(0) == 0
     while True:
-        print("ARM" if read_switch() else "OFF", flush=True)
+        print("ARM" if read_switch() else "DISARM", flush=True)
         time.sleep(0.5)
