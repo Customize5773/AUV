@@ -445,10 +445,10 @@ def test_magnet_pickup_lowers_captures_raises_then_heads_to_square():
     c.ball_fix,c.ball_fix_time=[22.6,15.,-1.96],1.  # bola terlihat tapi 60 cm: tetap di tinggi cari
     assert c.command((22.,15.,hover,0.),1.,{})[2]>0 and c.state=='MAGNET_ALIGN'
     c.ball_fix=[22.,15.,-1.96]
-    for t in (1.,2.,2.5):c.ball_fix_time=t;c.command((22.,15.,hover,0.),t,{})
+    c.ball_fix_time=1.;c.command((22.,15.,hover,0.),1.,{})  # fix valid & dekat: terkunci, turun ke hover
+    for t in (13.,14.,14.5):c.command((22.,15.,hover,0.),t,{})  # fix > 10 s (bola tertutup bayangan): tetap terkunci
     assert c.state=='MAGNET_LOWER' and c.magnet_on
-    c.ball_fix_time=3.
-    c.command((22.,15.,hover,0.),3.,{})
+    c.command((22.,15.,hover,0.),15.,{})
     assert abs(c.winch-(hover-.1+1.94+.01))<1e-9  # dari dasar hull ke puncak bola +1 cm
     c.command((22.,15.,hover,0.),4.,{'magnet_attached':True})
     assert c.state=='MAGNET_RAISE'
@@ -461,8 +461,13 @@ def test_magnet_pickup_lowers_captures_raises_then_heads_to_square():
 def test_magnet_pickup_aborts_on_no_capture_or_lost_ball():
     c=ArenaController(extended=True,edition='2027',physical=True)
     c.acquisition_goal=[22.,15.];c.started=0.;c.state,c.since='MAGNET_LOWER',0.
-    c.command((22.,15.,-1.54,0.),26.,{})
-    assert (c.state,c.reason)==('ABORT','magnet_no_capture')
+    c.ball_fix,c.ball_fix_time=[22.,15.,-1.96],20.;c.magnet_on=True
+    c.command((22.,15.,-1.54,0.),13.,{})  # tak tertangkap: gulung, ukur ulang dari tinggi (bola bisa menggelinding)
+    assert (c.state,c.reason,c.magnet_on,c.winch,c.magnet_locked)==('MAGNET_ALIGN','magnet_retry',False,0.,False)
+    assert c.command((22.,15.,-1.54,0.),13.5,{})[2]>0  # fix lama dibuang -> naik ke tinggi cari
+    for k in (1,2):
+        c.state,c.since='MAGNET_LOWER',100.*k;c.command((22.,15.,-1.54,0.),100.*k+13,{})
+    assert (c.state,c.reason)==('ABORT','magnet_no_capture')  # maksimal 3 percobaan
     c=ArenaController(extended=True,edition='2027',physical=True)
     c.acquisition_goal=[22.,15.];c.started=0.;c.state,c.since='MAGNET_RAISE',0.
     c.command((22.,15.,-1.54,0.),1.,{'winch_length':.2})

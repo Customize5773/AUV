@@ -107,6 +107,7 @@ class ArenaController:
         self.ball_fix_count=0
         self.ball_fix=None
         self.spiral,self.spiral_t=0.,None
+        self.magnet_locked,self.magnet_tries=False,0
         self.acquisition_goal=None
         # Bukti onboard dari pose estimasi; bukan dari referee.
         window=(-2.05,-.45) if edition=='2027' else (floor_z(16.),floor_z(16.)+1.)
@@ -235,8 +236,12 @@ class ArenaController:
             goal=(self.acquisition_goal[0]+r*math.cos(self.spiral),self.acquisition_goal[1]+r*math.sin(self.spiral))
         dx,dy=goal[0]-x,goal[1]-y
         if self.state=='MAGNET_ALIGN':
-            if not (fresh and math.hypot(dx,dy)<.1):hover=MAGNET_SEARCH_Z
-            if fresh and math.hypot(dx,dy)<.03 and abs(z-hover)<.03:
+            # Kunci: sekali turun karena fix valid, tetap di hover walau fix menua (tepat di atas bola, kamera tak melihatnya;
+            # 19 Des: kapal 3 cm di atas bola naik lagi saat fix > 10 s). Lepas kunci hanya bila fix baru jauh (> 0,3 m).
+            if fresh and math.hypot(dx,dy)<.1:self.magnet_locked=True
+            elif math.hypot(dx,dy)>.3:self.magnet_locked=False
+            if not self.magnet_locked:hover=MAGNET_SEARCH_Z
+            if self.magnet_locked and math.hypot(dx,dy)<.03 and abs(z-hover)<.03:
                 if self.aligned_since is None:self.aligned_since=t
                 if t-self.aligned_since>1.:
                     self.magnet_on=True;self.change('MAGNET_LOWER',t)
@@ -247,8 +252,13 @@ class ArenaController:
             # Ujung magnet ke puncak bola di dasar drum (+1 cm tekan); panjang dari kedalaman hull saat ini.
             self.winch=max(0.,z+MAGNET_WINCH_Z-(-2.+.06))+.01
             if sensed.get('magnet_attached'):self.change('MAGNET_RAISE',t)
-            elif t-self.since>25:
-                self.change('ABORT',t,'magnet_no_capture');return zero
+            elif t-self.since>12:
+                # Bola bisa menggelinding di dasar drum (19 Des sim: 3,5 mm/s) setelah fix terakhir: ukur ulang dari tinggi.
+                self.magnet_tries+=1
+                if self.magnet_tries>=3:
+                    self.change('ABORT',t,'magnet_no_capture');return zero
+                self.magnet_on,self.winch,self.magnet_locked,self.ball_fix_time=False,0.,False,-math.inf
+                self.aligned_since=None;self.change('MAGNET_ALIGN',t,'magnet_retry')
         elif self.state=='MAGNET_RAISE':
             self.winch=0.
             if not sensed.get('magnet_attached'):
@@ -258,7 +268,9 @@ class ArenaController:
             if t-self.since>15:
                 self.change('ABORT',t,'magnet_raise_timeout');return zero
         c,sn=math.cos(yaw),math.sin(yaw)
-        return (max(-.12,min(.12,(dx*c+dy*sn)*.8)),max(-.12,min(.12,(-dx*sn+dy*c)*.8)),
+        # ponytail: gain lebih tinggi dekat target; 0,8 x 4 cm terlalu kecil untuk thruster (19 Des: mandek 4 cm). PID bila berosilasi.
+        k=2. if math.hypot(dx,dy)<.2 else .8
+        return (max(-.12,min(.12,(dx*c+dy*sn)*k)),max(-.12,min(.12,(-dx*sn+dy*c)*k)),
                 max(-.12,min(.12,(hover-z)*1.5)),0.)
 
     def command(self, pose, t, sensed):
