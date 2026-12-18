@@ -62,6 +62,13 @@ ssh -t auv-wifi "cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.p
 
 ## 5. Uji otomatis (hasil ke JSON)
 
+**Laptop ini tanpa swap dan pernah crash saat Gazebo jalan (19 Des).** Bungkus tiap uji dengan `tools/sim_safe.sh`:
+semua proses simulasi dibatasi 7 GB RAM (`SIM_MEM`), `nice 10`, dan dihentikan bila RAM tersedia laptop < 2 GB
+(`SIM_MINFREE_MB`). Hanya satu simulator sekaligus. Puncak RAM dicetak di akhir.
+```bash
+bash tools/sim_safe.sh bash tools/ros.sh python tools/check_arena.py ...      # sama untuk check_reliability.py
+```
+
 ```bash
 run=$(mktemp -d evidence/qual-XXXXXX)
 bash tools/ros.sh python tools/check_qualification.py --edition 2027 --vehicle-model dynamic --gui --pov --lane 1 --output $run/check.json   # kualifikasi + GUI
@@ -124,3 +131,10 @@ Perbaikan 18 Des (tanpa DVL):
 - Estimator: arus terestimasi kini hanya diintegrasikan ≤10 s setelah koreksi landmark terakhir (`DRIFT_HOLD`); sebelumnya arus palsu
   0,02 m/s menggeser kerangka 3 m selama hover. `a-current` (arus 2 cm/s) tetap lulus (`evidence/drifthold-1218-a-current`).
 - Run `magnet-1218e`: 29 fix bola, kapal berhenti tepat di atas bola (selisih 2 cm) tapi tak turun karena fix basi → diperbaiki di atas.
+Lanjutan 19 Des (tanpa DVL, semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB):
+- `1219b`: kapal 3 cm di atas bola, turun, lalu naik lagi karena fix > 10 s → **kunci**: sekali turun karena fix valid, tetap di hover
+  (lepas kunci hanya bila fix baru > 0,3 m).
+- `1219c`: magnet menyala, kabel turun, terdekat 5,4 cm (radius tangkap 4 cm): **bola menggelinding 3,5 mm/s di dasar drum** →
+  **coba ulang**: tak tertangkap 12 s → gulung, ukur ulang dari tinggi, turun lagi; maks 3 kali lalu `magnet_no_capture`.
+- `1219d`: 134 fix, kapal mandek 4 cm dari bola (toleransi 3 cm) → gain dekat target 0,8 → 2,0 (< 0,2 m). Belum teruji:
+- `1219e`: gagal lebih awal `payload_not_inside_selected_drum` (bola lepas di luar drum; variasi posisi tanpa DVL).
