@@ -112,10 +112,12 @@ class T(unittest.TestCase):
             p.close()
         link.mav.set_attitude_target_send.assert_not_called()
         link.mav.set_position_target_global_int_send.assert_not_called()
-        x, _, z, r = last
+        x, y, z, r = last
         self.assertEqual(x, 100)
         self.assertLess(z, 500)   # terlalu dangkal -> turun
-        self.assertGreater(r, 0)  # target di kanan -> putar kanan
+        yaw_ch = y if pixhawk_link.Y_FROM[0] == 'yaw' else r
+        self.assertGreater(yaw_ch * (pixhawk_link.Y_FROM[1] if pixhawk_link.Y_FROM[0] == 'yaw' else pixhawk_link.R_FROM[1]), 0)  # kanan -> putar kanan di kanal yaw mixer
+        self.assertEqual(r if yaw_ch is y else y, 0)  # tidak bocor ke geser samping
 
     def test_outer_loop_signs_and_deadband(self):
         self.assertEqual(depth_stick(.02), 500)

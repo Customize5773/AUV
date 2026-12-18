@@ -83,23 +83,23 @@ Level adalah kekuatan perintah gerak, seperti seberapa jauh joystick didorong. S
 − = mundur, geser kiri, putar berlawanan jarum jam, atau turun.
 
 maju:300 → x = 300.
-putar:300 → y = 300 (sumbu ditukar sesuai kalibrasi mixer).
+putar:180:20 → putar 180° searah jarum jam berbasis kompas (target per 90°, batas 20 s); koreksi heading lewat kanal y (mixer). `maju` ikut menahan heading.
 naik:-300 → z = 500 + (−300 / 2) = 350. Untuk sumbu vertikal, 500 adalah netral.
 Karena mixer membagi perintah ke beberapa motor, level 300 hanya menghasilkan selisih kecil di tiap motor. Contohnya tadi: motor 5 dan 6 hanya mendapat sekitar ±26 µs dari netral 1500, sehingga belum berputar. Baru di level 500 semua motor vertikal berputar.
 
 ```bash
 VV=~/AUV/.venv-vehicle/bin/python; cd ~/AUV/autonomy
-M=naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4
+M=naik:-300:3,maju:500:13,putar:180:20,maju:500:4,naik:300:4   # putar:<derajat searah jarum jam>:<batas detik>, berbasis kompas
 
 $VV video_run.py --steps $M                   # 1. simulasi: cetak timeline, motor diam
-$VV video_run.py --steps putar:300:12 --down 0 --send     # 2. kalibrasi putar 180° (ubah detik; 6 s = ~90°)
+$VV video_run.py --steps putar:180:20 --send     # 2. uji putar 180° kompas: cetak 'putar selesai' + heading target vs terbaca
 $VV video_run.py --steps $M --send            # 3. misi video (ketik 'jalankan')
 $VV video_run.py --wait-switch                            # 4. uji kabel switch pin 31: lepas=tunggu, tekan=terbaca
 $VV video_run.py --steps $M --wait-switch --send   # 5. misi mulai saat switch ditekan
 
 # fix
 cd ~/AUV/autonomy
-M=naik:-500:3,maju:500:13,putar:300:12,maju:500:4,naik:500:4
+M=naik:-500:3,maju:500:13,putar:180:20,maju:500:4,naik:500:4
 $VV video_run.py --steps $M --down 0 --send
 
 # autostart saat boot (sekali per boot, tunggu switch). Langkah ada di ExecStart autonomy/auv-video.service
@@ -114,7 +114,7 @@ Gazebo (laptop), lihat urutan sebelum ke kolam:
 ```bash
 cd ~/AUV/ros2_ws && bash tools/ros.sh launch sauvc_sim arena.launch.py vehicle_model:=dynamic perception:=false
 # terminal lain:
-cd ~/AUV/ros2_ws && bash tools/ros.sh python tools/video_run_sim.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --switch-after 5
+cd ~/AUV/ros2_ws && bash tools/ros.sh python tools/video_run_sim.py --steps naik:-300:3,maju:500:13,putar:180:12,maju:500:4,naik:300:4 --switch-after 5
 ```
 
 Kapal asli + Gazebo bersamaan (laptop; Gazebo meniru tiap langkah yang dicetak kapal, ikut menunggu switch):
@@ -122,7 +122,7 @@ Kapal asli + Gazebo bersamaan (laptop; Gazebo meniru tiap langkah yang dicetak k
 ```bash
 cd ~/AUV/ros2_ws && bash tools/ros.sh launch sauvc_sim arena.launch.py vehicle_model:=dynamic perception:=false
 # terminal lain (ketik 'jalankan' di sini):
-cd ~/AUV/ros2_ws && ssh -t auv-wifi 'cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.py --steps naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4 --send' | bash tools/ros.sh python tools/video_run_sim.py --follow
+cd ~/AUV/ros2_ws && ssh -t auv-wifi 'cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.py --steps naik:-300:3,maju:500:13,putar:180:20,maju:500:4,naik:300:4 --send' | bash tools/ros.sh python tools/video_run_sim.py --follow
 ```
 
 ## 3c. Log uji ALT_HOLD (otomatis)

@@ -338,10 +338,15 @@ class PixhawkLink:
                                 self.depth_z_min, self.depth_z_max)
 
         if heading_target is not None:
-            r = 0
+            turn = 0
             if yaw is not None and now - yaw_time < SENSOR_STALE_S:
-                r = heading_stick(wrap(heading_target - yaw), self.heading_deadband,
-                                  self.heading_kp, self.heading_r_max)
+                turn = heading_stick(wrap(heading_target - yaw), self.heading_deadband,
+                                     self.heading_kp, self.heading_r_max)
+            # Kanal yaw mengikuti kalibrasi mixer (Y_FROM/R_FROM), sama seperti stick(); dulu selalu r = geser samping.
+            if Y_FROM[0] == 'yaw':
+                y = Y_FROM[1] * turn
+            else:
+                r = R_FROM[1] * turn
 
         # Perubahan z dibatasi lajunya (tanpa lompatan stick ke ALT_HOLD); netral tetap langsung.
         self._z_sent = 500.0 if z == 500 else slew(self._z_sent, z, self.depth_slew * period)
@@ -457,6 +462,12 @@ class PixhawkLink:
 
         self.check_alt_hold()
         self._set(heading_target=float(heading_deg))
+
+    def steer(self, xyzr, heading_deg):
+        """Stick xyzr (mis. maju) + tahan heading_deg; kanal yaw dari xyzr diganti loop heading."""
+
+        self.check_alt_hold()
+        self._set(tuple(xyzr), heading_target=float(heading_deg) % 360)
 
     def clear_targets(self):
         self._set(depth_target=None, heading_target=None)

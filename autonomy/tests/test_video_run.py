@@ -10,10 +10,10 @@ import video_run as v  # noqa: E402
 
 class T(unittest.TestCase):
     def test_parse_default(self):
-        self.assertEqual(v.parse(v.DEFAULT), [('naik', -300, 3.), ('maju', 300, 8.), ('putar', 300, 6.), ('maju', 300, 8.)])
+        self.assertEqual(v.parse(v.DEFAULT), [('naik', -300, 3.), ('maju', 300, 8.), ('putar', 180, 15.), ('maju', 300, 8.)])
 
     def test_limits(self):
-        for bad in ('maju:501:1', 'maju:100:0', 'maju:100:31', 'terbang:1:1', 'maju:100:30,maju:100:30,maju:100:30,maju:100:30,maju:100:1'):
+        for bad in ('maju:501:1', 'putar:-90:5', 'putar:400:5', 'maju:100:0', 'maju:100:31', 'terbang:1:1', 'maju:100:30,maju:100:30,maju:100:30,maju:100:30,maju:100:1'):
             with self.assertRaises(ValueError): v.parse(bad)
 
     def test_command_keeps_down_bias(self):
@@ -21,6 +21,18 @@ class T(unittest.TestCase):
         self.assertEqual(v.command('putar', 300, -100), (0, 300, 450, 0))  # putar CW lewat y (kalibrasi mixer)
         self.assertEqual(v.command('naik', -300, -100), (0, 0, 350, 0))    # langkah naik mengganti bias
         self.assertEqual(v.command('diam', 0, -100), (0, 0, 450, 0))
+
+    def test_turn_is_clockwise_through_90_degree_targets(self):
+        class Fake:
+            yaw, targets = 350., []
+            def steer(self, xyzr, h): self.targets.append(h); self.yaw = (self.yaw + max(-10, min(10, v.wrap(h - self.yaw)))) % 360
+            def get_heading(self): return self.yaw
+        f, t = Fake(), [0.]
+        self.assertTrue(v.turn(f, 350., 180, 30, now=lambda: t[0], sleep=lambda d: t.__setitem__(0, t[0] + d)))
+        self.assertEqual(sorted(set(round(h) for h in f.targets)), [80, 170])  # 350+90, 350+180: lewat kanan
+        self.assertLessEqual(abs(v.wrap(170 - f.yaw)), v.HEADING_DEADBAND)
+        f.yaw = 0.; t[0] = 0.
+        self.assertFalse(v.turn(Fake(), 0., 180, .2, now=lambda: t[0], sleep=lambda d: t.__setitem__(0, t[0] + 1)))
 
     def test_wait_switch_debounce(self):
         seq = iter([1, 0, 1] + [0] * 100); n = []
