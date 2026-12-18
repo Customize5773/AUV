@@ -2,10 +2,10 @@ import argparse
 import glob
 import time
 
-from auv_autonomy.pixhawk_link import NEUTRAL, stick
+from auv_autonomy.pixhawk_link import HEADING_DEADBAND, NEUTRAL, stick, wrap
 
 AXES = {'maju': 'forward', 'samping': 'lateral', 'putar': 'yaw', 'naik': 'vertical', 'diam': None}
-DEFAULT = 'naik:-300:3,maju:300:8,putar:300:6,maju:300:8'
+DEFAULT = 'naik:-300:3,maju:300:8,putar:180:15,maju:300:8'  # putar:<derajat searah jarum jam>:<batas detik>
 MAX_LEVEL, MAX_STEP_S, MAX_TOTAL_S = 500, 30., 120.
 SWITCH_PIN, DEBOUNCE_S = 31, .2  # header 40-pin (BOARD): pin 31 -> GND saat ditekan, pull-up 10k ke 3.3V
 
@@ -29,6 +29,28 @@ def gpio_reader(pin=SWITCH_PIN):
     return lambda: GPIO.input(pin)
 
 
+def turn(link, start, degrees, timeout, now=time.monotonic, sleep=time.sleep):
+    """Putar searah jarum jam `degrees` dari heading `start` lewat target per 90° (jalur terpendek selalu ke kanan).
+    True bila sampai (dalam deadband), False bila timeout."""
+    end, done = now() + timeout, 0.
+    while now() < end:
+        target = (start + min(degrees, done + 90)) % 360
+        link.steer(NEUTRAL, target)
+        err = abs(wrap(target - link.get_heading()))
+        if done + 90 < degrees and err < 20:
+            done += 90          # lanjut ke target berikutnya sebelum berhenti: tetap berputar ke kanan
+        elif done + 90 >= degrees and err <= HEADING_DEADBAND:
+            return True
+        sleep(.05)
+    return False
+
+
+def steer_for(link, xyzr, heading, seconds, now=time.monotonic, sleep=time.sleep):
+    end = now() + seconds
+    while now() < end:
+        link.steer(xyzr, heading); sleep(.05)
+
+
 def parse(text):
     """'gerak:level:detik,...' -> [(gerak, level, detik)]. Nilai di luar batas ditolak."""
     steps = []
@@ -37,6 +59,7 @@ def parse(text):
         level, seconds = int(level), float(seconds)
         if name not in AXES: raise ValueError(f'gerak {name!r} harus salah satu {list(AXES)}')
         if abs(level) > MAX_LEVEL: raise ValueError(f'level {level} di luar -{MAX_LEVEL}..{MAX_LEVEL}')
+        if name == 'putar' and not 0 < level <= 360: raise ValueError(f'putar {level}: derajat searah jarum jam 1..360')
         if not 0 < seconds <= MAX_STEP_S: raise ValueError(f'durasi {seconds} di luar 0..{MAX_STEP_S} s')
         steps.append((name, level, seconds))
     if sum(s for *_, s in steps) > MAX_TOTAL_S: raise ValueError(f'total lebih dari {MAX_TOTAL_S} s')
@@ -81,7 +104,7 @@ def main():
 
     t = 0.
     for n, l, s, xyzr in plan:
-        print(f'{t:5.1f}-{t + s:5.1f} s  {n:7s} {l:+4d}  MANUAL_CONTROL x,y,z,r={xyzr}')
+        print(f'{t:5.1f}-{t + s:5.1f} s  {n:7s} {l:+4d}  ' + (f'heading +{l}° searah jarum jam (maks {s:g} s)' if n == 'putar' else f'MANUAL_CONTROL x,y,z,r={xyzr} + tahan heading'))
         t += s
     if a.no_prompt and not (a.wait_switch and a.send):
         ap.error('--no-prompt hanya boleh bersama --wait-switch --send')
@@ -110,10 +133,16 @@ def main():
             link.set_depth_target(a.depth_target)
 
         start = time.monotonic()
-        
+        heading = link.get_heading()  # arah lintasan pergi; pulang = +180 setelah putar
+        print(f'heading awal {heading:.1f}°', flush=True)
         for n, l, s, xyzr in plan:
-            print(f'{time.monotonic() - start:5.1f} s  mulai {n} {l:+d} selama {s} s', flush=True)
-            link.hold(xyzr, s)
+            print(f'{time.monotonic() - start:5.1f} s  mulai {n} {l:+d} ({"derajat, batas" if n == "putar" else "selama"} {s} s)', flush=True)
+            if n == 'putar':
+                ok = turn(link, heading, l, s)
+                heading = (heading + l) % 360
+                print(f'  putar {"selesai" if ok else "TIMEOUT"}: target {heading:.1f}°, terbaca {link.get_heading():.1f}°', flush=True)
+            else:
+                steer_for(link, xyzr, heading, s)
         print(f'{time.monotonic() - start:5.1f} s  selesai', flush=True)
     except KeyboardInterrupt:
         print('Ctrl-C: berhenti', flush=True)
