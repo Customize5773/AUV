@@ -234,8 +234,4 @@ Catatan kalibrasi (10 Des 2026): firmware `CUSTOM_7T` menukar sumbu sway/yaw; di
 `autonomy/auv_autonomy/pixhawk_link.py` (`Y_FROM, R_FROM`). Motor N = MAIN OUT N.
 
 
-cd ~/AUV/autonomy && ~/AUV/vision-test/.venv-jetson/bin/python run.py --send \
-  --device udpin:127.0.0.1:14551 \
-  --engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v1 --threshold 0.5 --view 8080
-
-  $VJ run.py --view 8090 --send --device udpin:127.0.0.1:14551 --engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v2 --threshold 0.5
+cd ~/AUV/autonomy && ~/AUV/vision-test/.venv-jetson/bin/python run.py --view 8090 --send --device udpin:127.0.0.1:14551 --engine ~/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v2 --threshold 0.5
