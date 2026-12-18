@@ -34,7 +34,7 @@ LOG_INTERVAL = 0.5
 # ============================================================
 
 def read_button():
-    # Aman-gagal: pin 31 tersambung GND = 1 (ARM); lepas/putus/gagal baca = 0 (OFF).
+    # Pin 31 HIGH = 1 (ARM); LOW = 0 (DISARM); gagal baca = 0. Kabel putus = HIGH = ARM!
     return read_switch()
 
 
@@ -66,7 +66,7 @@ def check_disarm(link):
 
 def wait_arm_switch():
     print("\n=== MENUNGGU ARM ===", flush=True)
-    print("Switch pin 31: tersambung GND = ARM | lepas = OFF (aman-gagal)", flush=True)
+    print("Switch pin 31: HIGH (terbuka) = ARM | LOW (tertutup ke GND) = DISARM", flush=True)
 
     while read_button() != 0:
         time.sleep(POLL_INTERVAL)

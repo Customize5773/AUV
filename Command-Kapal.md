@@ -94,7 +94,7 @@ M=naik:-300:3,maju:500:13,putar:300:12,maju:500:4,naik:300:4
 $VV video_run.py --steps $M                   # 1. simulasi: cetak timeline, motor diam
 $VV video_run.py --steps putar:300:12 --down 0 --send     # 2. kalibrasi putar 180° (ubah detik; 6 s = ~90°)
 $VV video_run.py --steps $M --send            # 3. misi video (ketik 'jalankan')
-$VV video_run.py --wait-switch                            # 4. uji kabel switch pin 31: lepas=tunggu, tekan=terbaca
+$VV video_run.py --wait-switch                            # 4. uji kabel switch pin 31: LOW=tunggu, HIGH=terbaca
 $VV video_run.py --steps $M --wait-switch --send   # 5. misi mulai saat switch ditekan
 
 # fix
@@ -155,7 +155,7 @@ Bandingkan baris "stabilitas (SD)" `tlog_report.py` antar-run: SD roll/pitch/dep
 
 ## 3e. Uji kolam: ALT_HOLD netral + ikut gate (kamera)
 Kill switch dipegang, satu orang di tepi kolam. Kapal di air, gate kualifikasi di depan ±2–4 m. Tidak ada orang tepat di depan kamera.
-Switch pin 31 pada semua `--send`: ketik `jalankan`, switch OFF, lalu ON = ARM. OFF = netral + DISARM.
+Switch pin 31 pada semua `--send`: ketik `jalankan`, switch OFF, lalu ON = ARM. OFF = netral + DISARM. Pin 31: HIGH = ARM, LOW = DISARM — kabel putus terbaca ARM, cek kabel dulu!
 `run.py` jalan **tanpa batas waktu** (kecuali `--seconds N`) sampai switch OFF / Ctrl-C, dan selalu merekam `~/AUV/logs/run-<waktu>.mp4` (kamera + kotak + perintah, 960×540, 10 fps waktu nyata; `--no-record` untuk mematikan). Salin ke laptop: `scp auv-wifi:AUV/logs/run-*.mp4 ~/AUV/logs/`.
 ```bash
 # Jetson, sekali sebelum uji
@@ -216,7 +216,7 @@ Cek switch dan link Pixhawk (jangan jalankan bersamaan dengan skrip uji/misi):
 
 ```bash
 cd ~/AUV/autonomy
-python3 auv_autonomy/arm_switch.py     # gerakkan switch pin 31: GND = ARM, lepas = OFF; Ctrl+C untuk berhenti
+python3 auv_autonomy/arm_switch.py     # gerakkan switch pin 31: HIGH (terbuka) = ARM, LOW (GND) = DISARM; Ctrl+C untuk berhenti
 python3 heartbeat_test.py              # HEARTBEAT + mode terbaca; Ctrl+C untuk berhenti
 ```
 
