@@ -116,4 +116,11 @@ Run `evidence/magnet-1217b-a-pinger-91`: bola tertangkap ±3 s, misi DONE, skor 
 Masih gagal satu cek: `accuracy_reference` — drift posisi DVL 0,37 m > batas 0,2 m (naik setelah detik ~200 saat kapal melaju 0,5 m/s);
 ini masalah estimator DVL misi panjang, bukan magnet. `a-pinger-91` satu-satunya kasus yang xy-nya dinilai.
 Tanpa DVL (kapal asli, `evidence/magnet-1217-nodvl-a-pinger-91`): ABORT `magnet_no_capture` — magnet turun 0,86 m di samping bola
-(radius tangkap 4 cm). Perlu penyelarasan visual di atas drum (kamera bawah) sebelum menurunkan kabel.
+(radius tangkap 4 cm).
+Perbaikan 18 Des (tanpa DVL):
+- Penyelarasan visual: MAGNET_ALIGN mencari bola dari z −1,09 (kamera bawah ~0,75 m di atas bola, bola ±24 px; detektor min 18 px —
+  dari z −0,6 bola terlalu kecil) dengan spiral ≤1,2 m di sekitar perkiraan drum; turun ke hover hanya bila fix kamera bawah <10 cm.
+  Fix ≤10 s tetap dipakai karena bayangan kapal menutup bola saat tepat di atasnya.
+- Estimator: arus terestimasi kini hanya diintegrasikan ≤10 s setelah koreksi landmark terakhir (`DRIFT_HOLD`); sebelumnya arus palsu
+  0,02 m/s menggeser kerangka 3 m selama hover. `a-current` (arus 2 cm/s) tetap lulus (`evidence/drifthold-1218-a-current`).
+- Run `magnet-1218e`: 29 fix bola, kapal berhenti tepat di atas bola (selisih 2 cm) tapi tak turun karena fix basi → diperbaiki di atas.
