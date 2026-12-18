@@ -48,7 +48,7 @@ class T(unittest.TestCase):
     def test_done_and_abort_are_neutral(self):
         q = Qualifier(leg_s=5.)
         cmd, h = q.step([], 0., 100., 0.)
-        self.assertGreater(cmd.forward, 0); self.assertEqual(h, 100.)
+        self.assertGreater(cmd.forward, 0); self.assertIsNone(h)  # lurus = stick saja, ArduSub menahan heading
         cmd, h = q.step([], 0., 100., 6.)
         self.assertEqual((q.state, cmd.forward, h), ('ABORT', 0., None))
 

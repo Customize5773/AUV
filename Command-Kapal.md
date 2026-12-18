@@ -42,7 +42,7 @@ $VV video_run.py --steps $M --wait-switch --send  # 3b. sama, mulai saat switch 
 ```
 
 - Langkah `gerak:level:detik`: `maju`, `samping`, `naik` (− = turun), `diam`; level −500…500 (500 = netral+100 µs; level 300 terlalu lemah untuk motor vertikal).
-- `putar:<derajat>:<batas detik>` = putar **searah jarum jam berbasis kompas**; `maju`/`naik` menahan heading. Cadangan tanpa kompas: `putarw:300:12` (berbasis waktu).
+- `maju`/`naik` = stick saja, **persis joystick QGC** (ArduSub ALT_HOLD menahan kedalaman + heading). `putar:<derajat>:<batas detik>` = satu-satunya yang memakai loop heading Jetson (kompas, searah jarum jam). Cadangan tanpa kompas: `putarw:300:12`.
 - Sebelum ke air: putar kapal searah jarum jam dengan tangan → heading harus **naik**.
 - Hasil langkah 2: `putar selesai` = OK · TIMEOUT dan baru sedikit berputar → naikkan `HEADING_R_MAX` (`pixhawk_link.py`, kini 200) · berosilasi / berputar terus → **STOP**, lapor.
 
