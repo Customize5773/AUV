@@ -17,6 +17,7 @@ PICKUP_RIM_CLEARANCE=.04-PICKUP_Z+HULL_MIN[2]-.32
 MAGNET_WINCH_Z = HULL_MIN[2]   # sama dengan kWinchZ di contact_monitor.cc
 MAGNET_MAX = .6                # panjang kabel maksimum (kWinchMax)
 MAGNET_HOVER = .04             # dasar hull di atas bibir drum saat ambil ulang (knob kalibrasi)
+MAGNET_SEARCH_Z = -1.09        # kamera bawah ~0,75 m di atas bola: bola 4 cm ~24 px (detektor min 18 px); knob kalibrasi
 # Kabel yang dibutuhkan: dasar hull (bibir+hover) ke puncak bola di dasar drum (pusat 4 cm + jari-jari 2 cm).
 MAGNET_REACH = MAGNET_MAX-(.32+MAGNET_HOVER-.06)
 COMPACT_SPLIT_Z = .075

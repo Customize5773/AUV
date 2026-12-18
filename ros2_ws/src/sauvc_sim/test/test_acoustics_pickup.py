@@ -440,8 +440,14 @@ def test_magnet_pickup_lowers_captures_raises_then_heads_to_square():
     c.acquisition_goal=[22.,15.];c.started=0.
     hover=-2.+.32+.04+.1
     c.state,c.since='MAGNET_ALIGN',0.
-    for t in (1.,2.,2.5):c.command((22.,15.,hover,0.),t,{})
+    out=c.command((22.,15.,hover,0.),.5,{})  # belum ada fix kamera bawah: naik ke tinggi cari
+    assert c.state=='MAGNET_ALIGN' and not c.magnet_on and out[2]>0
+    c.ball_fix,c.ball_fix_time=[22.6,15.,-1.96],1.  # bola terlihat tapi 60 cm: tetap di tinggi cari
+    assert c.command((22.,15.,hover,0.),1.,{})[2]>0 and c.state=='MAGNET_ALIGN'
+    c.ball_fix=[22.,15.,-1.96]
+    for t in (1.,2.,2.5):c.ball_fix_time=t;c.command((22.,15.,hover,0.),t,{})
     assert c.state=='MAGNET_LOWER' and c.magnet_on
+    c.ball_fix_time=3.
     c.command((22.,15.,hover,0.),3.,{})
     assert abs(c.winch-(hover-.1+1.94+.01))<1e-9  # dari dasar hull ke puncak bola +1 cm
     c.command((22.,15.,hover,0.),4.,{'magnet_attached':True})

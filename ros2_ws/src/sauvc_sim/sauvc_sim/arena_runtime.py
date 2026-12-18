@@ -25,6 +25,7 @@ from sauvc_sim.acoustics import AcousticTracker
 from sauvc_sim.rules2027 import to_local
 
 ANCHOR_GAIN=.05  # per frame kamera; tinggi = cepat ikut landmark, rendah = tahan noise jarak
+DRIFT_HOLD=10.  # s: integrasi arus berhenti bila tak ada landmark selama ini
 DRIFT_GAIN=.003  # per frame kamera (1/s): estimasi kecepatan arus dari selisih landmark
 
 
@@ -73,6 +74,7 @@ class ArenaRuntime(Node):
         self.calibration_ready=False
         self.state_source=''
         self.drift=[0.,0.];self.odom_stamp=None  # arus terestimasi (m/s, frame lokal)
+        self.innovation_stamp=-math.inf
         self.offset=[0.,0.]  # koreksi landmark ke posisi dead-reckoning (frame lokal)
         self.calibration_started_wall=None
         self.start_wall=time.monotonic()
@@ -162,7 +164,9 @@ class ArenaRuntime(Node):
         if self.edition=='2027':self.pose=to_local(self.pose)
         if self.ctrl.anchor:
             stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
-            if self.odom_stamp is not None and 0<stamp-self.odom_stamp<.5:
+            # ponytail: arus hanya diintegrasikan ≤DRIFT_HOLD s setelah landmark terakhir; tanpa koreksi, arus palsu
+            # menggeser kerangka (17 Des: 0,02 m/s × 150 s hover = 3 m). Filter Kalman kalau arus nyata lama tak terlihat.
+            if self.odom_stamp is not None and 0<stamp-self.odom_stamp<.5 and stamp-self.innovation_stamp<DRIFT_HOLD:
                 for i in (0,1):self.offset[i]+=self.drift[i]*(stamp-self.odom_stamp)
             self.odom_stamp=stamp
             self.pose=(self.pose[0]+self.offset[0],self.pose[1]+self.offset[1],*self.pose[2:])
@@ -202,6 +206,7 @@ class ArenaRuntime(Node):
             if pose:
                 innovations=self.ctrl.observe(packet,pose)
                 if self.ctrl.anchor and innovations:
+                    self.innovation_stamp=stamp
                     # ponytail: gain tetap (alfa); filter Kalman/estimasi arus kalau koreksi ini kurang.
                     for i in (0,1):
                         e=sum(v[i] for v in innovations)/len(innovations)

@@ -4,7 +4,7 @@ import numpy as np
 from sauvc_sim.camera_geometry import CameraModel, to_world
 from sauvc_sim.geometry import wrap
 from sauvc_sim.geometry import floor_z_2026 as floor_z
-from sauvc_sim.vehicle_geometry import PICKUP_X, PICKUP_Z, MAGNET_REACH, MAGNET_HOVER, MAGNET_WINCH_Z
+from sauvc_sim.vehicle_geometry import PICKUP_X, PICKUP_Z, MAGNET_REACH, MAGNET_HOVER, MAGNET_WINCH_Z, MAGNET_SEARCH_Z
 from sauvc_sim.vehicle_geometry import HULL_SIZE, COMPACT_RADIUS, COMPACT_CAMERA_TILT, COMPACT_RIM_CLEARANCE, PICKUP_RIM_CLEARANCE
 from sauvc_sim.rules2027 import floor_z as floor2027
 from sauvc_sim.onboard_evidence import GateCrossing, outside_target_zone
@@ -106,6 +106,7 @@ class ArenaController:
         self.pickup_alignment=None
         self.ball_fix_count=0
         self.ball_fix=None
+        self.spiral,self.spiral_t=0.,None
         self.acquisition_goal=None
         # Bukti onboard dari pose estimasi; bukan dari referee.
         window=(-2.05,-.45) if edition=='2027' else (floor_z(16.),floor_z(16.)+1.)
@@ -129,7 +130,7 @@ class ArenaController:
                            bottom_tilt=COMPACT_CAMERA_TILT if self.compact else 0.)
         candidates={}
         for obj in packet['detections']:
-            if (self.compact and self.state in ('ALIGN_PICKUP','DESCEND_PICKUP')
+            if ((self.compact and self.state in ('ALIGN_PICKUP','DESCEND_PICKUP') or self.state in ('MAGNET_ALIGN','MAGNET_LOWER'))
                     and packet.get('camera')=='bottom' and obj['label']=='payload_ball'
                     and obj.get('confirmed')):
                 cr,sr=math.cos(self.attitude[0]),math.sin(self.attitude[0])
@@ -145,7 +146,7 @@ class ArenaController:
                     if distance<=0:return None
                     return to_world([o+distance*r for o,r in zip(origin,ray)],pose)
                 point=project(obj['center_px'],-1.96)
-                if point and math.dist(point[:2],self.acquisition_goal[:2])<.28:
+                if point and math.dist(point[:2],self.acquisition_goal[:2])<(1.5 if self.state.startswith('MAGNET') else .28):
                     if self.state=='ALIGN_PICKUP':
                         edge=(project(px,-1.98) for px in obj.get('drum_floor_edge_px',[]))
                         self.visual_drum_center=drum_center([p for p in edge if p is not None])
@@ -221,17 +222,26 @@ class ArenaController:
 
     def magnet_pickup(self,pose,t,sensed,zero):
         x,y,z,yaw=pose
-        fresh=self.ball_fix is not None and t-self.ball_fix_time<1.
-        goal=self.ball_fix[:2] if fresh else self.acquisition_goal[:2]
+        # ponytail: tepat di atas bola, bayangan kapal menutup bola (18 Des: fix hilang saat sudah di atasnya);
+        # fix ≤10 s dipakai karena kerangka tak drift tanpa landmark (DRIFT_HOLD). Turunkan bila kerangka drift lagi.
+        fresh=self.ball_fix is not None and t-self.ball_fix_time<10.
         hover=-2.+.32+MAGNET_HOVER-MAGNET_WINCH_Z  # dasar hull MAGNET_HOVER di atas bibir drum
+        if self.ball_fix is not None:goal=self.ball_fix[:2]
+        else:
+            # Tanpa DVL estimasi drum bisa meleset ~1 m: cari bola dari tinggi (kamera bawah ±0,5 m) dengan spiral.
+            self.spiral+=max(0.,t-(self.spiral_t if self.spiral_t is not None else t))*.1/max(.3*self.spiral/6.283,.2)
+            self.spiral_t=t
+            r=min(1.2,.3*self.spiral/6.283)
+            goal=(self.acquisition_goal[0]+r*math.cos(self.spiral),self.acquisition_goal[1]+r*math.sin(self.spiral))
         dx,dy=goal[0]-x,goal[1]-y
         if self.state=='MAGNET_ALIGN':
-            if math.hypot(dx,dy)<.03 and abs(z-hover)<.03:
+            if not (fresh and math.hypot(dx,dy)<.1):hover=MAGNET_SEARCH_Z
+            if fresh and math.hypot(dx,dy)<.03 and abs(z-hover)<.03:
                 if self.aligned_since is None:self.aligned_since=t
                 if t-self.aligned_since>1.:
                     self.magnet_on=True;self.change('MAGNET_LOWER',t)
             else:self.aligned_since=None
-            if t-self.since>60:
+            if t-self.since>150:
                 self.change('ABORT',t,'magnet_align_timeout');return zero
         elif self.state=='MAGNET_LOWER':
             # Ujung magnet ke puncak bola di dasar drum (+1 cm tekan); panjang dari kedalaman hull saat ini.
