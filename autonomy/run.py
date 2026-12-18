@@ -11,7 +11,7 @@ import glob
 import pathlib
 import time
 
-from auv_autonomy.control import Params, Tracker, decide
+from auv_autonomy.control import Params, Qualifier, Tracker, decide
 from auv_autonomy.pixhawk_link import NEUTRAL, stick
 
 
@@ -27,6 +27,9 @@ def main():
     ap.add_argument('--threshold', type=float, default=.25, help='ambang skor untuk --engine')
     ap.add_argument('--no-verify', action='store_true', help='matikan verifier dua tiang oranye (untuk perbandingan)')
     ap.add_argument('--smooth', type=float, default=.4, help='0..1; kecil = x lebih halus tapi lebih lambat')
+    ap.add_argument('--qual', action='store_true', help='kualifikasi: lewati gate, U-turn 180° searah jarum jam, lewati lagi, berhenti')
+    ap.add_argument('--depth', type=float, default=.5, help='--qual: target kedalaman (m) sebelum misi; gate menggantung ~1 m dari permukaan')
+    ap.add_argument('--pass-s', type=float, default=4., help='--qual: detik maju lurus setelah gate hilang (bagian belakang kapal lewat garis)')
     ap.add_argument('--max-jump', type=float, default=150., help='piksel; lompatan target lebih jauh dianggap deteksi palsu')
     for name, value in vars(Params()).items():  # semua parameter kontrol bisa diatur dari command line
         ap.add_argument('--' + name.replace('_', '-'), type=type(value), default=value)
@@ -60,6 +63,13 @@ def main():
             while not (read_switch() and (time.sleep(.2) or read_switch())):  # ON dua kali berturut
                 time.sleep(.2)
             link.arm()
+            if a.qual:  # menyelam dulu: rulebook melarang naik ke permukaan; ALT_HOLD menahan kedalaman ini
+                link.set_depth_target(a.depth)
+                dive_end = time.monotonic() + 20
+                while time.monotonic() < dive_end and not (link.depth() is not None and abs(link.depth() - a.depth) < .1):
+                    link.steer(NEUTRAL, None); time.sleep(.1)
+                print(f'kedalaman {link.depth()} m (target {a.depth}): mulai kualifikasi', flush=True)
+        qual = Qualifier(params, pass_s=a.pass_s) if a.qual else None
         end, next_check = (time.monotonic() + a.seconds if a.seconds else float('inf')), 0.
         fps, fps_n, fps_t0, last_stamp = 0., 0, time.monotonic(), None
         while time.monotonic() < end:
@@ -70,7 +80,12 @@ def main():
                     break
             raw, stamp = detector.read()
             detections = tracker.update(raw, stamp, detector.candidates) if stamp else []
-            cmd = decide(detections, params, age=time.monotonic() - stamp)
+            age = time.monotonic() - stamp if stamp else float('inf')
+            heading = None
+            if qual:
+                cmd, heading = qual.step(detections, age, link.get_heading() if link else None, time.monotonic())
+            else:
+                cmd = decide(detections, params, age=age)
             xyzr = stick(cmd.forward, cmd.lateral, cmd.yaw)
             if stamp and stamp != last_stamp:  # hitung frame baru yang diproses, rata-rata per 1 s
                 last_stamp, fps_n = stamp, fps_n + 1
@@ -79,6 +94,8 @@ def main():
             seen = f"{len(raw)} det, ikut " + (' '.join(f'{d.label}@{d.x:+.0f}' for d in detections) or '-')
             if getattr(detector, 'rejected', None):
                 seen += ' | tolak: ' + ','.join(sorted(set(detector.rejected)))
+            if qual:
+                seen = f'[{qual.state}{" lewat " + str(qual.passes) if qual.passes else ""}] ' + seen
             print(f'{fps:4.1f} fps  {seen:24s} -> maju {cmd.forward:+.2f} sway {cmd.lateral:+.2f} yaw {cmd.yaw:+.2f}  stick {xyzr}', flush=True)
             if viewer and stamp:
                 viewer.publish(detector.jpeg(detections))
@@ -97,7 +114,13 @@ def main():
                     writer.write(frame)
                     written += 1
             if link:  # thread link mengirim 20 Hz tetap; loop tidak perlu menunggu, tempo diatur frame kamera
-                link.send(xyzr, period=0)
+                if qual:
+                    link.steer(xyzr, heading)  # pertahankan target depth; heading None = yaw dari kamera
+                else:
+                    link.send(xyzr, period=0)
+            if qual and qual.state in ('DONE', 'ABORT'):
+                print(f'kualifikasi {qual.state}: {qual.passes} kali lewat gate', flush=True)
+                break
     except KeyboardInterrupt:
         print('Ctrl-C: berhenti', flush=True)
     finally:

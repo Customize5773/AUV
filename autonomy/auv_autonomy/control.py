@@ -94,3 +94,82 @@ def decide(detections, params=Params(), age=0.):
             forward = 0.
             lateral = params.shift * (params.sway_dir or (1 if suar.x >= 0 else -1))  # suar kiri (x>=0) -> geser kanan
     return Command(forward, lateral, yaw)
+
+
+def wrap(d):
+    return (d + 180) % 360 - 180
+
+
+def turn_step(start, degrees, done, heading, deadband=3.):
+    """Putar searah jarum jam `degrees` dari `start` lewat target per 90° (jalur terpendek selalu ke kanan).
+    Kembalikan (target, done, selesai)."""
+    target = (start + min(degrees, done + 90)) % 360
+    err = abs(wrap(target - heading))
+    if done + 90 < degrees and err < 20:      # lanjut ke target berikutnya sebelum berhenti: tetap ke kanan
+        done += 90
+        target = (start + min(degrees, done + 90)) % 360
+        err = abs(wrap(target - heading))
+    return target, done, done + 90 >= degrees and err <= deadband
+
+
+class Qualifier:
+    """Kualifikasi SAUVC: lewati gate, U-turn 180° searah jarum jam, lewati gate lagi, berhenti (tanpa naik ke permukaan).
+
+    CRUISE  : gate belum terlihat -> maju lurus di heading lintasan.
+    FOLLOW  : gate terlihat -> decide() (maju + yaw ke gate).
+              Hilang > lost_s setelah terlihat >= min_seen_s -> dianggap di bawah/di samping kapal -> PASS.
+    PASS    : maju lurus pass_s detik agar bagian belakang kapal melewati garis gate.
+    TURN    : U-turn (lintasan pergi + 180°), lalu CRUISE lagi untuk lintasan balik.
+    DONE    : netral setelah lewat kedua. ABORT: satu lintasan > leg_s atau putar > turn_s -> netral.
+    step() mengembalikan (Command, heading_target): heading_target None = yaw dari Command (ikut gate).
+    """
+    def __init__(self, params=Params(), pass_s=4., lost_s=1., min_seen_s=1., leg_s=90., turn_s=25.):
+        self.p, self.pass_s, self.lost_s, self.min_seen_s, self.leg_s, self.turn_s = params, pass_s, lost_s, min_seen_s, leg_s, turn_s
+        self.state, self.leg, self.since, self.passes = 'CRUISE', None, None, 0
+        self.seen_since = self.last_seen = self.hold = None
+        self.turn_done = 0.
+
+    def change(self, state, now):
+        self.state, self.since = state, now
+
+    def step(self, detections, age, heading, now):
+        if self.since is None:
+            self.since, self.leg = now, heading
+        if self.state in ('DONE', 'ABORT'):
+            return Command(), None
+        gate = nearest(detections, 'gate') if age <= self.p.max_age else None
+        cruise = Command(forward=self.p.speed)
+        if self.state in ('CRUISE', 'FOLLOW') and now - self.since > self.leg_s:
+            self.change('ABORT', now); return Command(), None
+        if self.state == 'CRUISE':
+            if gate:
+                self.seen_since = self.last_seen = now; self.state = 'FOLLOW'  # since tetap: timeout per lintasan
+                return decide([gate], self.p), None
+            return cruise, self.leg
+        if self.state == 'FOLLOW':
+            if gate:
+                self.last_seen, self.hold = now, None
+                return decide([gate], self.p), None
+            if now - self.last_seen <= self.lost_s:  # hilang sebentar: lurus di heading saat hilang
+                self.hold = heading if self.hold is None else self.hold
+                return cruise, self.hold
+            if self.last_seen - self.seen_since >= self.min_seen_s:
+                self.passes += 1; self.change('PASS', now)
+                return cruise, self.hold
+            self.state, self.hold = 'CRUISE', None  # kedipan palsu: lanjut cari
+            return cruise, self.leg
+        if self.state == 'PASS':
+            if now - self.since < self.pass_s:
+                return cruise, self.hold
+            if self.passes >= 2:
+                self.change('DONE', now); return Command(), None
+            self.turn_done = 0.; self.change('TURN', now)
+        if self.state == 'TURN':
+            if heading is None or now - self.since > self.turn_s:
+                self.change('ABORT', now); return Command(), None
+            target, self.turn_done, finished = turn_step(self.leg, 180, self.turn_done, heading)
+            if finished:
+                self.leg = (self.leg + 180) % 360; self.change('CRUISE', now)
+                return Command(), self.leg
+            return Command(), target
+        return Command(), None

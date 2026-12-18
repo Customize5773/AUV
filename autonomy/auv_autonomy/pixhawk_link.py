@@ -464,10 +464,10 @@ class PixhawkLink:
         self._set(heading_target=float(heading_deg))
 
     def steer(self, xyzr, heading_deg):
-        """Stick xyzr (mis. maju) + tahan heading_deg; kanal yaw dari xyzr diganti loop heading."""
+        """Stick xyzr (mis. maju) + tahan heading_deg (None = yaw dari xyzr). Target depth tidak dihapus."""
 
         self.check_alt_hold()
-        self._set(tuple(xyzr), heading_target=float(heading_deg) % 360)
+        self._set(tuple(xyzr), heading_target=None if heading_deg is None else float(heading_deg) % 360)
 
     def clear_targets(self):
         self._set(depth_target=None, heading_target=None)
