@@ -115,18 +115,19 @@ def turn_step(start, degrees, done, heading, deadband=3.):
 class Qualifier:
     """Kualifikasi SAUVC: lewati gate, U-turn 180° searah jarum jam, lewati gate lagi, berhenti (tanpa naik ke permukaan).
 
-    CRUISE  : gate belum terlihat -> maju lurus di heading lintasan.
+    CRUISE  : gate belum terlihat -> maju, yaw 0 (ArduSub ALT_HOLD menahan heading, sama seperti joystick QGC).
     FOLLOW  : gate terlihat -> decide() (maju + yaw ke gate).
               Hilang > lost_s setelah terlihat >= min_seen_s -> dianggap di bawah/di samping kapal -> PASS.
     PASS    : maju lurus pass_s detik agar bagian belakang kapal melewati garis gate.
     TURN    : U-turn (lintasan pergi + 180°), lalu CRUISE lagi untuk lintasan balik.
     DONE    : netral setelah lewat kedua. ABORT: satu lintasan > leg_s atau putar > turn_s -> netral.
-    step() mengembalikan (Command, heading_target): heading_target None = yaw dari Command (ikut gate).
+    step() mengembalikan (Command, heading_target): heading_target hanya saat TURN; selain itu None = stick saja
+    (loop heading Jetson di atas heading-hold ArduSub bisa berosilasi).
     """
     def __init__(self, params=Params(), pass_s=4., lost_s=1., min_seen_s=1., leg_s=90., turn_s=25.):
         self.p, self.pass_s, self.lost_s, self.min_seen_s, self.leg_s, self.turn_s = params, pass_s, lost_s, min_seen_s, leg_s, turn_s
         self.state, self.leg, self.since, self.passes = 'CRUISE', None, None, 0
-        self.seen_since = self.last_seen = self.hold = None
+        self.seen_since = self.last_seen = None
         self.turn_done = 0.
 
     def change(self, state, now):
@@ -145,31 +146,30 @@ class Qualifier:
             if gate:
                 self.seen_since = self.last_seen = now; self.state = 'FOLLOW'  # since tetap: timeout per lintasan
                 return decide([gate], self.p), None
-            return cruise, self.leg
+            return cruise, None
         if self.state == 'FOLLOW':
             if gate:
-                self.last_seen, self.hold = now, None
+                self.last_seen = now
                 return decide([gate], self.p), None
-            if now - self.last_seen <= self.lost_s:  # hilang sebentar: lurus di heading saat hilang
-                self.hold = heading if self.hold is None else self.hold
-                return cruise, self.hold
+            if now - self.last_seen <= self.lost_s:  # hilang sebentar: lurus (yaw 0)
+                return cruise, None
             if self.last_seen - self.seen_since >= self.min_seen_s:
                 self.passes += 1; self.change('PASS', now)
-                return cruise, self.hold
-            self.state, self.hold = 'CRUISE', None  # kedipan palsu: lanjut cari
-            return cruise, self.leg
+                return cruise, None
+            self.state = 'CRUISE'  # kedipan palsu: lanjut cari
+            return cruise, None
         if self.state == 'PASS':
             if now - self.since < self.pass_s:
-                return cruise, self.hold
+                return cruise, None
             if self.passes >= 2:
                 self.change('DONE', now); return Command(), None
-            self.turn_done = 0.; self.change('TURN', now)
+            self.turn_done, self.leg = 0., heading; self.change('TURN', now)  # U-turn dari heading saat ini
         if self.state == 'TURN':
             if heading is None or now - self.since > self.turn_s:
                 self.change('ABORT', now); return Command(), None
             target, self.turn_done, finished = turn_step(self.leg, 180, self.turn_done, heading)
             if finished:
                 self.leg = (self.leg + 180) % 360; self.change('CRUISE', now)
-                return Command(), self.leg
+                return Command(), None
             return Command(), target
         return Command(), None

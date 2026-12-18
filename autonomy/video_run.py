@@ -43,12 +43,6 @@ def turn(link, start, degrees, timeout, now=time.monotonic, sleep=time.sleep):
     return False
 
 
-def steer_for(link, xyzr, heading, seconds, now=time.monotonic, sleep=time.sleep):
-    end = now() + seconds
-    while now() < end:
-        link.steer(xyzr, heading); sleep(.05)
-
-
 def parse(text):
     """'gerak:level:detik,...' -> [(gerak, level, detik)]. Nilai di luar batas ditolak."""
     steps = []
@@ -102,7 +96,7 @@ def main():
 
     t = 0.
     for n, l, s, xyzr in plan:
-        print(f'{t:5.1f}-{t + s:5.1f} s  {n:7s} {l:+4d}  ' + (f'heading +{l}° searah jarum jam (maks {s:g} s)' if n == 'putar' else f'MANUAL_CONTROL x,y,z,r={xyzr}' + ('' if n == 'putarw' else ' + tahan heading')))
+        print(f'{t:5.1f}-{t + s:5.1f} s  {n:7s} {l:+4d}  ' + (f'heading +{l}° searah jarum jam (maks {s:g} s)' if n == 'putar' else f'MANUAL_CONTROL x,y,z,r={xyzr} (seperti joystick QGC)'))
         t += s
     if a.no_prompt and not (a.wait_switch and a.send):
         ap.error('--no-prompt hanya boleh bersama --wait-switch --send')
@@ -139,11 +133,10 @@ def main():
                 ok = turn(link, heading, l, s)
                 heading = (heading + l) % 360
                 print(f'  putar {"selesai" if ok else "TIMEOUT"}: target {heading:.1f}°, terbaca {link.get_heading():.1f}°', flush=True)
-            elif n == 'putarw':
-                link.hold(xyzr, s)                      # cadangan: stick yaw berbasis waktu, tanpa kompas
-                heading = link.get_heading()            # lintasan pulang lurus di heading setelah putar
             else:
-                steer_for(link, xyzr, heading, s)
+                # Sama dengan joystick QGC: stick saja, yaw 0 -> ArduSub ALT_HOLD menahan heading sendiri.
+                # (Loop heading Jetson hanya saat putar; dua pengendali heading bertumpuk bisa berosilasi.)
+                link.hold(xyzr, s)
         print(f'{time.monotonic() - start:5.1f} s  selesai', flush=True)
     except KeyboardInterrupt:
         print('Ctrl-C: berhenti', flush=True)
