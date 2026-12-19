@@ -15,6 +15,9 @@ def pose_time(packet):
     return stamp.get('sec',0)+stamp.get('nanosec',0)*1e-9
 
 
+SQUARE_SEARCH=[12.,31.]
+
+
 def square_near_marker(old, point, pose):
     """Penanda square ada di sisi dekat DAN jauh (2 m). Pengamatan selalu dianggap sisi dekat (+1 m);
     bila target terkunci sisi jauh, pengamatan ~2 m lebih dekat ke kapal adalah yang benar."""
@@ -492,9 +495,9 @@ class ArenaController:
                 self.goal=list(self.acquisition_goal);self.change('TO_PICKUP',t)
             return self.go(pose,self.goal,.5,depth=-.9)
         if self.state=='TO_SQUARE':
-            if self.goal is None or len(self.goal)!=2:self.goal=[11.,31.]
-            # This is the search region beside qualification, not a square target pose.
-            if self.goal!=[11.,31.]:self.goal=[11.,31.]
+            # Titik cari di samping kualifikasi (bukan pose square). ponytail: u=12 (dulu 11) memberi ±3 m ke penanda dekat;
+            # 20 Des tanpa DVL: posisi meleset 1,2 m → penanda dekat cuma 1,8 m (tak terdeteksi), terkunci penanda jauh, surface 2 m di luar.
+            if self.goal!=SQUARE_SEARCH:self.goal=list(SQUARE_SEARCH)
             if math.dist(pose[:2],self.goal)<.12:self.change('FIND_SQUARE',t)
             return self.go(pose,self.goal,.75,depth=-.6)
         if self.state=='FIND_SQUARE':

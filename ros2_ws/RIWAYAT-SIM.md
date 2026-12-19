@@ -64,3 +64,7 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - `magnet-1220-rep8-carry`: MAGNET_ALIGN timeout. `magnet_log`: terkunci, xy 1,5 cm, tapi **dz +0,12 m tetap** 100 s — bola menggelinding
   ke dekat dinding drum, bawah gripper sim (z −0,264) menumpu bibir drum. Perbaikan: hover dihitung dari titik terendah badan
   (`BODY_BOTTOM_Z`), bukan dasar hull; sisa kabel (`MAGNET_REACH`) 0,136 m → run `magnet-1220-rep9-hover`.
+- `magnet-1220-rep9-hover`: **misi DONE pertama tanpa DVL** — magnet kena percobaan 1, bola dibawa 0,73 m/s (hambatan normal),
+  square ditemukan, surface. Skor 270,2 (reacquisition 60), tapi bonus square 0: surface 2 m di luar. Penyebab: posisi meleset 1,2 m
+  (leg EXIT_TARGET_ZONE→TO_PICKUP) → mulai cari hanya 1,8 m dari penanda dekat (tak terdeteksi) → terkunci penanda jauh (selisih 2 m).
+  Perbaikan: titik cari square u 11 → 12 (`SQUARE_SEARCH`) → run `magnet-1220-rep10-search12`.
