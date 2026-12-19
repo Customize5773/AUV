@@ -2,7 +2,7 @@
 
 Semua `--send` menggerakkan motor: kapal diikat/di kolam, **kill switch dipegang**. Ketik `jalankan` bila diminta.
 **Ctrl-C** = netral + disarm. Failsafe Pixhawk: perintah Jetson putus > 3 s → disarm (`FS_PILOT_INPUT=2`).
-Switch pin 31 (switch biasa + magnet, **seri**): keduanya tertutup ke GND = **ARM**; salah satu terbuka / kabel putus = **DISARM**.
+Switch pin 31 (switch biasa + magnet, **seri**): pin **HIGH = ARM**, **LOW (tertutup ke GND) = DISARM**. Tidak aman-gagal: kabel putus = ARM, cek kabel dulu!
 
 ## 0. Persiapan
 
