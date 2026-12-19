@@ -116,6 +116,7 @@ class ArenaController:
         self.navigation_passed=False
         self.anchor=False  # True tanpa DVL: koreksi posisi dari landmark
         self.square_log=[]  # diagnosis: pengamatan square mentah
+        self.magnet_log=[]  # diagnosis: penyelarasan magnet tiap 1 s (dx,dy,z-hover,kunci,fix segar)
         self.bearings={}  # label -> (stamp, bearing kamera depan)
         self.reacquisition_crossed=False
 
@@ -235,6 +236,9 @@ class ArenaController:
             r=min(1.2,.3*self.spiral/6.283)
             goal=(self.acquisition_goal[0]+r*math.cos(self.spiral),self.acquisition_goal[1]+r*math.sin(self.spiral))
         dx,dy=goal[0]-x,goal[1]-y
+        if len(self.magnet_log)<600 and (not self.magnet_log or t-self.magnet_log[-1]['t']>=1.):
+            self.magnet_log.append(dict(t=round(t,1),state=self.state,dx=round(dx,3),dy=round(dy,3),dz=round(z-(hover if self.magnet_locked or self.state!='MAGNET_ALIGN' else MAGNET_SEARCH_Z),3),
+                                        locked=self.magnet_locked,fresh=fresh,fix=self.ball_fix is not None))
         if self.state=='MAGNET_ALIGN':
             # Kunci: sekali turun karena fix valid, tetap di hover walau fix menua (tepat di atas bola, kamera tak melihatnya;
             # 19 Des: kapal 3 cm di atas bola naik lagi saat fix > 10 s). Lepas kunci hanya bila fix baru jauh (> 0,3 m).

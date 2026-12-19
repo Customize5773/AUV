@@ -54,3 +54,6 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   (pusat −0,12, jari-jari 0,02, dasar hull −0,10) → kontak menahan kapal: 0,5 m/s butuh 12,9 N/thruster vs 3,8 N tanpa bola (3,4×).
   Run DVL (1217b) tertutupi karena DVL mengukur kecepatan asli. Perbaikan: bola dipegang 1 cm di bawah hull (`contact_monitor.cc`).
   Catatan build: hapus symlink basi `build/sauvc_sim/config/water-pool-local.json` bila `colcon build` gagal.
+- `magnet-1219-rep6-ballclear`: magnet luput di percobaan 1 (nyala saat selisih asli 9 cm), retry → kapal 9 mm di atas bola tapi
+  magnet tak nyala lagi 150 s (deadlock masih ada walau fix + spiral di-reset), ABORT timeout; FIND_SQUARE tak teruji. Ditambah
+  `magnet_log` (dx, dy, dz ke hover, kunci, fix segar tiap 1 s) di controller JSON untuk diagnosa → run `magnet-1220-rep7-diag`.
