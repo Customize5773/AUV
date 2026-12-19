@@ -43,3 +43,9 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   selisih kontroler di history untuk melihat kenapa tak mencapai 3 cm.
 - `magnet-1219-rep4-nice0` (`SIM_NICE=0`): tanpa `stale_sensors`, tapi jeda sensor > 0,3 s tetap 51 kali (maks 1,31 s) → `nice` bukan
   penyebab utama; Gazebo tersendat karena CPU laptop. Magnet: ALIGN 140 s → LOWER 152 s → tak tertangkap → retry → ALIGN timeout (314 s).
+- Rep4 dianalisis dengan posisi asli magnet/bola: (1) magnet nyala saat selisih asli 4,4 cm (kontroler kira < 3 cm), bergeser ke 7 cm
+  saat kabel turun → luput; (2) setelah retry **deadlock**: kapal 3 mm di atas bola 145 s, magnet tak nyala — retry membuang umur fix
+  tapi kapal diam di atas bola (bayangan menutupinya) → fix baru tak datang. Perbaikan: retry juga membuang fix + ulang spiral.
+- `magnet-1219-rep5-retryfix`: **bola tertangkap percobaan pertama** (164 s), dibawa → FIND_SQUARE 199 s → ABORT
+  `mission_or_state_timeout` (square tak ditemukan); skor 256,6 (reacquisition 60, penalti 5 sentuh drum). Retry belum teruji di run nyata.
+  Blocker berikutnya: FIND_SQUARE.

@@ -257,7 +257,10 @@ class ArenaController:
                 self.magnet_tries+=1
                 if self.magnet_tries>=3:
                     self.change('ABORT',t,'magnet_no_capture');return zero
+                # Buang fix lama + ulang spiral: tepat di atas bola kamera tak melihatnya (bayangan kapal), jadi diam di fix lama
+                # menunggu fix baru = deadlock (19 Des rep4: 3 mm di atas bola, magnet tak nyala 145 s).
                 self.magnet_on,self.winch,self.magnet_locked,self.ball_fix_time=False,0.,False,-math.inf
+                self.ball_fix,self.spiral,self.spiral_t=None,0.,None
                 self.aligned_since=None;self.change('MAGNET_ALIGN',t,'magnet_retry')
         elif self.state=='MAGNET_RAISE':
             self.winch=0.

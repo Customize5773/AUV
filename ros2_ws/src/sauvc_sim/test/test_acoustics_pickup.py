@@ -465,6 +465,7 @@ def test_magnet_pickup_aborts_on_no_capture_or_lost_ball():
     c.command((22.,15.,-1.54,0.),13.,{})  # tak tertangkap: gulung, ukur ulang dari tinggi (bola bisa menggelinding)
     assert (c.state,c.reason,c.magnet_on,c.winch,c.magnet_locked)==('MAGNET_ALIGN','magnet_retry',False,0.,False)
     assert c.command((22.,15.,-1.54,0.),13.5,{})[2]>0  # fix lama dibuang -> naik ke tinggi cari
+    assert c.ball_fix is None and c.spiral<1.  # cari ulang dengan spiral (bukan diam di atas bola menunggu fix)
     for k in (1,2):
         c.state,c.since='MAGNET_LOWER',100.*k;c.command((22.,15.,-1.54,0.),100.*k+13,{})
     assert (c.state,c.reason)==('ABORT','magnet_no_capture')  # maksimal 3 percobaan
