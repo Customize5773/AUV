@@ -68,3 +68,5 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   square ditemukan, surface. Skor 270,2 (reacquisition 60), tapi bonus square 0: surface 2 m di luar. Penyebab: posisi meleset 1,2 m
   (leg EXIT_TARGET_ZONE→TO_PICKUP) → mulai cari hanya 1,8 m dari penanda dekat (tak terdeteksi) → terkunci penanda jauh (selisih 2 m).
   Perbaikan: titik cari square u 11 → 12 (`SQUARE_SEARCH`) → run `magnet-1220-rep10-search12`.
+- `magnet-1220-rep10-search12`: penanda dekat kini terdeteksi; kapal (asli) berhenti di pusat square (u 6,93 vs 7,0) tapi 5 cm dari
+  target taksiran, syarat < 5 cm tak pernah terpenuhi → ALIGN_SQUARE timeout (skor 260,7). Toleransi 5 → 15 cm → `rep11-sqtol`.
