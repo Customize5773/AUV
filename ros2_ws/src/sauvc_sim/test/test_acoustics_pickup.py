@@ -452,9 +452,9 @@ def test_magnet_pickup_lowers_captures_raises_then_heads_to_square():
     assert abs(c.winch-(hover-.1+1.94+.01))<1e-9  # dari dasar hull ke puncak bola +1 cm
     c.command((22.,15.,hover,0.),4.,{'magnet_attached':True})
     assert c.state=='MAGNET_RAISE'
-    c.command((22.,15.,hover,0.),5.,{'magnet_attached':True,'winch_length':.2})
-    assert c.state=='MAGNET_RAISE' and c.winch==0.
-    c.command((22.,15.,hover,0.),9.,{'magnet_attached':True,'winch_length':.01})
+    c.command((22.,15.,hover,0.),5.,{'magnet_attached':True,'winch_length':.4})
+    assert c.state=='MAGNET_RAISE' and c.winch==.2  # bola dibawa menggantung di bawah gripper sim
+    c.command((22.,15.,hover,0.),9.,{'magnet_attached':True,'winch_length':.21})
     assert c.state=='TO_SQUARE'
 
 
@@ -471,5 +471,5 @@ def test_magnet_pickup_aborts_on_no_capture_or_lost_ball():
     assert (c.state,c.reason)==('ABORT','magnet_no_capture')  # maksimal 3 percobaan
     c=ArenaController(extended=True,edition='2027',physical=True)
     c.acquisition_goal=[22.,15.];c.started=0.;c.state,c.since='MAGNET_RAISE',0.
-    c.command((22.,15.,-1.54,0.),1.,{'winch_length':.2})
+    c.command((22.,15.,-1.54,0.),1.,{'winch_length':.4})
     assert (c.state,c.reason)==('ABORT','magnet_lost')
