@@ -4,7 +4,7 @@ import numpy as np
 from sauvc_sim.camera_geometry import CameraModel, to_world
 from sauvc_sim.geometry import wrap
 from sauvc_sim.geometry import floor_z_2026 as floor_z
-from sauvc_sim.vehicle_geometry import PICKUP_X, PICKUP_Z, MAGNET_REACH, MAGNET_HOVER, MAGNET_WINCH_Z, MAGNET_SEARCH_Z, MAGNET_CARRY
+from sauvc_sim.vehicle_geometry import PICKUP_X, PICKUP_Z, MAGNET_REACH, MAGNET_HOVER, MAGNET_WINCH_Z, MAGNET_SEARCH_Z, MAGNET_CARRY, BODY_BOTTOM_Z
 from sauvc_sim.vehicle_geometry import HULL_SIZE, COMPACT_RADIUS, COMPACT_CAMERA_TILT, COMPACT_RIM_CLEARANCE, PICKUP_RIM_CLEARANCE
 from sauvc_sim.rules2027 import floor_z as floor2027
 from sauvc_sim.onboard_evidence import GateCrossing, outside_target_zone
@@ -227,7 +227,7 @@ class ArenaController:
         # ponytail: tepat di atas bola, bayangan kapal menutup bola (18 Des: fix hilang saat sudah di atasnya);
         # fix ≤10 s dipakai karena kerangka tak drift tanpa landmark (DRIFT_HOLD). Turunkan bila kerangka drift lagi.
         fresh=self.ball_fix is not None and t-self.ball_fix_time<10.
-        hover=-2.+.32+MAGNET_HOVER-MAGNET_WINCH_Z  # dasar hull MAGNET_HOVER di atas bibir drum
+        hover=-2.+.32+MAGNET_HOVER-BODY_BOTTOM_Z  # titik terendah badan MAGNET_HOVER di atas bibir drum
         if self.ball_fix is not None:goal=self.ball_fix[:2]
         else:
             # Tanpa DVL estimasi drum bisa meleset ~1 m: cari bola dari tinggi (kamera bawah ±0,5 m) dengan spiral.
