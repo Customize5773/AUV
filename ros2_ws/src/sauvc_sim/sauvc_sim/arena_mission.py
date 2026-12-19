@@ -507,7 +507,8 @@ class ArenaController:
             return 0.,0.,max(-.15,min(.15,(-.6-z)*1.5)),.3
         if self.state=='ALIGN_SQUARE':
             self.goal=list(self.targets.get('surfacing_square',self.goal))
-            if math.dist(pose[:2],self.goal[:2])<.05:
+            # Square ±1 m: 15 cm cukup (20 Des: kapal mandek tepat 5 cm dari target 150 s → timeout, padahal di pusat square).
+            if math.dist(pose[:2],self.goal[:2])<.15:
                 if self.aligned_since is None:self.aligned_since=t
                 if t-self.aligned_since>1:self.change('SURFACE',t)
                 return zero
