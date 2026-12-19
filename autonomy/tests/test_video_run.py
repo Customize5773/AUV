@@ -54,3 +54,14 @@ class T(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+def test_switch_guard_trips_after_consecutive_off():
+    import pytest
+    from video_run import SwitchOff, switch_guard
+    reads = iter([1, 0, 1, 1, 1])
+    check = switch_guard(lambda: next(reads))
+    check(); check(); check(); check()      # 1, 0 (reset), 1, 1 -> belum 3 berturut
+    with pytest.raises(SwitchOff):
+        check()                              # 1 ketiga berturut
+    switch_guard(None)()                     # tanpa --wait-switch: tidak pernah trip
