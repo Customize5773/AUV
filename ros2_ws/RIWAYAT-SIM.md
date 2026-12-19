@@ -41,3 +41,5 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   (skor 256, retensi ✔; penyelarasan 97 s); rep1 timeout di MAGNET_ALIGN (375 fix, tak pernah < 3 cm); rep3 `stale_sensors` di detik 22.
   Berikutnya: (1) `stale_sensors` — cek apakah `nice 10` di sim_safe penyebabnya (uji `nice -n 0`); (2) penyelarasan lambat — catat
   selisih kontroler di history untuk melihat kenapa tak mencapai 3 cm.
+- `magnet-1219-rep4-nice0` (`SIM_NICE=0`): tanpa `stale_sensors`, tapi jeda sensor > 0,3 s tetap 51 kali (maks 1,31 s) → `nice` bukan
+  penyebab utama; Gazebo tersendat karena CPU laptop. Magnet: ALIGN 140 s → LOWER 152 s → tak tertangkap → retry → ALIGN timeout (314 s).
