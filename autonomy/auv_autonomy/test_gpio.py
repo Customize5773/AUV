@@ -13,7 +13,7 @@ output_state = 0
 
 
 def read_gpio():
-    # Aman-gagal: pin 31 tersambung GND = 1 (ARM); lepas/putus/gagal baca = 0 (OFF).
+    # Pin 31 HIGH = 1 (ARM); LOW = 0 (DISARM); gagal baca = 0. Kabel putus = HIGH = ARM!
     return read_switch()
 
 

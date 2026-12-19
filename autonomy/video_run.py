@@ -8,7 +8,7 @@ from auv_autonomy.pixhawk_link import HEADING_DEADBAND, NEUTRAL, stick, wrap
 AXES = {'maju': 'forward', 'samping': 'lateral', 'putar': 'yaw', 'putarw': 'yaw', 'naik': 'vertical', 'diam': None}  # putarw = putar stick berbasis waktu (cadangan tanpa kompas)
 DEFAULT = 'naik:-300:3,maju:300:8,putar:180:15,maju:300:8'  # putar:<derajat searah jarum jam>:<batas detik>
 MAX_LEVEL, MAX_STEP_S, MAX_TOTAL_S = 500, 30., 120.
-SWITCH_PIN, DEBOUNCE_S = 31, .2  # header 40-pin (BOARD): pin 31 -> GND saat ditekan, pull-up 10k ke 3.3V
+SWITCH_PIN, DEBOUNCE_S = 31, .2  # header 40-pin (BOARD): pin 31 HIGH = ARM/ditekan, LOW = DISARM (pull-up 10k ke 3.3V; kabel putus = ARM!)
 
 
 def wait_switch(read, idle=lambda: time.sleep(.05), debounce=DEBOUNCE_S):
@@ -49,7 +49,7 @@ def leg(link, xyzr, seconds, check=lambda: None):
 def gpio_reader(pin=SWITCH_PIN):
     import Jetson.GPIO as GPIO
     GPIO.setwarnings(False); GPIO.setmode(GPIO.BOARD); GPIO.setup(pin, GPIO.IN)
-    return lambda: GPIO.input(pin)
+    return lambda: 1 - GPIO.input(pin)  # wait_switch menunggu 0: HIGH = ditekan
 
 
 def turn(link, start, degrees, timeout, now=time.monotonic, sleep=time.sleep, check=lambda: None):

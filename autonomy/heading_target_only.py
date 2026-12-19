@@ -43,7 +43,7 @@ def read_button():
 def wait_arm_switch():
 
     print("\n=== MENUNGGU ARM ===", flush=True)
-    print("Switch pin 31: GND = ARM | lepas = OFF", flush=True)
+    print("Switch pin 31: HIGH (terbuka) = ARM | LOW (GND) = DISARM", flush=True)
 
     while read_button() != 0:
         time.sleep(POLL_INTERVAL)
