@@ -22,7 +22,10 @@ MAGNET_HOVER = .04             # dasar hull di atas bibir drum saat ambil ulang 
 MAGNET_CARRY = .2
 MAGNET_SEARCH_Z = -1.09        # kamera bawah ~0,75 m di atas bola: bola 4 cm ~24 px (detektor min 18 px); knob kalibrasi
 # Kabel yang dibutuhkan: dasar hull (bibir+hover) ke puncak bola di dasar drum (pusat 4 cm + jari-jari 2 cm).
-MAGNET_REACH = MAGNET_MAX-(.32+MAGNET_HOVER-.06)
+# Titik terendah badan sim = bawah gripper (PICKUP_Z−0,054), 16 cm di bawah dasar hull: hover dihitung dari sini
+# (20 Des: bola dekat dinding drum → gripper menumpu bibir drum, kapal macet 12 cm di atas hover, magnet tak nyala).
+BODY_BOTTOM_Z = PICKUP_Z-.054
+MAGNET_REACH = MAGNET_MAX-(.32+MAGNET_HOVER+MAGNET_WINCH_Z-BODY_BOTTOM_Z-.06)
 COMPACT_SPLIT_Z = .075
 COMPACT_RADIUS = .24999
 # Vertical gap at the upper shoulder and radial gap for a 2 cm approach offset.

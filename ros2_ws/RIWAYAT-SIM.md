@@ -61,3 +61,6 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   vs 0,47 m/s @ 3,5 N tanpa bola). Akar sebenarnya: bola tergulung penuh (z −0,13) berada **di dalam rahang gripper sim**
   (z −0,09…−0,26, tepat di bawah tengah hull). Perbaikan: bola dibawa menggantung `MAGNET_CARRY` 0,2 m (di bawah gripper,
   seperti kapal asli) → run `magnet-1220-rep8-carry`.
+- `magnet-1220-rep8-carry`: MAGNET_ALIGN timeout. `magnet_log`: terkunci, xy 1,5 cm, tapi **dz +0,12 m tetap** 100 s — bola menggelinding
+  ke dekat dinding drum, bawah gripper sim (z −0,264) menumpu bibir drum. Perbaikan: hover dihitung dari titik terendah badan
+  (`BODY_BOTTOM_Z`), bukan dasar hull; sisa kabel (`MAGNET_REACH`) 0,136 m → run `magnet-1220-rep9-hover`.
