@@ -4,7 +4,7 @@ import numpy as np
 from sauvc_sim.camera_geometry import CameraModel, to_world
 from sauvc_sim.geometry import wrap
 from sauvc_sim.geometry import floor_z_2026 as floor_z
-from sauvc_sim.vehicle_geometry import PICKUP_X, PICKUP_Z, MAGNET_REACH, MAGNET_HOVER, MAGNET_WINCH_Z, MAGNET_SEARCH_Z
+from sauvc_sim.vehicle_geometry import PICKUP_X, PICKUP_Z, MAGNET_REACH, MAGNET_HOVER, MAGNET_WINCH_Z, MAGNET_SEARCH_Z, MAGNET_CARRY
 from sauvc_sim.vehicle_geometry import HULL_SIZE, COMPACT_RADIUS, COMPACT_CAMERA_TILT, COMPACT_RIM_CLEARANCE, PICKUP_RIM_CLEARANCE
 from sauvc_sim.rules2027 import floor_z as floor2027
 from sauvc_sim.onboard_evidence import GateCrossing, outside_target_zone
@@ -267,10 +267,10 @@ class ArenaController:
                 self.ball_fix,self.spiral,self.spiral_t=None,0.,None
                 self.aligned_since=None;self.change('MAGNET_ALIGN',t,'magnet_retry')
         elif self.state=='MAGNET_RAISE':
-            self.winch=0.
+            self.winch=MAGNET_CARRY
             if not sensed.get('magnet_attached'):
                 self.change('ABORT',t,'magnet_lost');return zero
-            if float(sensed.get('winch_length',1.))<.02:
+            if float(sensed.get('winch_length',1.))<MAGNET_CARRY+.02:
                 self.change('TO_SQUARE' if self.edition=='2027' else 'SURFACE',t);return zero
             if t-self.since>15:
                 self.change('ABORT',t,'magnet_raise_timeout');return zero

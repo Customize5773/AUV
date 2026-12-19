@@ -57,3 +57,7 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - `magnet-1219-rep6-ballclear`: magnet luput di percobaan 1 (nyala saat selisih asli 9 cm), retry → kapal 9 mm di atas bola tapi
   magnet tak nyala lagi 150 s (deadlock masih ada walau fix + spiral di-reset), ABORT timeout; FIND_SQUARE tak teruji. Ditambah
   `magnet_log` (dx, dy, dz ke hover, kunci, fix segar tiap 1 s) di controller JSON untuk diagnosa → run `magnet-1220-rep7-diag`.
+- `magnet-1220-rep7-diag`: bola tertangkap (162 s) tapi FIND_SQUARE tetap gagal: dengan celah 1 cm hambatan masih ~4× (0,3 m/s @ 7,1 N
+  vs 0,47 m/s @ 3,5 N tanpa bola). Akar sebenarnya: bola tergulung penuh (z −0,13) berada **di dalam rahang gripper sim**
+  (z −0,09…−0,26, tepat di bawah tengah hull). Perbaikan: bola dibawa menggantung `MAGNET_CARRY` 0,2 m (di bawah gripper,
+  seperti kapal asli) → run `magnet-1220-rep8-carry`.
