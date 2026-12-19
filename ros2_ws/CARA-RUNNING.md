@@ -63,10 +63,21 @@ ssh -t auv-wifi "cd ~/AUV/autonomy && ~/AUV/.venv-vehicle/bin/python video_run.p
 ## 5. Uji otomatis (hasil ke JSON)
 
 **Laptop ini tanpa swap dan pernah crash saat Gazebo jalan (19 Des).** Bungkus tiap uji dengan `tools/sim_safe.sh`:
-semua proses simulasi dibatasi 7 GB RAM (`SIM_MEM`), `nice 10`, dan dihentikan bila RAM tersedia laptop < 2 GB
+semua proses simulasi dibatasi 7 GB RAM (`SIM_MEM`), prioritas `nice` (`SIM_NICE`, default 10), dan dihentikan bila RAM tersedia laptop < 2 GB
 (`SIM_MINFREE_MB`). Hanya satu simulator sekaligus. Puncak RAM dicetak di akhir.
 ```bash
 bash tools/sim_safe.sh bash tools/ros.sh python tools/check_arena.py ...      # sama untuk check_reliability.py
+
+SIM_NICE=0 bash tools/sim_safe.sh ...    # prioritas CPU normal (uji stale_sensors)
+```
+
+Run lengkap magnet tanpa DVL (a-pinger-91, ±8–10 menit):
+```bash
+o=evidence/<nama-run> && mkdir -p $o && ROS_DOMAIN_ID=87 IGN_PARTITION=sauvc_qcur \
+  bash tools/sim_safe.sh bash tools/ros.sh python tools/check_arena.py --vehicle-model dynamic \
+  --conditions evidence/magnet-1217b-a-pinger-91/a-pinger-91-conditions.json --output $o/a-pinger-91.json \
+  --extended --scene-variant 1 --blue-drum 3 --pinger-drum 4 --order Y-B-R > $o/console.log 2>&1
+# tambah --dvl untuk run dengan DVL
 ```
 
 ```bash
