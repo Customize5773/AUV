@@ -309,8 +309,9 @@ class PixhawkLink:
                 self.armed = bool(msg.base_mode & ARMED_FLAG)
                 self.mode = self.mavutil.mode_string_v10(msg)
 
-            elif msg_type == "VFR_HUD":
-                self._depth = (-msg.alt, now)   # sensor yang sama dengan ALT_HOLD
+            elif msg_type == "GLOBAL_POSITION_INT":
+                # Depth EKF (Bar30) yang dipakai ALT_HOLD. VFR_HUD.alt di Pixhawk ini selalu 0 (log kolam 19 Des).
+                self._depth = (-msg.relative_alt / 1000.0, now)
 
             elif msg_type == "ATTITUDE":
                 self._yaw = (math.degrees(msg.yaw) % 360.0, now)
@@ -402,7 +403,7 @@ class PixhawkLink:
             )
 
     def depth(self):
-        """Kedalaman terakhir (m, positif ke bawah) dari VFR_HUD, atau None."""
+        """Kedalaman terakhir (m, positif ke bawah) dari GLOBAL_POSITION_INT, atau None."""
         with self._rx_condition:
             value, stamp = self._depth
         return value if value is not None and time.monotonic() - stamp < SENSOR_STALE_S else None

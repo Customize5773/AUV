@@ -19,7 +19,7 @@ DEPTH_TOLERANCE_M = 0.03
 
 # KONTROL HEAVE PROPORSIONAL
 HEAVE_MIN = 120
-HEAVE_MAX = 900
+HEAVE_MAX = 1000
 HEAVE_KP = 400.0
 
 HEAVE_SLEW_RATE = 8
@@ -34,13 +34,19 @@ HEADING_START_TIMEOUT = 5.0
 # KONTROL YAW
 YAW_KP = 8.0
 YAW_MAX = 850
-YAW_DEADBAND = 2.0
+YAW_DEADBAND = 1.0
 
 # INTERVAL
 POLL_INTERVAL = 0.01
 DEBOUNCE_TIME = 0.10
 CONTROL_INTERVAL = 0.05
 LOG_INTERVAL = 1.0
+
+# SURFACE di akhir siklus (MANUAL): ALT_HOLD tidak naik di atas SURFACE_DEPTH Pixhawk,
+# jadi naik ke permukaan pakai stick z langsung.
+SURFACE_Z = 800          # 500 netral, 1000 naik penuh (kalibrasi di kolam)
+SURFACE_DONE_M = 0.22    # selesai bila depth <= ini (Bar30 terbaca ~0,18 m saat kapal mengapung)
+SURFACE_TIMEOUT = 15.0
 
 
 # ============================================================
@@ -257,14 +263,7 @@ def request_depth_streams(link, hz=10):
 
 def read_depth(link):
 
-    msg = link.wait_message(
-        "VFR_HUD",
-        timeout=0.001
-    )
-
-    if msg is not None:
-        return -float(msg.alt)
-
+    # VFR_HUD.alt di Pixhawk ini selalu 0 (log kolam 19 Des): pakai depth EKF (Bar30).
     msg = link.wait_message(
         "GLOBAL_POSITION_INT",
         timeout=0.001
@@ -619,6 +618,30 @@ def def_misi(
 # KEMBALI KE MANUAL DAN DISARM
 # ============================================================
 
+def surface_vehicle(link):
+    """MANUAL: stick z naik sampai depth <= SURFACE_DONE_M atau timeout. False bila dibatalkan switch."""
+    print(f"[SURFACE] Naik ke permukaan (Z={SURFACE_Z})...", flush=True)
+    end = time.monotonic() + SURFACE_TIMEOUT
+    depth = None
+    while time.monotonic() < end:
+        if check_off_switch():
+            send_manual_control(link, 0, 0, 500, 0)
+            print("[SURFACE] Dibatalkan oleh GPIO OFF", flush=True)
+            return False
+        d = read_depth(link)
+        if d is not None:
+            depth = d
+        if depth is not None and depth <= SURFACE_DONE_M:
+            print(f"[SURFACE] Sampai permukaan: depth={depth:.2f} m", flush=True)
+            break
+        send_manual_control(link, 0, 0, SURFACE_Z, 0)
+        time.sleep(CONTROL_INTERVAL)
+    else:
+        print(f"[SURFACE] TIMEOUT: depth={depth}", flush=True)
+    send_manual_control(link, 0, 0, 500, 0)
+    return True
+
+
 def disarm_vehicle(link):
 
     print(
@@ -709,7 +732,7 @@ def main():
             {
                 "surge": 1000,
                 "sway": 0,
-                "yaw": 0,
+                "yaw": -2,
                 "depth": 80,
                 "waktu": 10
             },
@@ -726,29 +749,31 @@ def main():
                 "surge": 0,
                 "sway": 0,
                 "yaw": 95,
-                "depth": 80,
-                "waktu": 8
+                "depth": 80,                
+                "waktu": 2
             },
 
             {
                 "surge": 0,
                 "sway": 0,
-                "yaw": -179,
-                "depth": 80,                "waktu": 4
+                "yaw": -170,
+                "depth": 80,                
+                "waktu": 5
             },
 
+
             {
-                "surge": 800,
+                "surge": 900,
                 "sway": 0,
-                "yaw": -179,
+                "yaw": -170,
                 "depth": 80,
-                "waktu": 6
+                "waktu": 10
             },
 
             {
                 "surge": 0,
                 "sway": 0,
-                "yaw": -179,
+                "yaw": -170,
                 "depth": 0,
                 "waktu": 4
             }
@@ -825,6 +850,9 @@ def main():
 
                 if not link.set_mode("MANUAL"):
                     raise RuntimeError("Gagal kembali ke MANUAL")
+
+            if sequence_completed:
+                surface_vehicle(link)
 
             print("[MODE] MANUAL aktif | STATUS: TETAP ARMED", flush=True)
             print(

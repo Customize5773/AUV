@@ -101,7 +101,7 @@ class T(unittest.TestCase):
         patch, link, queue = fake_pymavlink('ALT_HOLD')
         with patch:
             p = PixhawkLink(log=False)
-            queue += [('VFR_HUD', {'alt': -.2}), ('ATTITUDE', {'yaw': 0.})]
+            queue += [('GLOBAL_POSITION_INT', {'relative_alt': -200}), ('ATTITUDE', {'yaw': 0.})]
             end = time.monotonic() + 1
             while p.depth() is None and time.monotonic() < end:
                 time.sleep(.01)
