@@ -16,14 +16,14 @@ bash tools/ros.sh build --symlink-install    # sekali, atau setelah kode simulat
 ## 2. Misi (Terminal 1)
 
 ```bash
-# Kualifikasi otomatis TANPA DVL (seperti kapal asli: kamera + IMU + tekanan), mulai ~3 s (lane 1/2/3)
+# Kualifikasi otomatis (seperti kapal asli: kamera + IMU + tekanan), mulai ~3 s (lane 1/2/3)
 # kedalaman = akselerometer + koreksi tekanan (error ~0,6 cm); x,y tidak diestimasi
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1
 
 # Kualifikasi di air kolam SAUVC (biru jernih, diukur dari frame bawah air HyFeb)
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualification autonomous:=true vehicle_model:=dynamic lane:=1 conditions_file:="$PWD/src/sauvc_sim/config/water-sauvc.json"
 
-# ARENA TANPA DVL (default): posisi x,y = dead-reckoning dari gaya thruster + heading IMU, dikoreksi landmark (gate/flare/drum) + estimasi arus, mulai ~3 s. Tambah dvl:=true untuk versi lama
+# ARENA: posisi x,y = dead-reckoning dari gaya thruster + heading IMU, dikoreksi landmark (gate/flare/drum) + estimasi arus, mulai ~3 s.
 # ARENA blue drum: flare → gate → bola flare (urutan B-R-Y) → drop ke drum → Surfacing Square
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic flare_order:=B-R-Y
 
@@ -71,30 +71,28 @@ bash tools/sim_safe.sh bash tools/ros.sh python tools/check_arena.py ...      # 
 SIM_NICE=0 bash tools/sim_safe.sh ...    # prioritas CPU normal (uji stale_sensors)
 ```
 
-Run lengkap magnet tanpa DVL (a-pinger-91, ±8–10 menit):
+Run lengkap magnet (a-pinger-91, ±8–10 menit):
 ```bash
 o=evidence/<nama-run> && mkdir -p $o && ROS_DOMAIN_ID=87 IGN_PARTITION=sauvc_qcur \
   bash tools/sim_safe.sh bash tools/ros.sh python tools/check_arena.py --vehicle-model dynamic \
   --conditions evidence/magnet-1217b-a-pinger-91/a-pinger-91-conditions.json --output $o/a-pinger-91.json \
   --extended --scene-variant 1 --blue-drum 3 --pinger-drum 4 --order Y-B-R > $o/console.log 2>&1
-# tambah --dvl untuk run dengan DVL
 ```
 
 ```bash
 run=$(mktemp -d evidence/qual-XXXXXX)
 bash tools/ros.sh python tools/check_qualification.py --edition 2027 --vehicle-model dynamic --gui --pov --lane 1 --output $run/check.json   # kualifikasi + GUI
 bash tools/ros.sh python tools/check_arena.py --edition 2027 --vehicle-model dynamic --gui --pov --output $run/arena.json                     # ARENA + GUI
-bash tools/ros.sh python tools/check_arena.py --dvl --edition 2027 --compact --extended --vehicle-model dynamic --pinger-drum 4 --output $run/drum4.json   # badan kompak, drum pinger 4 (masih butuh DVL, presisi mm)
 bash tools/ros.sh python tools/check_reliability.py --suite qualification --output evidence/reliability-$(date +%m%d-%H%M)   # uji berulang tanpa jendela
 ```
 
 
-Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi tanpa DVL (17 Des): **12/12 lulus** termasuk arus 2 cm/s; setelah putar balik kapal mundur ≤1,2 m bila gate belum terlihat (dulu berbalik terlalu dekat gate → `gate_not_found`); `stationary` = diam relatif terhadap air (motor mati boleh ikut arus, rulebook tidak mewajibkan diam), batas tetap 1 cm/20 sampel. ARENA tanpa DVL (13 Des): lulus penuh (3 flare, drum biru, Surfacing Square), error posisi maks 0,62 m; dengan koreksi landmark (gate/flare/drum) + estimasi arus: uji berulang 15 Des 5/5 lulus (nominal ×2, susunan 1 `a-prior`, redup, arus 2 cm/s); square punya penanda di dua sisi, kapal memilih sisi dekat; checker kini menunggu vonis referee sebelum menilai (dulu bisa membaca hasil terlalu cepat); `a-pinger-91` (extended, DVL) kini mengambil bola dengan elektromagnet berkabel (lihat bagian Magnet); controller JSON mencatat offset/arus/pose per state; massa/hambatan di `config/dynamics.yaml` perlu dikalibrasi di kolam untuk kapal asli, arus tidak terukur. Hapus `--gui --pov` untuk jalan tanpa jendela.
+Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi (17 Des): **12/12 lulus** termasuk arus 2 cm/s; setelah putar balik kapal mundur ≤1,2 m bila gate belum terlihat (dulu berbalik terlalu dekat gate → `gate_not_found`); `stationary` = diam relatif terhadap air (motor mati boleh ikut arus, rulebook tidak mewajibkan diam), batas tetap 1 cm/20 sampel. ARENA (13 Des): lulus penuh (3 flare, drum biru, Surfacing Square), error posisi maks 0,62 m; dengan koreksi landmark (gate/flare/drum) + estimasi arus: uji berulang 15 Des 5/5 lulus (nominal ×2, susunan 1 `a-prior`, redup, arus 2 cm/s); square punya penanda di dua sisi, kapal memilih sisi dekat; checker kini menunggu vonis referee sebelum menilai (dulu bisa membaca hasil terlalu cepat); `a-pinger-91` (extended) kini mengambil bola dengan elektromagnet berkabel (lihat bagian Magnet); controller JSON mencatat offset/arus/pose per state; massa/hambatan di `config/dynamics.yaml` perlu dikalibrasi di kolam untuk kapal asli, arus tidak terukur. Hapus `--gui --pov` untuk jalan tanpa jendela.
 
 ## 6. Pantau / rekam
 
 ```bash
-bash tools/ros.sh topic echo /sauvc/state/health            # status estimator + kalibrasi DVL
+bash tools/ros.sh topic echo /sauvc/state/health            # status estimator
 bash tools/ros.sh topic echo /sauvc/surface_hold/status     # status surface hold
 bash tools/ros.sh bag record -o evidence/bag-$(date +%H%M%S) /sauvc/camera_bottom/image_raw /sauvc/perception/bottom /sauvc/arena/state /sauvc/state/health   # rekam kamera + state
 ```
@@ -130,25 +128,22 @@ Uji berulang penuh dengan tali + permukaan (17 Des, `evidence/reliability-1217-r
 Sama dengan kapal asli: elektromagnet tergantung kabel winch di bawah lambung (maks 0,6 m, 8 cm/s).
 Topik: `/sauvc/magnet/on` (Bool) dan `/sauvc/magnet/length` (Float64, meter); telemetri `magnet_attached`, `winch_length`.
 Alur misi: MAGNET_ALIGN (melayang di atas drum, z −1,54) → MAGNET_LOWER (turunkan kabel, magnet nyala) → MAGNET_RAISE (gulung) → TO_SQUARE.
-Run `evidence/magnet-1217b-a-pinger-91`: bola tertangkap ±3 s, misi DONE, skor 290,7 (target_reacquisition 60).
-Masih gagal satu cek: `accuracy_reference` — drift posisi DVL 0,37 m > batas 0,2 m (naik setelah detik ~200 saat kapal melaju 0,5 m/s);
-ini masalah estimator DVL misi panjang, bukan magnet. `a-pinger-91` satu-satunya kasus yang xy-nya dinilai.
-Tanpa DVL (kapal asli, `evidence/magnet-1217-nodvl-a-pinger-91`): ABORT `magnet_no_capture` — magnet turun 0,86 m di samping bola
+Run pertama (`evidence/magnet-1217-nodvl-a-pinger-91`): ABORT `magnet_no_capture` — magnet turun 0,86 m di samping bola
 (radius tangkap 4 cm).
-Perbaikan 18 Des (tanpa DVL):
+Perbaikan 18 Des:
 - Penyelarasan visual: MAGNET_ALIGN mencari bola dari z −1,09 (kamera bawah ~0,75 m di atas bola, bola ±24 px; detektor min 18 px —
   dari z −0,6 bola terlalu kecil) dengan spiral ≤1,2 m di sekitar perkiraan drum; turun ke hover hanya bila fix kamera bawah <10 cm.
   Fix ≤10 s tetap dipakai karena bayangan kapal menutup bola saat tepat di atasnya.
 - Estimator: arus terestimasi kini hanya diintegrasikan ≤10 s setelah koreksi landmark terakhir (`DRIFT_HOLD`); sebelumnya arus palsu
   0,02 m/s menggeser kerangka 3 m selama hover. `a-current` (arus 2 cm/s) tetap lulus (`evidence/drifthold-1218-a-current`).
 - Run `magnet-1218e`: 29 fix bola, kapal berhenti tepat di atas bola (selisih 2 cm) tapi tak turun karena fix basi → diperbaiki di atas.
-Lanjutan 19 Des (tanpa DVL, semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB):
+Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB):
 - `1219b`: kapal 3 cm di atas bola, turun, lalu naik lagi karena fix > 10 s → **kunci**: sekali turun karena fix valid, tetap di hover
   (lepas kunci hanya bila fix baru > 0,3 m).
 - `1219c`: magnet menyala, kabel turun, terdekat 5,4 cm (radius tangkap 4 cm): **bola menggelinding 3,5 mm/s di dasar drum** →
   **coba ulang**: tak tertangkap 12 s → gulung, ukur ulang dari tinggi, turun lagi; maks 3 kali lalu `magnet_no_capture`.
 - `1219d`: 134 fix, kapal mandek 4 cm dari bola (toleransi 3 cm) → gain dekat target 0,8 → 2,0 (< 0,2 m). Belum teruji:
-- `1219e`: gagal lebih awal `payload_not_inside_selected_drum` (bola lepas di luar drum; variasi posisi tanpa DVL).
+- `1219e`: gagal lebih awal `payload_not_inside_selected_drum` (bola lepas di luar drum).
 - 3 run berulang (`magnet-1219-rep1..3`): rep2 **bola tertangkap magnet (2 cm) dan terangkat** → TO_SQUARE → ABORT `stale_sensors`
   (skor 256, retensi ✔; penyelarasan 97 s); rep1 timeout di MAGNET_ALIGN (375 fix, tak pernah < 3 cm); rep3 `stale_sensors` di detik 22.
   Berikutnya: (1) `stale_sensors` — cek apakah `nice 10` di sim_safe penyebabnya (uji `nice -n 0`); (2) penyelarasan lambat — catat
