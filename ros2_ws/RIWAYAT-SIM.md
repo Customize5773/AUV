@@ -49,3 +49,8 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - `magnet-1219-rep5-retryfix`: **bola tertangkap percobaan pertama** (164 s), dibawa → FIND_SQUARE 199 s → ABORT
   `mission_or_state_timeout` (square tak ditemukan); skor 256,6 (reacquisition 60, penalti 5 sentuh drum). Retry belum teruji di run nyata.
   Blocker berikutnya: FIND_SQUARE.
+- Penyebab FIND_SQUARE (rep2 & rep5): kapal mulai mencari square 11 m dari titik cari. Saat bola dipegang magnet, estimator tanpa DVL
+  mengira kapal 0,62 m/s padahal asli 0,26 m/s. Akar: di sim bola yang dipegang (pose dipaksa, kecepatan 0) menempel dasar hull
+  (pusat −0,12, jari-jari 0,02, dasar hull −0,10) → kontak menahan kapal: 0,5 m/s butuh 12,9 N/thruster vs 3,8 N tanpa bola (3,4×).
+  Run DVL (1217b) tertutupi karena DVL mengukur kecepatan asli. Perbaikan: bola dipegang 1 cm di bawah hull (`contact_monitor.cc`).
+  Catatan build: hapus symlink basi `build/sauvc_sim/config/water-pool-local.json` bila `colcon build` gagal.
