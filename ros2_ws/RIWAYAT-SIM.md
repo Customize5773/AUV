@@ -1,0 +1,43 @@
+# Riwayat hasil uji simulator (dipindah dari CARA-RUNNING.md, 19 Des)
+
+Lulus = JSON berisi `passed: true`. Uji berulang kualifikasi (17 Des): **12/12 lulus** termasuk arus 2 cm/s; setelah putar balik kapal mundur ≤1,2 m bila gate belum terlihat (dulu berbalik terlalu dekat gate → `gate_not_found`); `stationary` = diam relatif terhadap air (motor mati boleh ikut arus, rulebook tidak mewajibkan diam), batas tetap 1 cm/20 sampel. ARENA (13 Des): lulus penuh (3 flare, drum biru, Surfacing Square), error posisi maks 0,62 m; dengan koreksi landmark (gate/flare/drum) + estimasi arus: uji berulang 15 Des 5/5 lulus (nominal ×2, susunan 1 `a-prior`, redup, arus 2 cm/s); square punya penanda di dua sisi, kapal memilih sisi dekat; checker kini menunggu vonis referee sebelum menilai (dulu bisa membaca hasil terlalu cepat); `a-pinger-91` (extended) kini mengambil bola dengan elektromagnet berkabel (lihat bagian Magnet); controller JSON mencatat offset/arus/pose per state; massa/hambatan di `config/dynamics.yaml` perlu dikalibrasi di kolam untuk kapal asli, arus tidak terukur. Hapus `--gui --pov` untuk jalan tanpa jendela.
+
+Catatan air (17 Des): warna air + rasio redam kanal RGB diukur dari frame asli, kekuatan redam (`water_attenuation`) dan kecerahan
+dicocokkan agar rata-rata warna dan kontras gambar simulasi = frame asli kolam SAUVC (warna cocok, kontras 20 vs 38 karena adegan
+simulasi polos — garis lintasan/pantulan cahaya dasar belum ada).
+Kolam seperti foto rulebook (17 Des): garis lintasan biru tua (10 lintasan @2,5 m, ujung T 2 m dari dinding), keramik + dinding biru muda,
+air SAUVC jernih (`water-sauvc.json`, redam 0,06/m: gate 10 m terlihat). Uji berulang 17/18 lulus (`evidence/reliability-1217-pool`);
+garis lintasan tidak mengganggu deteksi drum biru; `a-pinger-91` dulu gagal `fixed_gripper_unreachable` (lama).
+Pantulan cahaya dasar (kaustik statis, berulang mulus tiap 2 m) + riak permukaan 3× lebih kuat (`tools/prepare_pool_assets.py`):
+kontras kamera 27 → 31 (foto rulebook 47); 3 kasus perwakilan lulus (q-nominal-91, q-current-91, a-nominal-7).
+Tali pembatas lintasan (9 tali, pelampung kuning/hijau di permukaan) + pantulan permukaan (sisi bawah air terlihat, sedikit bercahaya):
+pelampung kuning berbayang tampak oranye → detektor gate sim kini membuang baris oranye mendatar (>25% lebar) dan
+mensyaratkan tiang tegak (tinggi ≥ 2× lebar); tanpa ini `q-current-91` gagal `outside_gate_opening` (2/2). Setelah perbaikan
+3 kasus perwakilan lulus (q-nominal-91, q-current-91, a-nominal-7).
+Uji berulang penuh dengan tali + permukaan (17 Des, `evidence/reliability-1217-ropes`): 17/18 lulus (12/12 kualifikasi, 5/6 ARENA);
+`a-pinger-91` dulu gagal `fixed_gripper_unreachable` (lama).
+
+### Magnet berkabel (Target Reacquisition, 17 Des)
+Sama dengan kapal asli: elektromagnet tergantung kabel winch di bawah lambung (maks 0,6 m, 8 cm/s).
+Topik: `/sauvc/magnet/on` (Bool) dan `/sauvc/magnet/length` (Float64, meter); telemetri `magnet_attached`, `winch_length`.
+Alur misi: MAGNET_ALIGN (melayang di atas drum, z −1,54) → MAGNET_LOWER (turunkan kabel, magnet nyala) → MAGNET_RAISE (gulung) → TO_SQUARE.
+Run pertama (`evidence/magnet-1217-nodvl-a-pinger-91`): ABORT `magnet_no_capture` — magnet turun 0,86 m di samping bola
+(radius tangkap 4 cm).
+Perbaikan 18 Des:
+- Penyelarasan visual: MAGNET_ALIGN mencari bola dari z −1,09 (kamera bawah ~0,75 m di atas bola, bola ±24 px; detektor min 18 px —
+  dari z −0,6 bola terlalu kecil) dengan spiral ≤1,2 m di sekitar perkiraan drum; turun ke hover hanya bila fix kamera bawah <10 cm.
+  Fix ≤10 s tetap dipakai karena bayangan kapal menutup bola saat tepat di atasnya.
+- Estimator: arus terestimasi kini hanya diintegrasikan ≤10 s setelah koreksi landmark terakhir (`DRIFT_HOLD`); sebelumnya arus palsu
+  0,02 m/s menggeser kerangka 3 m selama hover. `a-current` (arus 2 cm/s) tetap lulus (`evidence/drifthold-1218-a-current`).
+- Run `magnet-1218e`: 29 fix bola, kapal berhenti tepat di atas bola (selisih 2 cm) tapi tak turun karena fix basi → diperbaiki di atas.
+Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB):
+- `1219b`: kapal 3 cm di atas bola, turun, lalu naik lagi karena fix > 10 s → **kunci**: sekali turun karena fix valid, tetap di hover
+  (lepas kunci hanya bila fix baru > 0,3 m).
+- `1219c`: magnet menyala, kabel turun, terdekat 5,4 cm (radius tangkap 4 cm): **bola menggelinding 3,5 mm/s di dasar drum** →
+  **coba ulang**: tak tertangkap 12 s → gulung, ukur ulang dari tinggi, turun lagi; maks 3 kali lalu `magnet_no_capture`.
+- `1219d`: 134 fix, kapal mandek 4 cm dari bola (toleransi 3 cm) → gain dekat target 0,8 → 2,0 (< 0,2 m). Belum teruji:
+- `1219e`: gagal lebih awal `payload_not_inside_selected_drum` (bola lepas di luar drum).
+- 3 run berulang (`magnet-1219-rep1..3`): rep2 **bola tertangkap magnet (2 cm) dan terangkat** → TO_SQUARE → ABORT `stale_sensors`
+  (skor 256, retensi ✔; penyelarasan 97 s); rep1 timeout di MAGNET_ALIGN (375 fix, tak pernah < 3 cm); rep3 `stale_sensors` di detik 22.
+  Berikutnya: (1) `stale_sensors` — cek apakah `nice 10` di sim_safe penyebabnya (uji `nice -n 0`); (2) penyelarasan lambat — catat
+  selisih kontroler di history untuk melihat kenapa tak mencapai 3 cm.
