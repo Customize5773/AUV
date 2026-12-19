@@ -70,3 +70,6 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   Perbaikan: titik cari square u 11 → 12 (`SQUARE_SEARCH`) → run `magnet-1220-rep10-search12`.
 - `magnet-1220-rep10-search12`: penanda dekat kini terdeteksi; kapal (asli) berhenti di pusat square (u 6,93 vs 7,0) tapi 5 cm dari
   target taksiran, syarat < 5 cm tak pernah terpenuhi → ALIGN_SQUARE timeout (skor 260,7). Toleransi 5 → 15 cm → `rep11-sqtol`.
+- **`magnet-1220-rep11-sqtol`: LULUS PENUH tanpa DVL** (`passed: true`) — skor **290,7** (sama dengan run DVL 1217b): 3 flare berurutan,
+  drop ke drum pinger, bola diambil ulang magnet (60), dibawa ke square, surface di dalam Surfacing Square (+20), selesai 212 s.
+  Belum diulang; uji berulang + regresi (kualifikasi, ARENA lain) diperlukan karena titik cari/toleransi square berubah.
