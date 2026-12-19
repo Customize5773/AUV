@@ -73,3 +73,6 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - **`magnet-1220-rep11-sqtol`: LULUS PENUH tanpa DVL** (`passed: true`) — skor **290,7** (sama dengan run DVL 1217b): 3 flare berurutan,
   drop ke drum pinger, bola diambil ulang magnet (60), dibawa ke square, surface di dalam Surfacing Square (+20), selesai 212 s.
   Belum diulang; uji berulang + regresi (kualifikasi, ARENA lain) diperlukan karena titik cari/toleransi square berubah.
+- **20 Des 00:57–01:48, semua tanpa DVL:** magnet a-pinger-91 ulang 3× (`magnet-1220-final1..3`): **3/3 lulus** (skor 289,8 / 290,9 /
+  290,5, square +20). Regresi penuh `reliability-1220-nodvl`: **18/18 lulus** (12 kualifikasi + 6 ARENA termasuk a-pinger-91 extended);
+  error posisi maks 0,48 m (arus 2 cm/s: 4,4 m, tetap lulus). Puncak RAM sim 1,96 GB.
