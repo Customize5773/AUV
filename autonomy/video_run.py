@@ -24,17 +24,40 @@ def wait_switch(read, idle=lambda: time.sleep(.05), debounce=DEBOUNCE_S):
         idle()
 
 
+class SwitchOff(Exception):
+    pass
+
+
+def switch_guard(read, need=3):
+    """Fungsi cek: raise SwitchOff bila pin terbaca lepas (1) `need` kali berturut-turut (~need*50 ms)."""
+    count = [0]
+    def check():
+        count[0] = count[0] + 1 if read and read() else 0
+        if count[0] >= need:
+            raise SwitchOff
+    return check
+
+
+def leg(link, xyzr, seconds, check=lambda: None):
+    """Stick xyzr selama seconds; check() tiap 50 ms (kill switch)."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        check()
+        link.hold(xyzr, .05)
+
+
 def gpio_reader(pin=SWITCH_PIN):
     import Jetson.GPIO as GPIO
     GPIO.setwarnings(False); GPIO.setmode(GPIO.BOARD); GPIO.setup(pin, GPIO.IN)
     return lambda: GPIO.input(pin)
 
 
-def turn(link, start, degrees, timeout, now=time.monotonic, sleep=time.sleep):
+def turn(link, start, degrees, timeout, now=time.monotonic, sleep=time.sleep, check=lambda: None):
     """Putar searah jarum jam `degrees` dari heading `start` lewat target per 90° (jalur terpendek selalu ke kanan).
     True bila sampai (dalam deadband), False bila timeout."""
     end, done = now() + timeout, 0.
     while now() < end:
+        check()
         target, done, finished = turn_step(start, degrees, done, link.get_heading(), HEADING_DEADBAND)
         link.steer(NEUTRAL, target)
         if finished:
@@ -120,6 +143,7 @@ def main():
             print(f'Menunggu switch pin {SWITCH_PIN} (Ctrl-C batal)...', flush=True)
             wait_switch(read, idle=lambda: link.hold(NEUTRAL, .1))
         link.arm()
+        check = switch_guard(read)
 
         if a.depth_target is not None:
             link.set_depth_target(a.depth_target)
@@ -130,16 +154,18 @@ def main():
         for n, l, s, xyzr in plan:
             print(f'{time.monotonic() - start:5.1f} s  mulai {n} {l:+d} ({"derajat, batas" if n == "putar" else "selama"} {s} s)', flush=True)
             if n == 'putar':
-                ok = turn(link, heading, l, s)
+                ok = turn(link, heading, l, s, check=check)
                 heading = (heading + l) % 360
                 print(f'  putar {"selesai" if ok else "TIMEOUT"}: target {heading:.1f}°, terbaca {link.get_heading():.1f}°', flush=True)
             else:
                 # Sama dengan joystick QGC: stick saja, yaw 0 -> ArduSub ALT_HOLD menahan heading sendiri.
                 # (Loop heading Jetson hanya saat putar; dua pengendali heading bertumpuk bisa berosilasi.)
-                link.hold(xyzr, s)
+                leg(link, xyzr, s, check)
         print(f'{time.monotonic() - start:5.1f} s  selesai', flush=True)
     except KeyboardInterrupt:
         print('Ctrl-C: berhenti', flush=True)
+    except SwitchOff:
+        print(f'KILL: switch pin {SWITCH_PIN} lepas -> netral + DISARM', flush=True)
     finally:
         link.hold(NEUTRAL, .5)
         link.disarm()
