@@ -222,7 +222,9 @@ public:
     winchLength+=std::clamp(target-winchLength,-kWinchRate*dt,kWinchRate*dt);
     const auto body=worldPose(auv,ecm);
     magnetPoint=body.Pos()+body.Rot().RotateVector({0,0,kWinchZ})-ignition::math::Vector3d(0,0,winchLength);
-    const auto under=magnetPoint-ignition::math::Vector3d(0,0,kBallRadius);
+    // +1 cm celah: bola yang dipegang (pose dipaksa, kecepatan 0) tak boleh menyentuh dasar hull saat kabel tergulung penuh
+    // (19 Des: kontak itu menahan kapal ~3,4x hambatan → estimator tanpa DVL mengira kapal 2,4x lebih cepat, FIND_SQUARE meleset 11 m).
+    const auto under=magnetPoint-ignition::math::Vector3d(0,0,kBallRadius+.01);
     if (!magnetOn.load()) {
       if (magnetAttached) Free(payload,ecm);
       magnetAttached=false;
