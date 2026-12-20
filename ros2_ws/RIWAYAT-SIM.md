@@ -76,3 +76,4 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - **20 Des 00:57–01:48, semua tanpa DVL:** magnet a-pinger-91 ulang 3× (`magnet-1220-final1..3`): **3/3 lulus** (skor 289,8 / 290,9 /
   290,5, square +20). Regresi penuh `reliability-1220-nodvl`: **18/18 lulus** (12 kualifikasi + 6 ARENA termasuk a-pinger-91 extended);
   error posisi maks 0,48 m (arus 2 cm/s: 4,4 m, tetap lulus). Puncak RAM sim 1,96 GB.
+- 2026-12-20: tali pembatas lintasan apung (lane_ropes_visual_only) dihapus dari kolam; pytest 256 lulus.
