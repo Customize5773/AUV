@@ -80,3 +80,6 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - 2026-12-20: gate kualifikasi 2027 berdiri di dasar kolam s/d permukaan (sebelumnya melayang -1..0 m), batas wasit bottom_z>-1 dihapus; pytest 256 lulus, kualifikasi lane 1 lulus 61.1 s (evidence/qual-gatefloor-1002).
 - 2026-12-20 22:26–23:06: regresi --suite all setelah gate berdiri di dasar: 18/18 lulus (evidence/reliability-1220-2226-gatefloor), RAM puncak 1991 MB.
 - 2026-12-20: drift estimator leg drum→pickup diukur ulang: 0,18–0,40 m (final1-3 + regresi), bukan 0,7 m lagi; pickup pakai fix kamera bola → tidak diubah.
+- 2026-12-21: kapal sim = kapal asli (f0111b2e): tanpa gripper (gripper hanya profil kompak), bola awal digantung elektromagnet & jatuh saat magnet mati (`magnet_carry`), dasar badan = dasar hull −0,10 m (mesh), envelope wasit = sudut hull (sesuai bentuk asli, bukan pelonggaran). pytest 256 lulus.
+  ARENA standar 210,3 (evidence/nogripper-std-0010); magnet a-pinger-91 3/3 lulus 284,9/284,8/285,8 (evidence/nogripper-magnet1..3);
+  regresi --suite all 17/18 (evidence/reliability-1221-nogripper): a-nominal-91 misi DONE 210,3 tapi arena_referee segfault (−11) saat shutdown → ulang lulus bersih (evidence/nogripper-a-nominal-91-rerun). RAM puncak 1904 MB.
