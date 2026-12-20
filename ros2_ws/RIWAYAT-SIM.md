@@ -79,3 +79,4 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - 2026-12-20: tali pembatas lintasan apung (lane_ropes_visual_only) dihapus dari kolam; pytest 256 lulus.
 - 2026-12-20: gate kualifikasi 2027 berdiri di dasar kolam s/d permukaan (sebelumnya melayang -1..0 m), batas wasit bottom_z>-1 dihapus; pytest 256 lulus, kualifikasi lane 1 lulus 61.1 s ().
 - 2026-12-20 22:26–23:06: regresi --suite all setelah gate berdiri di dasar: 18/18 lulus (evidence/reliability-1220-2226-gatefloor), RAM puncak 1991 MB.
+- 2026-12-20: drift estimator leg drum→pickup diukur ulang: 0,18–0,40 m (final1-3 + regresi), bukan 0,7 m lagi; pickup pakai fix kamera bola → tidak diubah.
