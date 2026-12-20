@@ -24,7 +24,7 @@ class Rules2027Test(unittest.TestCase):
         w=ET.fromstring(build_world('finals',extended=True)).find('world')
         for i,y in enumerate(LANES,1):
             gate=w.find(f"model[@name='qualification_gate_{i}']")
-            self.assertEqual([float(v) for v in gate.findtext('pose').split()][:3],[10.,y,-1.])
+            p=[float(v) for v in gate.findtext('pose').split()];self.assertEqual(p[:2],[10.,y]);self.assertAlmostEqual(p[2],floor_z(10.))
         gate=w.find("model[@name='navigation_gate']")
         pose=[float(v) for v in gate.findtext('pose').split()]
         self.assertAlmostEqual(pose[1],12.7);self.assertAlmostEqual(pose[5],math.pi/2,places=7)

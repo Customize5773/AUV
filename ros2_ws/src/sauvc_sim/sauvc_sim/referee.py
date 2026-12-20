@@ -95,7 +95,7 @@ class QualificationJudge:
             self.fail('early_surface', t)
             return
         if not self.qualified and lo <= 10.025 and hi >= 9.975:
-            if bottom_y <= self.gate_y-.75 or top_y >= self.gate_y+.75 or top_z >= 0 or (self.edition=='2027' and bottom_z<=-1.):
+            if bottom_y <= self.gate_y-.75 or top_y >= self.gate_y+.75 or top_z >= 0:
                 self.fail('outside_gate_opening', t)
                 return
         if self.phase == 'OUTBOUND' and lo > 10.025:
