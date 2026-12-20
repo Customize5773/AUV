@@ -67,6 +67,9 @@ def main():
                 link.set_depth_target(a.depth)
                 dive_end = time.monotonic() + 20
                 while time.monotonic() < dive_end and not (link.depth() is not None and abs(link.depth() - a.depth) < .1):
+                    if not read_switch():  # kill switch juga saat menyelam; finally: netral + disarm
+                        print('switch OFF saat menyelam: berhenti', flush=True)
+                        return
                     link.steer(NEUTRAL, None); time.sleep(.1)
                 print(f'kedalaman {link.depth()} m (target {a.depth}): mulai kualifikasi', flush=True)
         qual = Qualifier(params, pass_s=a.pass_s) if a.qual else None
