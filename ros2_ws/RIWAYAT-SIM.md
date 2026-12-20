@@ -77,3 +77,4 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   290,5, square +20). Regresi penuh `reliability-1220-nodvl`: **18/18 lulus** (12 kualifikasi + 6 ARENA termasuk a-pinger-91 extended);
   error posisi maks 0,48 m (arus 2 cm/s: 4,4 m, tetap lulus). Puncak RAM sim 1,96 GB.
 - 2026-12-20: tali pembatas lintasan apung (lane_ropes_visual_only) dihapus dari kolam; pytest 256 lulus.
+- 2026-12-20: gate kualifikasi 2027 berdiri di dasar kolam s/d permukaan (sebelumnya melayang -1..0 m), batas wasit bottom_z>-1 dihapus; pytest 256 lulus, kualifikasi lane 1 lulus 61.1 s ().

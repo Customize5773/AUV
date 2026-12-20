@@ -489,7 +489,7 @@ def pool2027(world):
 def props2027(world,arena,variant,blue_drum):
     from sauvc_sim.rules2027 import LANES,DRUM_U,DRUM_V,SQUARE,GATE_U,to_world,floor_z as depth
     for lane,y in enumerate(LANES,1):
-        gate(world,f'qualification_gate_{lane}',10,y,True,bottom=-1.,height=1.)
+        gate(world,f'qualification_gate_{lane}',10,y,True,bottom=depth(10.),height=-depth(10.))  # berdiri di dasar s/d permukaan (side view rulebook)
         part(model(world,f'start_line_{lane}',(.012,y,0,0,0,0)),'mark',(0,0,0,0,0,0),'box',(.02,1,.15),YELLOW,False)
     if arena=='qualification':return
     start=model(world,'starting_zone_1p4m',(34,.7,.015,0,0,0))
