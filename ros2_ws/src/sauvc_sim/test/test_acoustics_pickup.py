@@ -20,24 +20,23 @@ class AcousticPickupTest(unittest.TestCase):
     def test_initial_ball_is_in_centered_fixed_gripper_in_both_arena_modes(self):
         import xml.etree.ElementTree as ET
         from sauvc_sim.camera_geometry import CameraModel
+        from sauvc_sim.vehicle_geometry import MAGNET_WINCH_Z
         for edition in ('2026','2027'):
             for extended in (False,True):
+                # Kapal asli: tanpa gripper, bola awal tergantung di elektromagnet tepat di bawah winch.
                 world=ET.fromstring(build_world('finals',edition=edition,extended=extended)).find('world')
                 vehicle=world.find("model[@name='sauvc_auv']")
                 body=list(map(float,vehicle.findtext('pose').split()))
                 ball=list(map(float,world.findtext("model[@name='payload_ball']/pose").split()))
-                carrier=vehicle.find("link[@name='payload_gripper']")
-                point=list(map(float,carrier.findtext('pose').split()))
-                self.assertEqual(point[:3],[0.,0.,PICKUP_Z])
+                self.assertIsNone(vehicle.find("link[@name='payload_gripper']"))
+                self.assertEqual(world.findtext("plugin[@name='sauvc::ArenaPhysics']/magnet_carry"),'true')
                 self.assertEqual(ball[:2],body[:2])
-                self.assertAlmostEqual(ball[2]-body[2],PICKUP_Z)
-                self.assertEqual(vehicle.find("joint[@name='pickup_mount_fixed']").get('type'),'fixed')
-                self.assertIsNone(vehicle.find("joint[@name='pickup_slide']"))
-                jaw=vehicle.find("link[@name='pickup_jaw_0']")
-                finger=jaw.find("collision[@name='pickup_finger_0']")
-                dy=abs(float(jaw.findtext('pose').split()[1])+float(finger.findtext('pose').split()[1]))
-                radius=float(finger.findtext('geometry/sphere/radius'))
-                self.assertGreater(2*(dy-radius),.04)
+                self.assertAlmostEqual(ball[2]-body[2],MAGNET_WINCH_Z-.03)
+        world=ET.fromstring(build_world('finals',edition='2027',extended=True,compact=True)).find('world')
+        vehicle=world.find("model[@name='sauvc_auv']")
+        point=list(map(float,vehicle.find("link[@name='payload_gripper']").findtext('pose').split()))
+        self.assertEqual(point[:3],[0.,0.,PICKUP_Z])
+        self.assertIsNone(world.find("plugin[@name='sauvc::ArenaPhysics']/magnet_carry"))
         pixel=CameraModel().pixel((0.,0.,PICKUP_Z),'bottom')
         self.assertGreater(pixel[1],480)
 
@@ -128,7 +127,7 @@ class AcousticPickupTest(unittest.TestCase):
 
     def test_fixed_mount_connects_roof_to_hull(self):
         import xml.etree.ElementTree as ET
-        w=ET.fromstring(build_world('finals',extended=True,edition='2027'))
+        w=ET.fromstring(build_world('finals',extended=True,edition='2027',compact=True))
         body=w.find("world/model[@name='sauvc_auv']/link[@name='payload_gripper']")
         self.assertEqual(list(map(float,body.findtext('pose').split()))[:3],[0.,0.,PICKUP_Z])
         mount=body.find("collision[@name='pickup_mount']")
@@ -144,12 +143,13 @@ class AcousticPickupTest(unittest.TestCase):
 
     def test_curved_jaws_keep_drop_corridor_clear_when_fully_open(self):
         import xml.etree.ElementTree as ET
-        vehicle=ET.fromstring(build_world('finals',edition='2027')).find("world/model[@name='sauvc_auv']")
+        vehicle=ET.fromstring(build_world('finals',edition='2027',extended=True,compact=True)).find("world/model[@name='sauvc_auv']")
         for i,side in enumerate((-1,1)):
             jaw=vehicle.find(f"link[@name='pickup_jaw_{i}']")
             pivot=list(map(float,jaw.findtext('pose').split()))
             self.assertAlmostEqual(pivot[3]+side*.35,0.)
             for solid in jaw.findall('collision'):
+                if 'lip' in solid.get('name'):continue  # bibir penahan bola khusus profil kompak (dulu tes ini untuk rahang badan standar)
                 pose=list(map(float,solid.findtext('pose').split()));geom=solid.find('geometry')
                 if geom.find('sphere') is not None:
                     extent=float(geom.findtext('sphere/radius'))
@@ -162,7 +162,7 @@ class AcousticPickupTest(unittest.TestCase):
 
     def test_jaws_use_limited_revolute_force_controllers(self):
         import xml.etree.ElementTree as ET
-        vehicle=ET.fromstring(build_world('finals',edition='2027')).find("world/model[@name='sauvc_auv']")
+        vehicle=ET.fromstring(build_world('finals',edition='2027',extended=True,compact=True)).find("world/model[@name='sauvc_auv']")
         total=sum(float(vehicle.findtext(f"link[@name='{name}']/inertial/mass")) for name in ('payload_gripper','pickup_jaw_0','pickup_jaw_1'))
         self.assertAlmostEqual(total,.05)
         for i,side in enumerate((-1,1)):
@@ -212,7 +212,6 @@ class AcousticPickupTest(unittest.TestCase):
         import xml.etree.ElementTree as ET
         w=ET.fromstring(build_world('finals',extended=True,edition='2026'))
         self.assertIsNotNone(w.find("world/model[@name='pinger_source']"))
-        self.assertIsNotNone(w.find("world/model[@name='sauvc_auv']/link[@name='pickup_jaw_0']/collision[@name='pickup_finger_0']"))
         with self.assertRaises(ValueError):build_world('finals',extended=True,pinger_drum=1,edition='2026')
 
     def test_fixed_tool_envelope_rejects_floor_and_short_pickup_aborts(self):
@@ -221,7 +220,7 @@ class AcousticPickupTest(unittest.TestCase):
         j.update((.7,8.,-.4,0.),1.)
         j.update((.7,8.,-.75,0.),2.)
         self.assertEqual(j.reason,'')
-        j.update((.7,8.,-1.04,0.),3.)
+        j.update((.7,8.,-1.13,0.),3.)  # dasar hull (−0,1) di bawah lantai −1,2224
         self.assertEqual(j.reason,'pool_envelope')
         from unittest.mock import patch
         with patch('sauvc_sim.arena_mission.MAGNET_REACH',-.01):  # 17 Des: badan standar memakai magnet; kabel pendek -> abort
@@ -438,7 +437,7 @@ def test_compact_alignment_holds_on_stale_fix_and_recovers_or_aborts():
 def test_magnet_pickup_lowers_captures_raises_then_heads_to_square():
     c=ArenaController(extended=True,edition='2027',physical=True)
     c.acquisition_goal=[22.,15.];c.started=0.
-    hover=-2.+.32+.04+.264
+    hover=-2.+.32+.04+.1  # dasar hull (tanpa gripper) 4 cm di atas bibir drum
     c.state,c.since='MAGNET_ALIGN',0.
     out=c.command((22.,15.,hover,0.),.5,{})  # belum ada fix kamera bawah: naik ke tinggi cari
     assert c.state=='MAGNET_ALIGN' and not c.magnet_on and out[2]>0

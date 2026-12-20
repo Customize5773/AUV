@@ -40,7 +40,7 @@ class ArenaTest(unittest.TestCase):
             world = ET.fromstring(build_world(arena)).find('world')
             link = world.find("model[@name='sauvc_auv']/link")
             self.assertEqual(link.findtext("collision[@name='hull']/geometry/box/size"), '0.518486 0.386876 0.2')
-            self.assertEqual(len(link.findall('collision')), 2)
+            self.assertEqual(len(link.findall('collision')), 1)  # hull saja: kapal asli tanpa gripper
             uri = link.findtext('visual/geometry/mesh/uri')
             path = Path(unquote(urlparse(uri).path))
             self.assertTrue(path.is_file(), uri)
