@@ -87,3 +87,4 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   Tes semua perintah §2 tanpa GUI (evidence/sec2-1222-1521): kualifikasi ✔, kualifikasi air SAUVC ✔, drum biru ✔ 210,3, drum pinger ✔ 208,0, manual extended menyala tanpa error.
   Magnet extended a-pinger-91 setelah perbaikan: lulus 285,9 (evidence/pinger-near-a-pinger-91).
   Regresi --suite all setelah perbaikan pinger: 18/18 lulus tanpa crash (evidence/reliability-1222-pingerfix), RAM puncak 1857 MB.
+- 2026-12-22: tes perintah CARA-RUNNING §3–6: trial video (video_run_sim, naik ke z −0,02) ✔, topic health/surface_hold ✔, bag record ✔ (evidence/sec46-1638); kualifikasi GUI+POV lulus 61,1 s (evidence/qual-nv5jBQ). §5 magnet/regresi/ARENA GUI teruji sebelumnya.
