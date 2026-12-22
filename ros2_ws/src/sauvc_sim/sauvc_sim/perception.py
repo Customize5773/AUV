@@ -4,6 +4,7 @@ from array import array
 import signal
 import time
 
+from sauvc_sim.runtime import hard_exit
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data, QoSProfile, ReliabilityPolicy
@@ -120,6 +121,4 @@ def main():
             executor.spin_once(timeout_sec=.1)
     finally:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
-        executor.shutdown()
-        node.destroy_node()
-        rclpy.try_shutdown()
+    hard_exit()

@@ -94,3 +94,8 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - `evidence/reliability-1222-hover8`: 17/18; a-pinger-91 extended lulus.
 - q-dim-7 gagal hanya karena command_guard segfault (−11) saat shutdown; wasit lulus 61,2 s. Rerun `evidence/hover8-q-dim-7-rerun` lulus, tanpa crash.
 - Crash shutdown kedua kalinya (sebelumnya arena_referee): intermiten, belum diperbaiki.
+
+## 2026-12-22 23:56 — perbaikan crash shutdown (-11)
+- Penyebab: teardown rclpy/DDS kadang segfault saat semua node mati bersamaan (command_guard, sebelumnya arena_referee). Tidak terreproduksi sendirian (0/30).
+- Perbaikan: `runtime.hard_exit()` (kirim nol, jeda .2 s, `os._exit(0)`) di runtime, arena_runtime, perception, physical_runtime, water_optics; exception tetap keluar error.
+- Regresi `evidence/reliability-1222-hardexit`: 18/18, 0 proses mati, RAM 2248 MB. pytest 257.

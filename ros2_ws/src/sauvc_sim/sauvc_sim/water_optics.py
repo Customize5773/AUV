@@ -3,6 +3,7 @@ import math
 import signal
 from array import array
 import numpy as np
+from sauvc_sim.runtime import hard_exit
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
@@ -101,5 +102,6 @@ def main():
     node=WaterOptics()
     try:
         while not stopping and rclpy.ok():rclpy.spin_once(node,timeout_sec=.1)
-    finally:
-        node.destroy_node();rclpy.try_shutdown()
+    except BaseException:
+        node.destroy_node();rclpy.try_shutdown();raise
+    hard_exit()

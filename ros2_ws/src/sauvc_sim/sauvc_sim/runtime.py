@@ -4,7 +4,9 @@ from sauvc_sim.rules2027 import VERSION
 import json
 import math
 from pathlib import Path
+import os
 import signal
+import sys
 import time
 
 import rclpy
@@ -344,9 +346,15 @@ def run(role):
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         if rclpy.ok() and node.velocity_pub is not None:
             node.velocity_pub.publish(Twist())
-        executor.shutdown()
-        node.destroy_node()
-        rclpy.try_shutdown()
+    hard_exit()
+
+
+def hard_exit():
+    # ponytail: lewati teardown DDS/finalizer rclpy yang kadang segfault (-11) saat semua node mati bersamaan.
+    # Hanya dipanggil setelah berhenti normal; exception tetap keluar dengan kode error.
+    time.sleep(.2)  # beri waktu perintah nol terkirim
+    sys.stdout.flush();sys.stderr.flush()
+    os._exit(0)
 
 
 def mission_main():

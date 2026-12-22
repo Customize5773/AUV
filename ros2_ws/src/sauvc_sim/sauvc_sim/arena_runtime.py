@@ -19,7 +19,7 @@ from std_msgs.msg import String, Bool, Float64
 from sauvc_sim.arena_mission import ArenaController, valid_order, level_rates
 from sauvc_sim.onboard_evidence import SIM_ORACLE_FIELDS
 from sauvc_sim.arena_referee import ArenaJudge, MISSION_STATUS_FIELDS
-from sauvc_sim.runtime import STATUS_QOS, values, preflight_timed_out
+from sauvc_sim.runtime import STATUS_QOS, values, preflight_timed_out, hard_exit
 from sauvc_sim.camera_geometry import PoseHistory
 from sauvc_sim.acoustics import AcousticTracker, pinger_relative
 from sauvc_sim.rules2027 import to_local
@@ -328,7 +328,7 @@ def run(referee=False):
     finally:
         signal.signal(signal.SIGINT,signal.SIG_IGN)
         if node.cmd is not None: node.cmd.publish(Twist())
-        executor.shutdown();node.destroy_node();rclpy.try_shutdown()
+    hard_exit()
 
 
 def mission_main(): run()
