@@ -21,7 +21,7 @@ from sauvc_sim.onboard_evidence import SIM_ORACLE_FIELDS
 from sauvc_sim.arena_referee import ArenaJudge, MISSION_STATUS_FIELDS
 from sauvc_sim.runtime import STATUS_QOS, values, preflight_timed_out
 from sauvc_sim.camera_geometry import PoseHistory
-from sauvc_sim.acoustics import AcousticTracker
+from sauvc_sim.acoustics import AcousticTracker, pinger_relative
 from sauvc_sim.rules2027 import to_local
 
 ANCHOR_GAIN=.05  # per frame kamera; tinggi = cepat ikut landmark, rendah = tahan noise jarak
@@ -220,6 +220,8 @@ class ArenaRuntime(Node):
         pose=self.pose_history.at(packet.get('time',-1))
         if pose and abs(self.t-packet['time'])<.2:
             target=self.acoustic.update(packet,pose)
+            near=pinger_relative(packet,pose)
+            if near:self.ctrl.acoustic_near,self.ctrl.acoustic_near_time=near,self.t
             if target:
                 self.ctrl.acoustic_target=target
                 self.ctrl.acoustic_time=self.t
