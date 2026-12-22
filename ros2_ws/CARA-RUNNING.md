@@ -68,6 +68,10 @@ bash tools/ros.sh python tools/video_run_sim.py --steps $M
 o=evidence/NAMA && mkdir -p $o && ROS_DOMAIN_ID=87 IGN_PARTITION=sauvc_qcur bash tools/sim_safe.sh bash tools/ros.sh python tools/check_arena.py --vehicle-model dynamic --conditions evidence/magnet-1217b-a-pinger-91/a-pinger-91-conditions.json --output $o/a-pinger-91.json --extended --scene-variant 1 --blue-drum 3 --pinger-drum 4 --order Y-B-R > $o/console.log 2>&1
 ```
 ```bash
+# Uji retry magnet: nyala pertama sengaja luput (SAUVC_MAGNET_MISSES=N). Ganti NAMA.
+o=evidence/NAMA && mkdir -p $o && SAUVC_MAGNET_MISSES=1 bash tools/sim_safe.sh bash tools/ros.sh python tools/check_arena.py --vehicle-model dynamic --conditions evidence/magnet-1217b-a-pinger-91/a-pinger-91-conditions.json --output $o/a-pinger-91.json --extended --scene-variant 1 --blue-drum 3 --pinger-drum 4 --order Y-B-R > $o/console.log 2>&1
+```
+```bash
 # Kualifikasi berulang
 bash tools/sim_safe.sh bash tools/ros.sh python tools/check_reliability.py --suite qualification --output evidence/reliability-$(date +%m%d-%H%M)
 ```

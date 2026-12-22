@@ -99,3 +99,7 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - Penyebab: teardown rclpy/DDS kadang segfault saat semua node mati bersamaan (command_guard, sebelumnya arena_referee). Tidak terreproduksi sendirian (0/30).
 - Perbaikan: `runtime.hard_exit()` (kirim nol, jeda .2 s, `os._exit(0)`) di runtime, arena_runtime, perception, physical_runtime, water_optics; exception tetap keluar error.
 - Regresi `evidence/reliability-1222-hardexit`: 18/18, 0 proses mati, RAM 2248 MB. pytest 257.
+
+## 2026-12-23 01:45 — jalur retry magnet teruji
+- Knob uji `SAUVC_MAGNET_MISSES=N` (arena.py → ArenaPhysics `magnet_misses`): N nyala pertama magnet tidak menangkap bola.
+- `evidence/magnet-miss1-0137` (N=1, a-pinger-91): ALIGN→LOWER→luput→ALIGN→LOWER→RAISE→DONE, **lulus**, skor 289,4, penalti 0. pytest 257.
