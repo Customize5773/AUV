@@ -102,3 +102,16 @@ bash tools/ros.sh bag record -o evidence/bag-$(date +%H%M%S) /sauvc/camera_botto
 | POV kosong | `bash tools/ros.sh topic info /sauvc/perception/front/image_annotated` |
 | `stale_front/bottom/sensors` | pastikan satu simulator; coba `SIM_NICE=0` |
 | `magnet_no_capture` | bola tak tertangkap (3× coba) |
+| `payload_not_inside_selected_drum` (pinger) | build ulang (perbaikan 22 Des); kalibrasi `PINGER_Z` di `src/sauvc_sim/sauvc_sim/acoustics.py` |
+| Penalti sentuh drum saat ambil ulang | naikkan `MAGNET_HOVER` di `src/sauvc_sim/sauvc_sim/vehicle_geometry.py` |
+| `launch` tidak berhenti setelah DONE | normal, tekan Ctrl-C |
+
+## 8. Knob ukuran kapal asli (`src/sauvc_sim/sauvc_sim/vehicle_geometry.py`)
+
+| Knob | Isi |
+|---|---|
+| `HULL_MIN` / `HULL_MAX` | batas hull (m, dari mesh) |
+| `MAGNET_WINCH_Z` | tinggi winch (dasar hull) |
+| `MAGNET_MAX` | panjang kabel maks (juga `kWinchMax` di `contact_monitor.cc`) |
+| `MAGNET_HOVER` | celah dasar hull di atas bibir drum |
+| `BOTTOM_CAMERA_POSITION` | posisi kamera bawah |
