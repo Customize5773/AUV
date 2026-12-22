@@ -1,4 +1,4 @@
-"""SAUVC 2026/2027.3.2 attempt accounting, separate from strict training success."""
+"""SAUVC 2026/2027.4.1 attempt accounting, separate from strict training success."""
 from sauvc_sim.rules2027 import VERSION
 import math
 

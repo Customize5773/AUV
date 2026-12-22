@@ -103,3 +103,9 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 ## 2026-12-23 01:45 — jalur retry magnet teruji
 - Knob uji `SAUVC_MAGNET_MISSES=N` (arena.py → ArenaPhysics `magnet_misses`): N nyala pertama magnet tidak menangkap bola.
 - `evidence/magnet-miss1-0137` (N=1, a-pinger-91): ALIGN→LOWER→luput→ALIGN→LOWER→RAISE→DONE, **lulus**, skor 289,4, penalti 0. pytest 257.
+
+## 2026-12-23 — kapal vision-only + rulebook 2027.4.1
+- Kapal asli tanpa hydrophone: extended default vision (drum biru + magnet); pinger hanya via `--prefer-pinger`. `evidence/vision-ext-91` lulus 269,2 (acq 30, reacq 60, pen 0).
+- Regresi 19 kasus (tambah a-vision-91) `evidence/reliability-1223-vision`: 19/19, 0 crash, RAM 2496 MB.
+- Rulebook 2027.4.1 (23 Nov 2026) dicek: skor/penalti sim cocok. Gate kualifikasi kembali **menggantung** dari permukaan s/d −1 m ("hanging from the water surface", ~100 cm), wasit tolak lewat bawah; label versi 2027.4.1.
+- Regresi kualifikasi gate menggantung `evidence/reliability-1223-gatehang`: 12/12, 0 crash. pytest 257.

@@ -30,11 +30,11 @@ bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=qualific
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic flare_order:=B-R-Y
 ```
 ```bash
-# ARENA drum pinger
+# ARENA drum pinger (sim saja; kapal asli tanpa hydrophone)
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=true vehicle_model:=dynamic prefer_pinger:=true
 ```
 ```bash
-# ARENA manual, extended
+# ARENA manual, extended (vision: drum biru + magnet)
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=false extended:=true vehicle_model:=dynamic scene_variant:=1 blue_drum:=3 pinger_drum:=4 flare_order:=Y-B-R
 ```
 
@@ -64,7 +64,7 @@ bash tools/ros.sh python tools/video_run_sim.py --steps $M
 ## 5. Uji otomatis (tanpa jendela, hasil JSON, aman RAM)
 
 ```bash
-# Magnet a-pinger-91 (±10 menit). Ganti NAMA.
+# Magnet extended vision-only, seperti kapal asli (±10 menit). Ganti NAMA. Tambah --prefer-pinger untuk drum pinger.
 o=evidence/NAMA && mkdir -p $o && ROS_DOMAIN_ID=87 IGN_PARTITION=sauvc_qcur bash tools/sim_safe.sh bash tools/ros.sh python tools/check_arena.py --vehicle-model dynamic --conditions evidence/magnet-1217b-a-pinger-91/a-pinger-91-conditions.json --output $o/a-pinger-91.json --extended --scene-variant 1 --blue-drum 3 --pinger-drum 4 --order Y-B-R > $o/console.log 2>&1
 ```
 ```bash

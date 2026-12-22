@@ -1,6 +1,6 @@
 """Procedural primitive geometry; metres, z=0 at the water surface.
 
-Reference: https://sauvc.org/rulebook/ (default 2027.3.2; explicit 2026 legacy profile).
+Reference: https://sauvc.org/rulebook/ (default 2027.4.1; explicit 2026 legacy profile).
 Prop positions are fixed training choices within the diagram's zones.
 """
 
@@ -494,7 +494,7 @@ def pool2027(world):
 def props2027(world,arena,variant,blue_drum):
     from sauvc_sim.rules2027 import LANES,DRUM_U,DRUM_V,SQUARE,GATE_U,to_world,floor_z as depth
     for lane,y in enumerate(LANES,1):
-        gate(world,f'qualification_gate_{lane}',10,y,True,bottom=depth(10.),height=-depth(10.))  # berdiri di dasar s/d permukaan (side view rulebook)
+        gate(world,f'qualification_gate_{lane}',10,y,True,bottom=-1.,height=1.)  # 2027.4.1: "hanging from the water surface", dalam ~100 cm
         part(model(world,f'start_line_{lane}',(.012,y,0,0,0,0)),'mark',(0,0,0,0,0,0),'box',(.02,1,.15),YELLOW,False)
     if arena=='qualification':return
     start=model(world,'starting_zone_1p4m',(34,.7,.015,0,0,0))
