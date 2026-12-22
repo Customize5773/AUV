@@ -38,3 +38,19 @@ class AcousticTracker:
         if residual>.04:return None
         self.target=[x,y]
         return self.target
+
+
+PINGER_Z=-1.85  # pinger di dasar drum: lantai −2 m + 0,15 m (knob kalibrasi kolam)
+
+
+def pinger_relative(packet,pose,max_sin=.6):
+    """Posisi pinger dari satu ping relatif ke kapal (TDOA → arah, beda kedalaman → jarak), bebas galat estimator.
+    None bila jauh (sudut > asin(max_sin)) atau paket tak valid."""
+    delays=packet.get('tdoa_s') if isinstance(packet,dict) else None
+    if not isinstance(delays,list) or len(delays)!=4 or len(pose)!=4:return None
+    if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in delays):return None
+    ux=(delays[1]-delays[0])*1500/.2;uy=(delays[3]-delays[2])*1500/.2
+    s=math.hypot(ux,uy);h=pose[2]-PINGER_Z
+    if s>=max_sin or h<=0:return None
+    k=h/math.sqrt(1-s*s);c,sn=math.cos(pose[3]),math.sin(pose[3])
+    return [pose[0]+k*(ux*c-uy*sn),pose[1]+k*(ux*sn+uy*c)]

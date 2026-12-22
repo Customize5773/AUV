@@ -472,3 +472,17 @@ def test_magnet_pickup_aborts_on_no_capture_or_lost_ball():
     c.acquisition_goal=[22.,15.];c.started=0.;c.state,c.since='MAGNET_RAISE',0.
     c.command((22.,15.,-1.54,0.),1.,{'winch_length':.4})
     assert (c.state,c.reason)==('ABORT','magnet_lost')
+
+
+def test_pinger_relative_uses_tdoa_and_depth_not_estimated_position():
+    from sauvc_sim.acoustics import pinger_relative, PINGER_Z
+    # Pinger 0,38 m di +x dunia dari kapal yang menghadap +y (yaw 90°), kedalaman kapal −0,3.
+    src=(.38,0.,PINGER_Z);pose=(0.,0.,-.3,math.pi/2)
+    hyd=[(0,.1),(0,-.1),(-.1,0),(.1,0)]  # hidrofon body ±x,±y diputar yaw 90°
+    dist=[math.dist(src,(hx,hy,-.3)) for hx,hy in hyd]
+    tdoa=[0]+[(d-dist[0])/1500 for d in dist[1:]]
+    x,y=pinger_relative({'tdoa_s':tdoa},pose)
+    assert abs(x-.38)<.01 and abs(y)<.01
+    assert pinger_relative({'tdoa_s':tdoa},(0.,0.,-1.9,0.)) is None  # di bawah pinger: tak valid
+    far=[0]+[(math.dist((5.,0.,PINGER_Z),(hx,hy,-.3))-math.dist((5.,0.,PINGER_Z),hyd[0]+(-.3,)))/1500 for hx,hy in hyd[1:]]
+    assert pinger_relative({'tdoa_s':far},pose) is None  # jauh: pakai triangulasi

@@ -98,6 +98,7 @@ class ArenaController:
         self.magnet_on=False;self.winch=0.  # elektromagnet berkabel (ambil ulang bola)
         self.acoustic_target=None
         self.acoustic_time=-math.inf
+        self.acoustic_near,self.acoustic_near_time=None,-math.inf  # pinger relatif dari ping dekat (bebas galat estimator)
         self.tilt_since=None
         self.attitude=(0.,0.)
         self.estimated_speed=0.
@@ -425,7 +426,9 @@ class ArenaController:
                     self.change('SCAN_DRUMS',t,'pinger_stale_use_blue');return zero
                 if t-self.acoustic_time>.5:
                     self.change('ABORT',t,'stale_acoustics');return zero
-                self.goal=[*self.acoustic_target,self.cruise_depth]
+                # 22 Des: target triangulasi ikut galat estimator (0,35 m) → bola jatuh 0,38 m dari pusat, di luar drum.
+                near=self.acoustic_near is not None and t-self.acoustic_near_time<=.5
+                self.goal=[*(self.acoustic_near if near else self.acoustic_target),self.cruise_depth]
             else:self.goal=list(self.targets.get('blue_drum',self.goal))
             # Both loading and pickup use the centered gripper.
             dx,dy=self.goal[0]-(x+PICKUP_X*math.cos(yaw)),self.goal[1]-(y+PICKUP_X*math.sin(yaw))
