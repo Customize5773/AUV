@@ -437,7 +437,7 @@ def test_compact_alignment_holds_on_stale_fix_and_recovers_or_aborts():
 def test_magnet_pickup_lowers_captures_raises_then_heads_to_square():
     c=ArenaController(extended=True,edition='2027',physical=True)
     c.acquisition_goal=[22.,15.];c.started=0.
-    hover=-2.+.32+.04+.1  # dasar hull (tanpa gripper) 4 cm di atas bibir drum
+    hover=-2.+.32+.08+.1  # dasar hull (tanpa gripper) 8 cm di atas bibir drum
     c.state,c.since='MAGNET_ALIGN',0.
     out=c.command((22.,15.,hover,0.),.5,{})  # belum ada fix kamera bawah: naik ke tinggi cari
     assert c.state=='MAGNET_ALIGN' and not c.magnet_on and out[2]>0
