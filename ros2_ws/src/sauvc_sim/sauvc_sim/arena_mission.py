@@ -90,7 +90,7 @@ class ArenaController:
         self.aligned_since = None
         self.release = False
         self.scan = []
-        self.prefer_pinger=prefer_pinger or extended
+        self.prefer_pinger=prefer_pinger  # 23 Des: kapal asli tanpa hydrophone; extended default vision (drum biru)
         self.selected_drum=None
         self.extended=extended
         self.grasp_since=None
@@ -405,7 +405,7 @@ class ArenaController:
                 self.goal=[*self.acoustic_target, self.cruise_depth]
                 self.change('ALIGN_DRUM',t)
                 return zero
-            if not self.extended and 'blue_drum' in self.targets:
+            if not (self.extended and self.prefer_pinger) and 'blue_drum' in self.targets:
                 self.selected_drum='blue'
                 self.goal=list(self.targets['blue_drum'])
                 self.change('ALIGN_DRUM',t)
@@ -417,7 +417,7 @@ class ArenaController:
                 self.goal=self.scan.pop(0)
             return self.go(pose,self.goal,.15,depth=self.cruise_depth)
         if self.state == 'ALIGN_DRUM':
-            if self.extended or self.selected_drum=='pinger':
+            if self.selected_drum=='pinger':
                 if not self.extended and t-self.acoustic_time>.5:
                     self.prefer_pinger=False
                     self.selected_drum=None

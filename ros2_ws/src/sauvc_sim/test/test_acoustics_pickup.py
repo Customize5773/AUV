@@ -284,14 +284,14 @@ class AcousticPickupTest(unittest.TestCase):
         self.assertLess(c.command((16.5,8.,-.65,0.),2.,{})[2],0.)
 
     def test_stale_acoustics_aborts_alignment_without_release(self):
-        c=ArenaController(extended=True);c.started=1.;c.state='ALIGN_DRUM';c.since=1.
+        c=ArenaController(extended=True,prefer_pinger=True);c.started=1.;c.state='ALIGN_DRUM';c.selected_drum='pinger';c.since=1.
         c.acoustic_target=[24.,9.5];c.acoustic_time=1.
         self.assertEqual(c.command((23.8,9.5,-.12,0.),2.,{}),(0.,0.,0.,0.))
         self.assertEqual(c.reason,'stale_acoustics');self.assertFalse(c.release)
 
 
 def test_compact_release_needs_low_pose_and_pickup_needs_visible_ball():
-    ctrl=ArenaController(extended=True,edition='2027',physical=True,compact=True)
+    ctrl=ArenaController(extended=True,edition='2027',physical=True,compact=True,prefer_pinger=True);ctrl.selected_drum='pinger'
     ctrl.started=0.
     ctrl.state='ALIGN_DRUM'
     ctrl.acoustic_target=(22.,17.)

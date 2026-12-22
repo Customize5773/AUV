@@ -274,7 +274,7 @@ def main():
     if args.vehicle_model!='ideal':report['passed']=report['passed'] and all(report.get(k,False) for k in ('sensor_only_control','referee_pose_isolated','sensor_contract_valid','estimated_state_available','dvl_calibration_valid','seven_thrusters')) and (args.surface_hold or report.get('thrusters_zero',False))
     report['tracking']=tracks
     required_drum={'blue_drum'}
-    if args.extended:
+    if args.extended and args.prefer_pinger:
         required_drum=set()
     elif args.prefer_pinger and args.fault=='none':
         controller_file=args.output.with_name(args.output.stem+'-controller.json')
@@ -298,7 +298,7 @@ def main():
         report['acoustics']=acoustic
         report['physical_retention']=payload_retained(observed['physics'], observed['result'])
         score=observed['result'].get('score',{})
-        report['extended_proof']=report['physical_retention'] and acoustic['samples']>20 and acoustic['contract_valid'] and score.get('target_acquisition')==50 and score.get('target_reacquisition')==60 and (args.edition!='2027' or observed['result'].get('target_zone_exited'))
+        report['extended_proof']=report['physical_retention'] and (not args.prefer_pinger or (acoustic['samples']>20 and acoustic['contract_valid'])) and score.get('target_acquisition')==(50 if args.prefer_pinger else 30) and score.get('target_reacquisition')==60 and (args.edition!='2027' or observed['result'].get('target_zone_exited'))
         report['passed']=report['passed'] and report['extended_proof']
     if args.edition=='2027' and args.fault=='none':
         report['surfacing_square_verified']=observed['result'].get('score',{}).get('surfacing_square_bonus')==20 and 'surfacing_square' in tracks
