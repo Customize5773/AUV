@@ -6,6 +6,7 @@ Prop positions are fixed training choices within the diagram's zones.
 
 import argparse
 import math
+import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from sauvc_sim.arena_layout import layout
@@ -407,6 +408,7 @@ def build_world(arena, cameras=True, lane=1, lateral_offset=0.0, yaw=0.0,
         tag(joint,'parent','base_link');tag(joint,'child','payload_gripper')
     elif (physics:=world.find("plugin[@name='sauvc::ArenaPhysics']")) is not None:
         tag(physics,'magnet_carry','true')
+        tag(physics,'magnet_misses',os.environ.get('SAUVC_MAGNET_MISSES','0'))  # khusus uji retry magnet
     if arena=='finals':
         # Spawn at the same loading point used by physics, before the first tick.
         x,y,z,roll,pitch,heading=map(float,vehicle.findtext('pose').split())

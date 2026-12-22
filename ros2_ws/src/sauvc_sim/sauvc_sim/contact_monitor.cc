@@ -92,6 +92,7 @@ class ArenaPhysics : public System, public ISystemConfigure, public ISystemPreUp
   bool pickupContact{false}, usePickupJoint{true}, bilateralWitness{false};
   // Kapal asli tanpa gripper: bola awal tergantung di elektromagnet sejak start, lepas = magnet mati.
   bool magnetCarry{false};
+  int magnetMisses{0}, magnetEdges{0}; bool magnetWasOn{false};  // uji retry: N nyala pertama magnet luput
   double servoAngle{0};
   std::array<Entity,2> jaws{{kNullEntity,kNullEntity}};
   std::array<double,2> jawPosition{{0,0}},jawTarget{{0,0}};
@@ -113,6 +114,7 @@ public:
                  EntityComponentManager &, EventManager &) override {
     usePickupJoint = sdf->Get<bool>("use_pickup_joint", true).first;
     magnetCarry = sdf->Get<bool>("magnet_carry", false).first;
+    magnetMisses = sdf->Get<int>("magnet_misses", 0).first;
   }
   void PreUpdate(const UpdateInfo &info, EntityComponentManager &ecm) override {
     if (!configured) {
@@ -232,13 +234,15 @@ public:
     // +1 cm celah: bola yang dipegang (pose dipaksa, kecepatan 0) tak boleh menyentuh dasar hull saat kabel tergulung penuh
     // (19 Des: kontak itu menahan kapal ~3,4x hambatan → estimator tanpa DVL mengira kapal 2,4x lebih cepat, FIND_SQUARE meleset 11 m).
     const auto under=magnetPoint-ignition::math::Vector3d(0,0,kBallRadius+.01);
+    if (magnetOn.load() && !magnetWasOn) magnetEdges++;
+    magnetWasOn=magnetOn.load();
     if (magnetCarry && !dropped) {
       if (request.load()) { dropped=true; Free(payload,ecm); }
       else Hold(payload,ignition::math::Pose3d(under,body.Rot()),ecm);
     } else if (!magnetOn.load()) {
       if (magnetAttached) Free(payload,ecm);
       magnetAttached=false;
-    } else if (!magnetAttached && dropped && attachment==kNullEntity && loadingJoint==kNullEntity &&
+    } else if (!magnetAttached && dropped && magnetEdges>magnetMisses && attachment==kNullEntity && loadingJoint==kNullEntity &&
                worldPose(payload,ecm).Pos().Distance(under)<kCapture) {
       magnetAttached=true;
     }
