@@ -85,3 +85,4 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   regresi --suite all 17/18 (evidence/reliability-1221-nogripper): a-nominal-91 misi DONE 210,3 tapi arena_referee segfault (−11) saat shutdown → ulang lulus bersih (evidence/nogripper-a-nominal-91-rerun). RAM puncak 1904 MB.
 - 2026-12-22: ARENA drum pinger (CARA-RUNNING §2) ABORT `payload_not_inside_selected_drum`: target triangulasi akustik ikut galat estimator 0,35 m → bola jatuh 0,38 m dari pusat drum (evidence/user-repro-pinger-chk-1157). Perbaikan: dekat pinger (sudut < 37°) titik jatuh = arah TDOA + beda kedalaman ke `PINGER_Z` −1,85 (knob) relatif kapal. pytest 257.
   Tes semua perintah §2 tanpa GUI (evidence/sec2-1222-1521): kualifikasi ✔, kualifikasi air SAUVC ✔, drum biru ✔ 210,3, drum pinger ✔ 208,0, manual extended menyala tanpa error.
+  Magnet extended a-pinger-91 setelah perbaikan: lulus 285,9 (evidence/pinger-near-a-pinger-91).
