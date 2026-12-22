@@ -3,6 +3,7 @@ import json
 import math
 import signal
 import time
+from sauvc_sim.runtime import hard_exit
 import rclpy
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
@@ -184,7 +185,7 @@ def run(role):
     finally:
         signal.signal(signal.SIGINT,signal.SIG_IGN)
         if role=='propulsion':node.thrusters.publish(String(data=' '.join(['0']*node.controller.matrix.shape[1])))
-        executor.shutdown();node.destroy_node();rclpy.try_shutdown()
+    hard_exit()
 
 
 def estimator_main():run('state_estimator')
