@@ -89,3 +89,8 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
   Regresi --suite all setelah perbaikan pinger: 18/18 lulus tanpa crash (evidence/reliability-1222-pingerfix), RAM puncak 1857 MB.
 - 2026-12-22: tes perintah CARA-RUNNING §3–6: trial video (video_run_sim, naik ke z −0,02) ✔, topic health/surface_hold ✔, bag record ✔ (evidence/sec46-1638); kualifikasi GUI+POV lulus 61,1 s (evidence/qual-nv5jBQ). §5 magnet/regresi/ARENA GUI teruji sebelumnya.
 - 2026-12-22: penalti 5 (hull sentuh bibir drum saat ambil ulang): turun ke hover kebablasan 4 cm = celah MAGNET_HOVER .04 → .08. Magnet a-pinger-91 3/3 lulus 290,7/289,9/291,0 penalti 0 (evidence/hover8-magnet1..3); pytest 257.
+
+## 2026-12-22 23:14 — regresi setelah MAGNET_HOVER .08
+- `evidence/reliability-1222-hover8`: 17/18; a-pinger-91 extended lulus.
+- q-dim-7 gagal hanya karena command_guard segfault (−11) saat shutdown; wasit lulus 61,2 s. Rerun `evidence/hover8-q-dim-7-rerun` lulus, tanpa crash.
+- Crash shutdown kedua kalinya (sebelumnya arena_referee): intermiten, belum diperbaiki.
