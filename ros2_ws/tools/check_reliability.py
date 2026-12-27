@@ -96,25 +96,41 @@ def main():
         condition_path.write_text(json.dumps(row['conditions'],indent=2)+'\n')
         cmd=['bash','tools/ros.sh','python',f"tools/check_{row['suite']}.py",'--vehicle-model','dynamic','--conditions',str(condition_path),'--output',str(output),*row['args']]  # semua tanpa DVL (kapal asli); 20 Des extended/magnet lulus tanpa DVL
         env=dict(os.environ,ROS_DOMAIN_ID='230',IGN_PARTITION='sauvc_reliability_matrix')
-        with output.with_suffix('.console.log').open('w') as log:
-            process=subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,env=env,start_new_session=True)
-            try:code=process.wait()
-            except KeyboardInterrupt:
-                os.killpg(process.pid,signal.SIGINT)
-                try:process.wait(timeout=40)
-                except subprocess.TimeoutExpired:
-                    os.killpg(process.pid,signal.SIGTERM);process.wait(timeout=10)
-                report.update(status='interrupted',interrupted_case=row['name']);save();return
-        data=json.loads(output.read_text()) if output.exists() else {}
+        for attempt in range(2):
+            with output.with_suffix('.console.log').open('w') as log:
+                process=subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+                try:code=process.wait()
+                except KeyboardInterrupt:
+                    os.killpg(process.pid,signal.SIGINT)
+                    try:process.wait(timeout=40)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(process.pid,signal.SIGTERM);process.wait(timeout=10)
+                    report.update(status='interrupted',interrupted_case=row['name']);save();return
+            data=json.loads(output.read_text()) if output.exists() else {}
+            if attempt==0 and ign_startup_crash(output,data):
+                # Bug Gazebo Fortress (getenv race di ign-transport, 27 Des) sebelum misi mulai: simpan bukti, ulang sekali.
+                keep=args.output/'ign-crash';keep.mkdir(exist_ok=True)
+                for p in args.output.glob(row['name']+'*'):
+                    if p!=condition_path:p.replace(keep/p.name)
+                print(json.dumps(dict(name=row['name'],ign_startup_crash_rerun=True)),flush=True);continue
+            break
         controller=output.with_name(output.stem+'-controller.json')
         reason=json.loads(controller.read_text()).get('reason') if controller.exists() else None
         result=dict(name=row['name'],suite=row['suite'],group=row['group'],command=cmd,conditions=row['conditions'],exit_code=code,
                     reason=reason or data.get('result',{}).get('reason') or data.get('error'),**metrics(data))
         result['accepted']=result['accepted'] and code==0
+        result['ign_crash_rerun']=attempt==1
         if code!=0:result['failed_checks'].append('process_exit')
         report['runs'].append(result);save();print(json.dumps(result),flush=True)
     report['status']='complete';save()
     raise SystemExit(0 if report['accepted']==report['completed'] else 1)
 
+
+
+def ign_startup_crash(output,data):
+    """Gazebo mati sebelum misi mulai = kegagalan infrastruktur, bukan misi."""
+    log=output.with_suffix('.log')
+    died=log.exists() and '[ign-1]: process has died' in log.read_text(errors='replace')
+    return died and data.get('state','') in ('','WAIT','WAIT_READY')
 
 if __name__=='__main__':main()

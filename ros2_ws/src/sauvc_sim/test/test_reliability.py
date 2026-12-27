@@ -62,3 +62,13 @@ def test_current_challenge_requires_active_hold_and_verified_emergency_stop():
         data['hold_verification'][key]=True
     data['surface_hold']=False
     assert not runner().metrics(data)['accepted']
+
+
+def test_ign_startup_crash_only_before_mission_starts(tmp_path):
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('rel',Path(__file__).parents[3]/'tools/check_reliability.py');rel=importlib.util.module_from_spec(spec);spec.loader.exec_module(rel)
+    out=tmp_path/'q.json';(tmp_path/'q.log').write_text('[ERROR] [ign-1]: process has died [pid 1, exit code -11]\n')
+    assert rel.ign_startup_crash(out,{'state':'WAIT_READY'})
+    assert not rel.ign_startup_crash(out,{'state':'DONE'})  # crash setelah misi jalan = tetap gagal
+    (tmp_path/'q.log').write_text('ok\n')
+    assert not rel.ign_startup_crash(out,{'state':''})

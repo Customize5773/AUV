@@ -107,6 +107,7 @@ bash tools/ros.sh bag record -o evidence/bag-$(date +%H%M%S) /sauvc/camera_botto
 | POV kosong | `bash tools/ros.sh topic info /sauvc/perception/front/image_annotated` |
 | `stale_front/bottom/sensors` | pastikan satu simulator; coba `SIM_NICE=0` |
 | `magnet_no_capture` | bola tak tertangkap (3× coba) |
+| `ign-1 process has died` saat startup (regresi) | bug Gazebo; regresi otomatis ulang sekali, bukti di `<output>/ign-crash/` |
 | `payload_not_inside_selected_drum` (pinger) | build ulang (perbaikan 22 Des); kalibrasi `PINGER_Z` di `src/sauvc_sim/sauvc_sim/acoustics.py` |
 | Penalti sentuh drum saat ambil ulang | naikkan `MAGNET_HOVER` di `src/sauvc_sim/sauvc_sim/vehicle_geometry.py` |
 | `launch` tidak berhenti setelah DONE | normal, tekan Ctrl-C |
