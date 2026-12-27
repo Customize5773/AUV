@@ -35,6 +35,7 @@ bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals a
 ```
 ```bash
 # ARENA manual, extended (vision: drum biru + magnet)
+# (scene_variant:=2 = flare diacak jauh)
 bash tools/ros.sh launch sauvc_sim arena.launch.py edition:=2027 arena:=finals autonomous:=false extended:=true vehicle_model:=dynamic scene_variant:=1 blue_drum:=3 pinger_drum:=4 flare_order:=Y-B-R
 ```
 

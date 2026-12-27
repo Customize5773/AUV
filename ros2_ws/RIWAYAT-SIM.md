@@ -109,3 +109,7 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - Regresi 19 kasus (tambah a-vision-91) `evidence/reliability-1223-vision`: 19/19, 0 crash, RAM 2496 MB.
 - Rulebook 2027.4.1 (23 Nov 2026) dicek: skor/penalti sim cocok. Gate kualifikasi kembali **menggantung** dari permukaan s/d −1 m ("hanging from the water surface", ~100 cm), wasit tolak lewat bawah; label versi 2027.4.1.
 - Regresi kualifikasi gate menggantung `evidence/reliability-1223-gatehang`: 12/12, 0 crash. pytest 257.
+
+## 2026-12-27 — flare diacak (scene_variant 2)
+- Rulebook 2027.4.1 dicek ulang: tidak berubah. Flare "could be located anywhere within the main arena" → varian 2 (biru 13,5/12; merah 19,5/8; kuning 14/18).
+- `evidence/flare-v2`: **lulus** 210,4, bonus urutan flare 60, penalti 0. Validasi varian kini per edisi. Suite regresi + `a-flare2` (20 kasus). pytest 257.

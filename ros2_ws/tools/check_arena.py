@@ -71,7 +71,7 @@ def main():
     parser.add_argument('--extended',action='store_true')
     parser.add_argument('--pinger-drum',type=int,choices=[0,1,2,3,4],default=0)
     parser.add_argument('--order',default='B-R-Y')
-    parser.add_argument('--scene-variant',type=int,choices=[0,1],default=0)
+    parser.add_argument('--scene-variant',type=int,choices=[0,1,2],default=0)
     parser.add_argument('--blue-drum',type=int,choices=[1,2,3,4],default=1)
     parser.add_argument('--fault',default='none',choices=['none','camera_loss','command_loss','odom_loss','contact_loss','clock_loss','imu_loss','pressure_loss','dvl_loss','actuator_loss'])
     args=parser.parse_args();args.output.parent.mkdir(parents=True,exist_ok=True)

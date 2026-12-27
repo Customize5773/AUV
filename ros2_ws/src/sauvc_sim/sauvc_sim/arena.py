@@ -255,7 +255,7 @@ def build_world(arena, cameras=True, lane=1, lateral_offset=0.0, yaw=0.0,
     if edition not in ('2026','2027'):raise ValueError('unknown rulebook edition')
     if lane not in ((1,2,3) if edition=='2027' else (1,2)) or not all(math.isfinite(v) for v in (lateral_offset, yaw)):
         raise ValueError('invalid lane or spawn offset')
-    layout(scene_variant)
+    (layout2027 if edition=='2027' else layout)(scene_variant)  # validasi varian per edisi
     if blue_drum not in (1,2,3,4): raise ValueError('invalid blue drum index')
     sdf = ET.Element('sdf', version='1.9')
     world = tag(sdf, 'world', name=f'sauvc_{arena}')
@@ -525,6 +525,8 @@ def props2027(world,arena,variant,blue_drum):
 
 
 def layout2027(variant):
+    if variant==2:  # rulebook: flare "could be located anywhere within the main arena" → posisi diacak jauh
+        return dict(gate_y=8.,orange=(6.,8.),blue=(13.5,12.),red=(19.5,8.),yellow=(14.,18.))
     if variant not in (0,1):raise ValueError('unknown fixture')
     return dict(gate_y=8.+.6*variant,orange=(6.,8.+.2*variant),
                 blue=(16.5,21.-.5*variant),red=(18.,14.+.3*variant),yellow=(16.2,6.+.5*variant))

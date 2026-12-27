@@ -11,7 +11,7 @@ def runner():
 
 def test_matrix_covers_declared_conditions_without_overwriting_names():
     rows=runner().matrix()
-    assert len(rows)==len({r['name'] for r in rows})==19
+    assert len(rows)==len({r['name'] for r in rows})==20
     assert sum(r['suite']=='qualification' for r in rows)==12
     assert any(r['conditions']['current']!=[0,0,0] for r in rows)
     assert any(r['conditions']['prior_error']!=[0,0] for r in rows)

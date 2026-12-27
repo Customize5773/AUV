@@ -143,7 +143,7 @@ def generate_launch_description():
         DeclareLaunchArgument('extended',default_value='false',choices=['true','false']),
         DeclareLaunchArgument('pinger_drum',default_value='0',choices=['0','1','2','3','4']),
         DeclareLaunchArgument('flare_order', default_value='B-R-Y'),
-        DeclareLaunchArgument('scene_variant', default_value='0',choices=['0','1']),
+        DeclareLaunchArgument('scene_variant', default_value='0',choices=['0','1','2']),
         DeclareLaunchArgument('blue_drum', default_value='1',choices=['1','2','3','4']),
         DeclareLaunchArgument('fault', default_value='none',
                              choices=['none', 'camera_loss', 'command_loss',

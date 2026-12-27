@@ -39,6 +39,7 @@ def matrix(profile='reliability'):
         ('prior',dict(prior_error=[.1,-.1]),['--scene-variant','1','--blue-drum','2','--order','R-Y-B']),
         ('dim',dict(seed=7,light_scale=.7),['--blue-drum','3','--order','Y-B-R']),
         ('current',dict(current=[.02,0.,0.]),[]),
+        ('flare2',dict(seed=42),['--scene-variant','2']),  # flare diacak jauh (rulebook: di mana saja)
         ('pinger-91',dict(seed=91),['--extended','--prefer-pinger','--scene-variant','1','--blue-drum','3','--pinger-drum','4','--order','Y-B-R']),
         ('vision-91',dict(seed=91),['--extended','--scene-variant','1','--blue-drum','3','--pinger-drum','4','--order','Y-B-R'])):  # kapal asli: vision saja
         rows.append(dict(name='a-'+name,suite='arena',group=name.split('-')[0],
