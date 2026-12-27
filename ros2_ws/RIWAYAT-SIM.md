@@ -119,3 +119,4 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 - Backtrace (apport core, `q-current-42-ign-backtrace.txt`): crash di `getenv("IGN_TRANSPORT_TOPIC_STATISTICS")` dalam libignition-transport11 — race getenv/setenv di Gazebo Fortress; plugin sauvc tidak ada di stack dan tidak memanggil setenv.
 - Langka & lama: 15× di bukti sejak Nov. Rerun `evidence/all20-q-current-42-rerun` lulus, tanpa crash. Tidak diubah.
 - Regresi kini mengulang **sekali** kasus yang Gazebo-nya mati sebelum misi mulai (state ''/WAIT/WAIT_READY); bukti pertama dipindah ke `<output>/ign-crash/`, hasil ditandai `ign_crash_rerun`. Crash setelah misi berjalan tetap gagal. Tes + cek pada bukti nyata. pytest 258.
+- 2026-12-27 20:41: misi kapal asli lengkap (extended vision + magnet) dengan flare diacak (varian 2) `evidence/vision-ext-flare2`: **lulus** 270,5 (acq 30, reacq 60, bonus urutan flare 60, penalti 0). Aturan sentuh flare oranye = abort sudah ada + teruji.
