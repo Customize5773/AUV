@@ -113,3 +113,8 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 ## 2026-12-27 — flare diacak (scene_variant 2)
 - Rulebook 2027.4.1 dicek ulang: tidak berubah. Flare "could be located anywhere within the main arena" → varian 2 (biru 13,5/12; merah 19,5/8; kuning 14/18).
 - `evidence/flare-v2`: **lulus** 210,4, bonus urutan flare 60, penalti 0. Validasi varian kini per edisi. Suite regresi + `a-flare2` (20 kasus). pytest 257.
+
+## 2026-12-27 18:10 — regresi 20 kasus
+- `evidence/reliability-1227-all20`: 19/20. q-current-42 gagal: **Gazebo (ign) segfault saat startup**, bukan kode misi.
+- Backtrace (apport core, `q-current-42-ign-backtrace.txt`): crash di `getenv("IGN_TRANSPORT_TOPIC_STATISTICS")` dalam libignition-transport11 — race getenv/setenv di Gazebo Fortress; plugin sauvc tidak ada di stack dan tidak memanggil setenv.
+- Langka & lama: 15× di bukti sejak Nov. Rerun `evidence/all20-q-current-42-rerun` lulus, tanpa crash. Tidak diubah.
