@@ -20,7 +20,7 @@ class AcousticPickupTest(unittest.TestCase):
     def test_initial_ball_is_in_centered_fixed_gripper_in_both_arena_modes(self):
         import xml.etree.ElementTree as ET
         from sauvc_sim.camera_geometry import CameraModel
-        from sauvc_sim.vehicle_geometry import MAGNET_WINCH_Z
+        from sauvc_sim.vehicle_geometry import MAGNET_WINCH_Z, MAGNET_MAX
         for edition in ('2026','2027'):
             for extended in (False,True):
                 # Kapal asli: tanpa gripper, bola awal tergantung di elektromagnet tepat di bawah winch.
@@ -32,6 +32,9 @@ class AcousticPickupTest(unittest.TestCase):
                 self.assertEqual(world.findtext("plugin[@name='sauvc::ArenaPhysics']/magnet_carry"),'true')
                 self.assertEqual(ball[:2],body[:2])
                 self.assertAlmostEqual(ball[2]-body[2],MAGNET_WINCH_Z-.03)
+                # Plugin C++ membaca winch dari SDF: satu sumber di vehicle_geometry.py.
+                self.assertEqual(float(world.findtext("plugin[@name='sauvc::ArenaPhysics']/winch_z")),MAGNET_WINCH_Z)
+                self.assertEqual(float(world.findtext("plugin[@name='sauvc::ArenaPhysics']/winch_max")),MAGNET_MAX)
         world=ET.fromstring(build_world('finals',edition='2027',extended=True,compact=True)).find('world')
         vehicle=world.find("model[@name='sauvc_auv']")
         point=list(map(float,vehicle.find("link[@name='payload_gripper']").findtext('pose').split()))

@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from sauvc_sim.arena_layout import layout
-from sauvc_sim.vehicle_geometry import HULL_SIZE, HULL_CENTER, MAGNET_WINCH_Z, qualification_start_x
+from sauvc_sim.vehicle_geometry import HULL_SIZE, HULL_CENTER, MAGNET_WINCH_Z, MAGNET_MAX, qualification_start_x
 from sauvc_sim.vehicle_geometry import COMPACT_CAMERA_TILT, COMPACT_RADIUS, COMPACT_SPLIT_Z, PICKUP_X, PICKUP_Z, BOTTOM_CAMERA_POSITION
 
 
@@ -408,6 +408,7 @@ def build_world(arena, cameras=True, lane=1, lateral_offset=0.0, yaw=0.0,
         tag(joint,'parent','base_link');tag(joint,'child','payload_gripper')
     elif (physics:=world.find("plugin[@name='sauvc::ArenaPhysics']")) is not None:
         tag(physics,'magnet_carry','true')
+        tag(physics,'winch_z',MAGNET_WINCH_Z);tag(physics,'winch_max',MAGNET_MAX)  # satu sumber: vehicle_geometry.py
         tag(physics,'magnet_misses',os.environ.get('SAUVC_MAGNET_MISSES','0'))  # khusus uji retry magnet
     if arena=='finals':
         # Spawn at the same loading point used by physics, before the first tick.

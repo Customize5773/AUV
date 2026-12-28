@@ -14,8 +14,8 @@ PICKUP_Z=-.21
 # Settled ball center 4 cm above floor; drum rim 32 cm above floor.
 PICKUP_RIM_CLEARANCE=.04-PICKUP_Z+HULL_MIN[2]-.32
 # Elektromagnet berkabel (17 Des, kapal asli juga): winch di tengah dasar hull; hull melayang di atas bibir drum.
-MAGNET_WINCH_Z = HULL_MIN[2]   # sama dengan kWinchZ di contact_monitor.cc
-MAGNET_MAX = .6                # panjang kabel maksimum (kWinchMax)
+MAGNET_WINCH_Z = HULL_MIN[2]   # dikirim ke contact_monitor.cc lewat SDF
+MAGNET_MAX = .6                # panjang kabel maksimum (SDF winch_max)
 MAGNET_HOVER = .08             # dasar hull di atas bibir drum saat ambil ulang (knob kalibrasi); 22 Des: .04 → turun kebablasan 4 cm, hull sentuh drum (penalti 5)
 # Bola dibawa menggantung 0,2 m di bawah winch setelah ambil ulang (asal: 19–20 Des bola di rahang gripper menahan kapal; tetap).
 MAGNET_CARRY = .2

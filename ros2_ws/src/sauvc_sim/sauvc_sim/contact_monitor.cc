@@ -84,7 +84,8 @@ class ArenaPhysics : public System, public ISystemConfigure, public ISystemPreUp
   double winchLength{0.};
   bool magnetAttached{false};
   ignition::math::Vector3d magnetPoint;
-  static constexpr double kWinchZ=-.1, kWinchMax=.6, kWinchRate=.08, kCapture=.04, kBallRadius=.02;
+  double kWinchZ=-.1, kWinchMax=.6;  // dari vehicle_geometry.py via SDF
+  static constexpr double kWinchRate=.08, kCapture=.04, kBallRadius=.02;
   Entity attachment{kNullEntity}, loadingJoint{kNullEntity}, pinger{kNullEntity};
   Entity gripper{kNullEntity};
   std::array<std::vector<Entity>,2> fingers;
@@ -115,6 +116,8 @@ public:
     usePickupJoint = sdf->Get<bool>("use_pickup_joint", true).first;
     magnetCarry = sdf->Get<bool>("magnet_carry", false).first;
     magnetMisses = sdf->Get<int>("magnet_misses", 0).first;
+    kWinchZ = sdf->Get<double>("winch_z", kWinchZ).first;
+    kWinchMax = sdf->Get<double>("winch_max", kWinchMax).first;
   }
   void PreUpdate(const UpdateInfo &info, EntityComponentManager &ecm) override {
     if (!configured) {
