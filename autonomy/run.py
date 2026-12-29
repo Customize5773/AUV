@@ -90,6 +90,9 @@ def main():
                     time.sleep(.2)
                 print('OFF. Nyalakan switch (ON = ARM, misi mulai)', flush=True)
                 while not (read_switch() and (time.sleep(.2) or read_switch())):  # ON dua kali berturut
+                    if link.armed:  # switch OFF tapi Pixhawk masih ARM (heartbeat): disarm lagi
+                        print('switch OFF tapi Pixhawk ARM: disarm', flush=True)
+                        link.disarm()
                     time.sleep(.2)
                 link.arm()
                 dived = True
