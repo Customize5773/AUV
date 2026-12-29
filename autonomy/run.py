@@ -31,6 +31,7 @@ def main():
     ap.add_argument('--smooth', type=float, default=.4, help='0..1; kecil = x lebih halus tapi lebih lambat')
     ap.add_argument('--qual', action='store_true', help='kualifikasi: lewati gate, U-turn 180° searah jarum jam, lewati lagi, berhenti')
     ap.add_argument('--depth', type=float, default=.5, help='--qual: target kedalaman (m) sebelum misi; gate menggantung ~1 m dari permukaan')
+    ap.add_argument('--dive-push', type=float, default=450., help='--qual: dorongan stick z tetap saat menyelam (0..500; z = 500 - push). 200-250 terlalu lemah (kolam 29 Des, JS_GAIN 0,5); knob kalibrasi')
     ap.add_argument('--pass-s', type=float, default=4., help='--qual: detik maju lurus setelah gate hilang (bagian belakang kapal lewat garis)')
     ap.add_argument('--repeat', action='store_true', help='--send: setelah berhenti (switch OFF/selesai) tunggu switch ON lagi dan ulangi; keluar hanya Ctrl-C')
     ap.add_argument('--max-jump', type=float, default=150., help='piksel; lompatan target lebih jauh dianggap deteksi palsu')
@@ -39,6 +40,10 @@ def main():
     a = ap.parse_args()
     if a.seconds < 0:
         ap.error('--seconds harus >= 0')
+    if a.qual and not .1 <= a.depth <= 2.:  # kolam 1,28-2 m; cegah salah ketik (29 Des: --depth 8.0)
+        ap.error('--depth harus 0,1..2,0 m')
+    if not 0 < a.dive_push <= 500:
+        ap.error('--dive-push harus 0..500')
     params = Params(**{k: getattr(a, k) for k in vars(Params())})
     tracker = Tracker(a.max_jump, params.max_age, a.smooth)
     print(params, flush=True)
@@ -89,6 +94,8 @@ def main():
                 link.arm()
                 dived = True
                 if a.qual:  # menyelam dulu: rulebook melarang naik ke permukaan; ALT_HOLD menahan kedalaman ini
+                    soft = link.depth_z_min, link.depth_z_max
+                    link.depth_z_min = link.depth_z_max = a.dive_push  # dorongan tetap saat menyelam (apung positif)
                     link.set_depth_target(a.depth)
                     dived = False
                     dive_end = time.monotonic() + 20
@@ -100,6 +107,7 @@ def main():
                     else:
                         dived = True  # switch OFF saat menyelam -> dived False -> loop misi dilewati
                         print(f'kedalaman {link.depth()} m (target {a.depth}): mulai kualifikasi', flush=True)
+                    link.depth_z_min, link.depth_z_max = soft  # misi: koreksi depth lembut, ALT_HOLD yang menahan
             stop_preview()
             tracker = Tracker(a.max_jump, params.max_age, a.smooth)  # tiap run mulai bersih
             qual = Qualifier(params, pass_s=a.pass_s) if a.qual else None
