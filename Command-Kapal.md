@@ -67,6 +67,7 @@ $VJ run.py --seconds 20 $GATE --view 8090                  # kamera saja: harus 
 $VJ run.py --view 8090 --send $DEV $GATE                   # ikut gate sampai switch OFF / Ctrl-C
 $VJ run.py --send $DEV $GATE --speed 0 --shift 0 --gate-gain 0 --seconds 60   # ALT_HOLD netral murni
 $VJ run.py --qual --depth 0.5 --view 8090 --send $DEV $GATE  # KUALIFIKASI: selam 0,5 m → gate → U-turn → gate → berhenti
+$VJ run.py --qual --depth 0.5 --view 8090 --send --repeat $DEV $GATE  # sama, berulang: switch OFF = stop+disarm, ON = mulai lagi; Ctrl-C keluar
 ```
 
 - Lihat kamera dari laptop (hapus dulu port 8090 di tab PORTS VS Code), tunnel sambung ulang sendiri:

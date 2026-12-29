@@ -4,6 +4,7 @@ Default SIMULASI: kamera dan detektor jalan, perintah hanya dicetak, Pixhawk tid
 Kirim sungguhan: --send, ketik 'jalankan', lalu switch pin 31: OFF dulu, ON = ARM dan misi mulai.
 Kapal diikat / di kolam dengan kill dipegang.
 Selesai saat switch OFF (atau kabel lepas), Ctrl-C, atau --seconds habis (0 = tanpa batas): netral lalu disarm.
+--repeat: setelah berhenti, switch ON lagi = ulangi (tanpa ketik ulang); keluar hanya Ctrl-C.
 Rekaman kamera + kotak + perintah: ~/AUV/logs/run-<waktu>.mp4 (--no-record untuk mematikan).
 """
 import argparse
@@ -31,6 +32,7 @@ def main():
     ap.add_argument('--qual', action='store_true', help='kualifikasi: lewati gate, U-turn 180° searah jarum jam, lewati lagi, berhenti')
     ap.add_argument('--depth', type=float, default=.5, help='--qual: target kedalaman (m) sebelum misi; gate menggantung ~1 m dari permukaan')
     ap.add_argument('--pass-s', type=float, default=4., help='--qual: detik maju lurus setelah gate hilang (bagian belakang kapal lewat garis)')
+    ap.add_argument('--repeat', action='store_true', help='--send: setelah berhenti (switch OFF/selesai) tunggu switch ON lagi dan ulangi; keluar hanya Ctrl-C')
     ap.add_argument('--max-jump', type=float, default=150., help='piksel; lompatan target lebih jauh dianggap deteksi palsu')
     for name, value in vars(Params()).items():  # semua parameter kontrol bisa diatur dari command line
         ap.add_argument('--' + name.replace('_', '-'), type=type(value), default=value)
@@ -55,14 +57,19 @@ def main():
         while not preview_stop.is_set():
             if detector.read()[1] and viewer:
                 viewer.publish(detector.jpeg([]))
-    preview_thread = threading.Thread(target=preview, daemon=True) if viewer else None
-    if preview_thread:
-        preview_thread.start()
+    pv = {}
+
+    def start_preview():
+        if viewer and not pv.get('t'):
+            preview_stop.clear()
+            pv['t'] = threading.Thread(target=preview, daemon=True)
+            pv['t'].start()
 
     def stop_preview():  # detector tidak thread-safe: hentikan preview sebelum loop misi membaca kamera
         preview_stop.set()
-        if preview_thread:
-            preview_thread.join()
+        if pv.get('t'):
+            pv.pop('t').join()
+    start_preview()
     link = writer = video = None
     if a.send:
         if input("Kapal aman & kill dipegang? ketik 'jalankan': ").strip() != 'jalankan':
@@ -70,77 +77,93 @@ def main():
         from auv_autonomy.pixhawk_link import PixhawkLink
         link = PixhawkLink(a.device)
     try:
-        if link:
-            from auv_autonomy.arm_switch import read_switch
-            print('switch pin 31: tunggu OFF...', flush=True)
-            while read_switch():
-                time.sleep(.2)
-            print('OFF. Nyalakan switch (ON = ARM, misi mulai)', flush=True)
-            while not (read_switch() and (time.sleep(.2) or read_switch())):  # ON dua kali berturut
-                time.sleep(.2)
-            link.arm()
-            if a.qual:  # menyelam dulu: rulebook melarang naik ke permukaan; ALT_HOLD menahan kedalaman ini
-                link.set_depth_target(a.depth)
-                dive_end = time.monotonic() + 20
-                while time.monotonic() < dive_end and not (link.depth() is not None and abs(link.depth() - a.depth) < .1):
-                    if not read_switch():  # kill switch juga saat menyelam; finally: netral + disarm
-                        print('switch OFF saat menyelam: berhenti', flush=True)
-                        return
-                    link.steer(NEUTRAL, None); time.sleep(.1)
-                print(f'kedalaman {link.depth()} m (target {a.depth}): mulai kualifikasi', flush=True)
-        stop_preview()
-        qual = Qualifier(params, pass_s=a.pass_s) if a.qual else None
-        end, next_check = (time.monotonic() + a.seconds if a.seconds else float('inf')), 0.
-        fps, fps_n, fps_t0, last_stamp = 0., 0, time.monotonic(), None
-        while time.monotonic() < end:
-            if link and time.monotonic() >= next_check:  # ponytail: gpioget ~5 Hz, cukup untuk kill lunak
-                next_check = time.monotonic() + .2
-                if not read_switch():
-                    print('switch OFF: berhenti', flush=True)
-                    break
-            raw, stamp = detector.read()
-            detections = tracker.update(raw, stamp, detector.candidates) if stamp else []
-            age = time.monotonic() - stamp if stamp else float('inf')
-            heading = None
-            if qual:
-                cmd, heading = qual.step(detections, age, link.get_heading() if link else None, time.monotonic())
-            else:
-                cmd = decide(detections, params, age=age)
-            xyzr = stick(cmd.forward, cmd.lateral, cmd.yaw)
-            if stamp and stamp != last_stamp:  # hitung frame baru yang diproses, rata-rata per 1 s
-                last_stamp, fps_n = stamp, fps_n + 1
-            if time.monotonic() - fps_t0 >= 1:
-                fps, fps_n, fps_t0 = fps_n / (time.monotonic() - fps_t0), 0, time.monotonic()
-            seen = f"{len(raw)} det, ikut " + (' '.join(f'{d.label}@{d.x:+.0f}' for d in detections) or '-')
-            if getattr(detector, 'rejected', None):
-                seen += ' | tolak: ' + ','.join(sorted(set(detector.rejected)))
-            if qual:
-                seen = f'[{qual.state}{" lewat " + str(qual.passes) if qual.passes else ""}] ' + seen
-            print(f'{fps:4.1f} fps  {seen:24s} -> maju {cmd.forward:+.2f} sway {cmd.lateral:+.2f} yaw {cmd.yaw:+.2f}  stick {xyzr}', flush=True)
-            if viewer and stamp:
-                viewer.publish(detector.jpeg(detections))
-            if not a.no_record and stamp and (writer is None or written <= (stamp - rec_t0) * 10):  # hanya frame yang jatuh jadwal 10 fps
-                frame = detector.annotate(detections, text=f'{time.strftime("%H:%M:%S")}  {fps:.1f} fps  {seen}  maju {cmd.forward:+.2f} yaw {cmd.yaw:+.2f}'
-                                          + ('  SEND' if link else '  sim'))
-                if writer is None:
-                    import cv2
-                    video = pathlib.Path.home() / 'AUV/logs' / f'run-{time.strftime("%Y%m%d-%H%M%S")}.mp4'
-                    video.parent.mkdir(parents=True, exist_ok=True)
-                    writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*'mp4v'), 10, frame.shape[1::-1])
-                    rec_t0, written = stamp, 0
-                    print(f'REKAM: {video}', flush=True)
-                # video 10 fps mengikuti jam: frame diulang bila loop lebih lambat, sehingga durasi video = waktu nyata
-                while written <= (stamp - rec_t0) * 10:
-                    writer.write(frame)
-                    written += 1
-            if link:  # thread link mengirim 20 Hz tetap; loop tidak perlu menunggu, tempo diatur frame kamera
+        while True:
+            if link:
+                from auv_autonomy.arm_switch import read_switch
+                print('switch pin 31: tunggu OFF...', flush=True)
+                while read_switch():
+                    time.sleep(.2)
+                print('OFF. Nyalakan switch (ON = ARM, misi mulai)', flush=True)
+                while not (read_switch() and (time.sleep(.2) or read_switch())):  # ON dua kali berturut
+                    time.sleep(.2)
+                link.arm()
+                dived = True
+                if a.qual:  # menyelam dulu: rulebook melarang naik ke permukaan; ALT_HOLD menahan kedalaman ini
+                    link.set_depth_target(a.depth)
+                    dived = False
+                    dive_end = time.monotonic() + 20
+                    while time.monotonic() < dive_end and not (link.depth() is not None and abs(link.depth() - a.depth) < .1):
+                        if not read_switch():  # kill switch juga saat menyelam; finally: netral + disarm
+                            print('switch OFF saat menyelam: berhenti', flush=True)
+                            break
+                        link.steer(NEUTRAL, None); time.sleep(.1)
+                    else:
+                        dived = True  # switch OFF saat menyelam -> dived False -> loop misi dilewati
+                        print(f'kedalaman {link.depth()} m (target {a.depth}): mulai kualifikasi', flush=True)
+            stop_preview()
+            tracker = Tracker(a.max_jump, params.max_age, a.smooth)  # tiap run mulai bersih
+            qual = Qualifier(params, pass_s=a.pass_s) if a.qual else None
+            end, next_check = (time.monotonic() + a.seconds if a.seconds else float('inf')) if not (link and a.qual and not dived) else 0., 0.
+            fps, fps_n, fps_t0, last_stamp = 0., 0, time.monotonic(), None
+            while time.monotonic() < end:
+                if link and time.monotonic() >= next_check:  # ponytail: gpioget ~5 Hz, cukup untuk kill lunak
+                    next_check = time.monotonic() + .2
+                    if not read_switch():
+                        print('switch OFF: berhenti', flush=True)
+                        break
+                raw, stamp = detector.read()
+                detections = tracker.update(raw, stamp, detector.candidates) if stamp else []
+                age = time.monotonic() - stamp if stamp else float('inf')
+                heading = None
                 if qual:
-                    link.steer(xyzr, heading)  # pertahankan target depth; heading None = yaw dari kamera
+                    cmd, heading = qual.step(detections, age, link.get_heading() if link else None, time.monotonic())
                 else:
-                    link.send(xyzr, period=0)
-            if qual and qual.state in ('DONE', 'ABORT'):
-                print(f'kualifikasi {qual.state}: {qual.passes} kali lewat gate', flush=True)
+                    cmd = decide(detections, params, age=age)
+                xyzr = stick(cmd.forward, cmd.lateral, cmd.yaw)
+                if stamp and stamp != last_stamp:  # hitung frame baru yang diproses, rata-rata per 1 s
+                    last_stamp, fps_n = stamp, fps_n + 1
+                if time.monotonic() - fps_t0 >= 1:
+                    fps, fps_n, fps_t0 = fps_n / (time.monotonic() - fps_t0), 0, time.monotonic()
+                seen = f"{len(raw)} det, ikut " + (' '.join(f'{d.label}@{d.x:+.0f}' for d in detections) or '-')
+                if getattr(detector, 'rejected', None):
+                    seen += ' | tolak: ' + ','.join(sorted(set(detector.rejected)))
+                if qual:
+                    seen = f'[{qual.state}{" lewat " + str(qual.passes) if qual.passes else ""}] ' + seen
+                print(f'{fps:4.1f} fps  {seen:24s} -> maju {cmd.forward:+.2f} sway {cmd.lateral:+.2f} yaw {cmd.yaw:+.2f}  stick {xyzr}', flush=True)
+                if viewer and stamp:
+                    viewer.publish(detector.jpeg(detections))
+                if not a.no_record and stamp and (writer is None or written <= (stamp - rec_t0) * 10):  # hanya frame yang jatuh jadwal 10 fps
+                    frame = detector.annotate(detections, text=f'{time.strftime("%H:%M:%S")}  {fps:.1f} fps  {seen}  maju {cmd.forward:+.2f} yaw {cmd.yaw:+.2f}'
+                                              + ('  SEND' if link else '  sim'))
+                    if writer is None:
+                        import cv2
+                        video = pathlib.Path.home() / 'AUV/logs' / f'run-{time.strftime("%Y%m%d-%H%M%S")}.mp4'
+                        video.parent.mkdir(parents=True, exist_ok=True)
+                        writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*'mp4v'), 10, frame.shape[1::-1])
+                        rec_t0, written = stamp, 0
+                        print(f'REKAM: {video}', flush=True)
+                    # video 10 fps mengikuti jam: frame diulang bila loop lebih lambat, sehingga durasi video = waktu nyata
+                    while written <= (stamp - rec_t0) * 10:
+                        writer.write(frame)
+                        written += 1
+                if link:  # thread link mengirim 20 Hz tetap; loop tidak perlu menunggu, tempo diatur frame kamera
+                    if qual:
+                        link.steer(xyzr, heading)  # pertahankan target depth; heading None = yaw dari kamera
+                    else:
+                        link.send(xyzr, period=0)
+                if qual and qual.state in ('DONE', 'ABORT'):
+                    print(f'kualifikasi {qual.state}: {qual.passes} kali lewat gate', flush=True)
+                    break
+            if not (a.repeat and link):
                 break
+            link.hold(NEUTRAL, .5)
+            link.disarm()
+            if writer is not None:
+                writer.release()
+                print(f'rekaman tersimpan: {video}', flush=True)
+                writer = None
+            start_preview()
+            print('--repeat: berhenti & disarm. Switch OFF lalu ON untuk mulai lagi (Ctrl-C keluar)', flush=True)
     except KeyboardInterrupt:
         print('Ctrl-C: berhenti', flush=True)
     finally:
