@@ -76,6 +76,7 @@ def main():
             pv.pop('t').join()
     start_preview()
     link = writer = video = None
+    off_seen = False  # stop terakhir karena switch OFF: tidak perlu menunggu OFF lagi (ON cepat langsung mulai)
     if a.send:
         if input("Kapal aman & kill dipegang? ketik 'jalankan': ").strip() != 'jalankan':
             ap.exit(1, 'dibatalkan\n')
@@ -85,9 +86,11 @@ def main():
         while True:
             if link:
                 from auv_autonomy.arm_switch import read_switch
-                print('switch pin 31: tunggu OFF...', flush=True)
-                while read_switch():
-                    time.sleep(.2)
+                if not off_seen:  # setelah DONE/ABORT/--seconds: wajib OFF dulu agar tidak mulai ulang sendiri
+                    print('switch pin 31: tunggu OFF...', flush=True)
+                    while read_switch():
+                        time.sleep(.2)
+                off_seen = False
                 print('OFF. Nyalakan switch (ON = ARM, misi mulai)', flush=True)
                 while not (read_switch() and (time.sleep(.2) or read_switch())):  # ON dua kali berturut
                     if link.armed:  # switch OFF tapi Pixhawk masih ARM (heartbeat): disarm lagi
@@ -105,6 +108,7 @@ def main():
                     while time.monotonic() < dive_end and not (link.depth() is not None and abs(link.depth() - a.depth) < .1):
                         if not read_switch():  # kill switch juga saat menyelam; finally: netral + disarm
                             print('switch OFF saat menyelam: berhenti', flush=True)
+                            off_seen = True
                             break
                         link.steer(NEUTRAL, None); time.sleep(.1)
                     else:
@@ -121,6 +125,7 @@ def main():
                     next_check = time.monotonic() + .2
                     if not read_switch():
                         print('switch OFF: berhenti', flush=True)
+                        off_seen = True
                         break
                 raw, stamp = detector.read()
                 detections = tracker.update(raw, stamp, detector.candidates) if stamp else []
