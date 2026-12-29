@@ -98,6 +98,7 @@ def main():
                         link.disarm()
                     time.sleep(.2)
                 link.arm()
+                print(f'permukaan: depth Pixhawk {link.zero_depth()} m -> dinolkan', flush=True)
                 dived = True
                 if a.qual:  # menyelam dulu: rulebook melarang naik ke permukaan; ALT_HOLD menahan kedalaman ini
                     soft = link.depth_z_min, link.depth_z_max

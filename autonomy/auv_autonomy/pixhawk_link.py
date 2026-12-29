@@ -230,6 +230,7 @@ class PixhawkLink:
         self._depth_target = None
         self._heading_target = None
         self._depth = (None, 0.0)      # (m, waktu monotonic)
+        self.depth_zero = 0.0          # offset permukaan (zero_depth); baro Pixhawk bisa geser ~0,6 m (kolam 29 Des)
         self._yaw = (None, 0.0)        # (derajat 0..360, waktu)
         self._z_sent = 500.0
         self.last_sent = NEUTRAL
@@ -311,7 +312,7 @@ class PixhawkLink:
 
             elif msg_type == "GLOBAL_POSITION_INT":
                 # Depth EKF (Bar30) yang dipakai ALT_HOLD. VFR_HUD.alt di Pixhawk ini selalu 0 (log kolam 19 Des).
-                self._depth = (-msg.relative_alt / 1000.0, now)
+                self._depth = (-msg.relative_alt / 1000.0 - self.depth_zero, now)
 
             elif msg_type == "ATTITUDE":
                 self._yaw = (math.degrees(msg.yaw) % 360.0, now)
@@ -401,6 +402,13 @@ class PixhawkLink:
             raise RuntimeError(
                 f"Pixhawk harus ALT_HOLD, sekarang {current_mode}"
             )
+
+    def zero_depth(self):
+        """Anggap posisi sekarang = permukaan (0 m). Panggil saat kapal mengapung; param Pixhawk tidak diubah."""
+        raw = self.depth()
+        if raw is not None:
+            self.depth_zero += raw
+        return raw
 
     def depth(self):
         """Kedalaman terakhir (m, positif ke bawah) dari GLOBAL_POSITION_INT, atau None."""
