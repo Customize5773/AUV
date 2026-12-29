@@ -407,7 +407,9 @@ class PixhawkLink:
         """Anggap posisi sekarang = permukaan (0 m). Panggil saat kapal mengapung; param Pixhawk tidak diubah."""
         raw = self.depth()
         if raw is not None:
-            self.depth_zero += raw
+            with self._rx_condition:
+                self.depth_zero += raw
+                self._depth = (None, 0.0)  # nilai lama belum dikurangi offset: tunggu pesan berikut
         return raw
 
     def depth(self):
