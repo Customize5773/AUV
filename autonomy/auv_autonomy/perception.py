@@ -76,7 +76,7 @@ class YoloDetector:
         if verify:  # dua tiang oranye vertikal harus ada DI DALAM kotak (opencv_gate dari vision-test)
             from opencv_gate import detect_gate
             self.verify = lambda image, raw: verify_in_box(image, raw, lambda crop: detect_gate(crop, min_column_ratio=.15))
-        weights = Path(engine) / 'best.engine' if engine else VISION / f'reports/jetson-export-{model}-160-fp16-v1/best.engine'
+        weights = Path(engine).expanduser() / 'best.engine' if engine else VISION / f'reports/jetson-export-{model}-160-fp16-v1/best.engine'
         info = json.loads(weights.with_suffix('.engine.json').read_text())
         if sha(weights) != info['engine_sha256']:
             raise ValueError('engine tidak cocok dengan provenance')
