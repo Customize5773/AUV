@@ -69,7 +69,9 @@ $VJ run.py --send $DEV $GATE --speed 0 --shift 0 --gate-gain 0 --seconds 60   # 
 $VJ run.py --qual --depth 0.5 --view 8090 --send $DEV $GATE  # KUALIFIKASI: selam 0,5 m → gate → U-turn → gate → berhenti
 ```
 
-- Lihat kamera dari laptop: `ssh -L 8090:127.0.0.1:8090 auv-wifi` → `http://localhost:8090`.
+- Lihat kamera dari laptop (hapus dulu port 8090 di tab PORTS VS Code), tunnel sambung ulang sendiri:
+  `while true; do ssh -N -o ServerAliveInterval=2 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -L 8090:127.0.0.1:8090 auv-wifi; sleep 1; done` → `http://localhost:8090` (gambar tampil sejak sebelum ARM, coba ulang otomatis saat WiFi putus).
+- Jangan `--qual` di darat (langsung menyelam 0,5 m, vertikal penuh ≤ 20 s). Uji darat: `--speed 0 --seconds 10`.
 - Rekaman otomatis: `~/AUV/logs/run-<waktu>.mp4` (`--no-record` untuk mematikan); salin: `scp auv-wifi:AUV/logs/run-*.mp4 ~/AUV/logs/`.
 - Parameter: `--speed --shift --gate-gain --deadband --sway-dir --max-age --smooth --max-jump`; `--qual`: `--depth`, `--pass-s` (detik lurus setelah gate hilang, default 4).
 - Kualifikasi (rulebook): start menyentuh dinding, gate ±10 m (150 cm lebar, ±100 cm dalam, tiang oranye), lewat penuh → U-turn → lewat lagi; tanpa muncul ke permukaan, menyentuh dasar/dinding/gate.
