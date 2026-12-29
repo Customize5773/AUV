@@ -39,8 +39,9 @@ def main():
     if not args.send:
         print('SIMULASI: tidak ada yang dikirim.')
         return
-    if not args.device.startswith('/dev/serial/by-id/') or not pathlib.Path(args.device).is_char_device():
-        ap.error('need an existing /dev/serial/by-id/ device')
+    udp = args.device.startswith('udpin:127.0.0.1:')  # lewat MAVProxy (serial Pixhawk dipegang MAVProxy)
+    if not udp and not (args.device.startswith('/dev/serial/by-id/') and pathlib.Path(args.device).is_char_device()):
+        ap.error('device: /dev/serial/by-id/... atau udpin:127.0.0.1:PORT (MAVProxy)')
     if input("Baling-baling dilepas & kill dipegang? ketik 'jalankan': ").strip() != 'jalankan':
         ap.exit(1, 'dibatalkan\n')
     if abs(args.delta) > CAREFUL_DELTA and input(f"PWM {NEUTRAL + args.delta} us cukup kuat. Kapal diikat/aman? ketik 'ya': ").strip() != 'ya':
