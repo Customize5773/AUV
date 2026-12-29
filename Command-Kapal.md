@@ -30,9 +30,9 @@ python3 heartbeat_test.py                   # HEARTBEAT + mode terbaca
 
 WiFi cepat (Jetson; power save iwlwifi bikin SSH lambat/tersendat):
 ```bash
-iw dev                                      # nama interface (mis. wlan0)
-iw dev wlan0 get power_save                 # cek: harus "off"
-sudo iw dev wlan0 set power_save off        # langsung, hilang setelah reboot
+iw dev                                      # nama interface (Jetson: wlP1p1s0)
+iw dev wlP1p1s0 get power_save                 # cek: harus "off"
+sudo iw dev wlP1p1s0 set power_save off        # langsung, hilang setelah reboot
 nmcli -t -f NAME,TYPE con show --active     # nama profil WiFi (mis. roverhyd)
 sudo nmcli con modify roverhyd 802-11-wireless.powersave 2   # permanen (2 = off)
 sudo nmcli con up roverhyd                  # terapkan (SSH putus sebentar)
@@ -105,7 +105,7 @@ $VV ~/AUV/tools/tlog_report.py ~/AUV/mav.tlog                         # log MAVP
 | `kamera ... tidak bisa dibuka` | `fuser /dev/video0` → hentikan proses itu |
 | `PixhawkLink lain sedang berjalan` | Hentikan skrip lain / `auv-video.service` |
 | `No route to host` | Cek WiFi roverhyd atau Ethernet `192.168.2.2` |
-| SSH lambat / tersendat di kolam | `iw dev wlan0 get power_save` harus `off` (lihat §0 WiFi cepat); antena di atas air |
+| SSH lambat / tersendat di kolam | `iw dev wlP1p1s0 get power_save` harus `off` (lihat §0 WiFi cepat); antena di atas air |
 | Jetson `git pull` ditolak (`mav.parm`) | `cp mav.parm ~/mav.parm.bak && git checkout -- mav.parm && git pull` |
 
 Kalibrasi (10 Des): firmware `CUSTOM_7T` (`FRAME_CONFIG=7`) menukar sway/yaw; dikoreksi di `pixhawk_link.py` (`Y_FROM, R_FROM`), termasuk loop heading. Motor N = MAIN OUT N.
