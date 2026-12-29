@@ -25,6 +25,7 @@ pgrep -af mavproxy                          # harus jalan
 systemctl is-active auv-video.service       # harus inactive (sudo systemctl stop auv-video)
 ls /dev/v4l/by-id/ | grep index0            # kamera ada
 cd ~/AUV/autonomy && python3 auv_autonomy/arm_switch.py   # ARM/OFF ikut switch, Ctrl-C
+~/AUV/.venv-vehicle/bin/python ~/AUV/autonomy/monitor_depth.py   # depth Bar30 + mode, baca saja (boleh bersamaan dengan run.py)
 python3 heartbeat_test.py                   # HEARTBEAT + mode terbaca
 ```
 
