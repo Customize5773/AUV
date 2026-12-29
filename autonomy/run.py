@@ -106,7 +106,7 @@ def main():
                     link.set_depth_target(a.depth)
                     dived = False
                     dive_end = time.monotonic() + 20
-                    while time.monotonic() < dive_end and not (link.depth() is not None and abs(link.depth() - a.depth) < .1):
+                    while time.monotonic() < dive_end and not (link.depth() is not None and link.depth() > a.depth - .15):  # lepas lebih awal: momentum (29 Des lewat 0,34 m)
                         if not read_switch():  # kill switch juga saat menyelam; finally: netral + disarm
                             print('switch OFF saat menyelam: berhenti', flush=True)
                             off_seen = True

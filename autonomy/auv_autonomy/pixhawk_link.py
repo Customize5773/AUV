@@ -49,8 +49,8 @@ LOCK_PATH = "/tmp/pixhawk_link.lock"
 # perintah minimal DEPTH_Z_MIN agar benar-benar naik/turun.
 DEPTH_DEADBAND = 0.05    # m
 DEPTH_KP = 400.0         # satuan stick per meter galat
-DEPTH_Z_MIN = 120
-DEPTH_Z_MAX = 250
+DEPTH_Z_MIN = 200       # 120 tak cukup: kolam 29 Des z=700 (naik) 30 s tak bergerak (JS_GAIN 0,5 + deadzone)
+DEPTH_Z_MAX = 300
 DEPTH_SLEW = 600.0       # satuan stick per detik
 HEADING_DEADBAND = 3.0   # derajat
 HEADING_KP = 6.0         # satuan stick per derajat
