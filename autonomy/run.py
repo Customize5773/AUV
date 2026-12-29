@@ -10,6 +10,7 @@ import argparse
 import glob
 import pathlib
 import time
+import threading
 
 from auv_autonomy.control import Params, Qualifier, Tracker, decide
 from auv_autonomy.pixhawk_link import NEUTRAL, stick
@@ -47,6 +48,21 @@ def main():
         from auv_autonomy.viewer import Viewer
         viewer = Viewer(a.view)
         print(f'viewer: di laptop jalankan  ssh -L {a.view}:127.0.0.1:{a.view} auv-wifi  lalu buka http://localhost:{a.view}', flush=True)
+    # Preview sebelum misi (tunggu 'jalankan', switch, menyelam): loop misi belum membaca kamera.
+    preview_stop = threading.Event()
+
+    def preview():
+        while not preview_stop.is_set():
+            if detector.read()[1] and viewer:
+                viewer.publish(detector.jpeg([]))
+    preview_thread = threading.Thread(target=preview, daemon=True) if viewer else None
+    if preview_thread:
+        preview_thread.start()
+
+    def stop_preview():  # detector tidak thread-safe: hentikan preview sebelum loop misi membaca kamera
+        preview_stop.set()
+        if preview_thread:
+            preview_thread.join()
     link = writer = video = None
     if a.send:
         if input("Kapal aman & kill dipegang? ketik 'jalankan': ").strip() != 'jalankan':
@@ -72,6 +88,7 @@ def main():
                         return
                     link.steer(NEUTRAL, None); time.sleep(.1)
                 print(f'kedalaman {link.depth()} m (target {a.depth}): mulai kualifikasi', flush=True)
+        stop_preview()
         qual = Qualifier(params, pass_s=a.pass_s) if a.qual else None
         end, next_check = (time.monotonic() + a.seconds if a.seconds else float('inf')), 0.
         fps, fps_n, fps_t0, last_stamp = 0., 0, time.monotonic(), None
@@ -127,6 +144,7 @@ def main():
     except KeyboardInterrupt:
         print('Ctrl-C: berhenti', flush=True)
     finally:
+        stop_preview()
         if link:
             link.hold(NEUTRAL, .5)
             link.disarm()
