@@ -79,12 +79,12 @@ def find_post_pair(crop, min_len=.3, max_tilt=30., min_aspect=4.):
     return [dict(u_left_inner=left, u_right_inner=right, colours=[(l[5], l[6]), (r[5], r[6])])]
 
 
-def colour_ok(sat, val, min_sat=55, min_val=110):
+def colour_ok(sat, val, min_sat=52, min_val=110):  # 52: mkv asli di Jetson S tiang median 57 (10 %: 51); 50 = close-up nat dinding lolos
     """Median S/V piksel satu tiang (find_post_pair); ambang sama dengan post_colour_ok."""
     return sat >= min_sat and val >= min_val
 
 
-def post_colour_ok(crop, u, side, min_sat=55, min_val=110, strip=14):
+def post_colour_ok(crop, u, side, min_sat=52, min_val=110, strip=14):
     """Median S dan V piksel oranye di strip tiang (side -1 = kiri dari u, +1 = kanan dari u), kamera kapal.
     Tiang: darat 16 Des S~150 V~175; kolam 29 Des S~90 (10 %: 66) V~190 (10 %: 153).
     Lengan/kulit dalam bayangan (16 Des) S~100 V~85: dulu ditolak lewat S >= 120, kini lewat V
