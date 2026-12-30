@@ -90,7 +90,8 @@ class YoloDetector:
         # names hanya untuk model arena: vision_preprocessing lama (tanpa bundel arena) tidak mengenalnya.
         extra = {'names': names} if engine else {}
         self.predict = make_predictor(weights, device='0', input_size=info['input_size'], **extra)
-        self.cap = cv2.VideoCapture(camera, cv2.CAP_V4L2)
+        self.file = not str(camera).startswith('/dev/')  # file video (mis. logs/video/*.mkv): uji tanpa kamera
+        self.cap = cv2.VideoCapture(camera) if self.file else cv2.VideoCapture(camera, cv2.CAP_V4L2)
         if not self.cap.isOpened():
             raise RuntimeError(f'kamera {camera!r} tidak bisa dibuka (dipakai proses lain? cek: fuser /dev/video0)')
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
@@ -99,14 +100,18 @@ class YoloDetector:
         self.cap.set(cv2.CAP_PROP_FPS, 30)
         # BUFFERSIZE 1 membuat kamera turun ke 15 fps (17 Des); buffer bawaan + thread = selalu frame terbaru di 30 fps.
         # exposure_dynamic_framerate=1 membuat kamera turun fps saat redup; matikan (gambar redup sedikit lebih gelap).
-        subprocess.run(['v4l2-ctl', '-d', str(camera), '-c', 'exposure_dynamic_framerate=0'], capture_output=True)
+        if not self.file: subprocess.run(['v4l2-ctl', '-d', str(camera), '-c', 'exposure_dynamic_framerate=0'], capture_output=True)
         self.latest, self.fresh, self.running = (None, 0.), threading.Event(), True
         self.grabber = threading.Thread(target=self._grab, daemon=True)
         self.grabber.start()
 
     def _grab(self):
+        import cv2
         while self.running:
             ok, image = self.cap.read()
+            if self.file:  # putar seperti kamera: 30 fps, ukuran kamera; habis = berhenti (frame basi)
+                if not ok: self.running = False; break
+                image = cv2.resize(image, (WIDTH, HEIGHT)); time.sleep(1 / 30)
             self.latest = (image, time.monotonic()) if ok else (None, 0.)
             self.fresh.set()
 
