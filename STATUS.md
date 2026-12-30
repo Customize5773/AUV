@@ -4,7 +4,7 @@ Diperbarui **28 Desember 2026**. Ringkasan aktif. Rincian tiap run ada di [RIWAY
 
 **Tujuan:** menguji misi autonomous sesuai rulebook sebelum dipindah ke AUV nyata. Bukti saat ini masih dari simulator.
 
-**Acuan lomba: SAUVC 2027.4.1** (terakhir diubah panitia 23 November, dicek ulang 27 Desember tanpa perubahan). [Rulebook resmi](https://sauvc.org/rulebook/).
+**Acuan lomba: SAUVC 2027.6.1** (diubah panitia 8 Desember; dicek 30 Desember: aturan teknis sama dengan 2027.4.1). [Rulebook resmi](https://sauvc.org/rulebook/).
 
 ## Kapal asli yang ditiru simulator
 

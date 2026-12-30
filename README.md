@@ -25,7 +25,7 @@ Repositori persiapan AUV tim HydroShips: operasi Jetson melalui VS Code Remote S
 
 ## Status simulator (28 Desember 2026)
 
-**Acuan lomba: SAUVC 2027.4.1** (diperiksa ulang 27 Desember, tanpa perubahan). [Rulebook resmi](https://sauvc.org/rulebook/).
+**Acuan lomba: SAUVC 2027.6.1** (8 Desember; dicek 30 Desember: skor, penalti, kualifikasi dan batas kapal sama dengan 2027.4.1). [Rulebook resmi](https://sauvc.org/rulebook/).
 
 Simulator mengikuti kapal asli: **vision-only (kamera, tanpa pinger)**, bola diambil ulang dengan **elektromagnet berkabel + winch**.
 
