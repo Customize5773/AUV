@@ -57,7 +57,7 @@ def find_post_pair(crop, min_len=.3, max_tilt=30., min_aspect=4.):
         if np.degrees(np.arctan(abs(slope))) > max_tilt or length < min_aspect * thick:
             continue
         sat, val = np.median(hsv[ys, xs], axis=0)[1:]
-        posts.append((slope, x0, int(ys.min()), int(ys.max()), thick, sat, val))
+        posts.append((slope, x0, int(ys.min()), int(ys.max()), thick, sat, val, (int(xs.min()), int(xs.max()))))
     best = None
     for a in range(len(posts)):
         for b in range(a + 1, len(posts)):
@@ -76,7 +76,9 @@ def find_post_pair(crop, min_len=.3, max_tilt=30., min_aspect=4.):
     if best is None:
         return []
     _, left, right, l, r = best
-    return [dict(u_left_inner=left, u_right_inner=right, colours=[(l[5], l[6]), (r[5], r[6])])]
+    # box: amplop kedua tiang (untuk label otomatis; kaki sudah dibuang opening)
+    box = [min(l[7][0], r[7][0]), min(l[2], r[2]), max(l[7][1], r[7][1]) + 1, max(l[3], r[3]) + 1]
+    return [dict(u_left_inner=left, u_right_inner=right, colours=[(l[5], l[6]), (r[5], r[6])], box=box)]
 
 
 def colour_ok(sat, val, min_sat=52, min_val=110):  # 52: mkv asli di Jetson S tiang median 57 (10 %: 51); 50 = close-up nat dinding lolos
