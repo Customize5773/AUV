@@ -92,6 +92,27 @@ class T(unittest.TestCase):
         row, = verify_in_box(dull, [dict(bbox=[780, 390, 1135, 850], score=.9)], crop)
         self.assertEqual(row['alignment_reason'], 'post_colour_dull')
 
+    def test_find_post_pair_pool_tilted_posts(self):
+        # kolam 29 Des: tiang pucat (S~90) miring, kaki + tepi garis lantai menyatu dengan tiang
+        import numpy as np
+        import cv2
+        from auv_autonomy.perception import find_post_pair, verify_in_box
+        post = cv2.cvtColor(np.uint8([[[10, 90, 190]]]), cv2.COLOR_HSV2BGR)[0, 0].tolist()
+        img = np.full((1080, 1920, 3), (200, 190, 120), np.uint8)
+        for x0, x1 in ((800, 760), (1100, 1150)):  # miring ~6 derajat
+            cv2.line(img, (x0, 380), (x1, 820), post, 16)
+            cv2.line(img, (x1 - 70, 850), (x1 + 70, 800), post, 12)  # kaki
+        cv2.line(img, (600, 830), (1300, 830), post, 6)  # tepi garis lantai
+        row, = verify_in_box(img, [dict(bbox=[740, 370, 1170, 860], score=.9)], find_post_pair)
+        self.assertTrue(row['alignment_valid'], row['alignment_reason'])
+        self.assertAlmostEqual(row['target_u'], (780 + 1125) / 2, delta=25)
+        skin = cv2.cvtColor(np.uint8([[[16, 100, 85]]]), cv2.COLOR_HSV2BGR)[0, 0].tolist()  # lengan di bayangan
+        dull = np.full((1080, 1920, 3), (200, 190, 120), np.uint8)
+        for x in (800, 1100):
+            dull[400:820, x:x + 16] = skin
+        row, = verify_in_box(dull, [dict(bbox=[780, 390, 1135, 850], score=.9)], find_post_pair)
+        self.assertEqual(row['alignment_reason'], 'post_colour_dull')
+
     def test_stick_limits(self):
         # mixer CUSTOM_7T: putar dikirim lewat y, sway kanan lewat r
         self.assertEqual(stick(.15, -.15, .3), (150, 300, 500, -150))

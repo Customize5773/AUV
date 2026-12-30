@@ -26,19 +26,77 @@ def to_detections(raw, label='gate', width=WIDTH):
     return [Detection(name(d), width / 2 - (d['bbox'][0] + d['bbox'][2]) / 2, width, d['score']) for d in raw]
 
 
-def post_colour_ok(crop, u, side, min_sat=120, strip=14):
-    """Median saturasi piksel oranye di strip tiang (side -1 = kiri dari u, +1 = kanan dari u). Tiang gate asli
-    jenuh (kamera kapal 16 Des S~150, video HP S~220); lengan/kulit dalam bayangan S~100. Kecerahan tidak
-    dipakai: tergantung kamera (HP V~95, kapal V~175).
-    ponytail: ambang dari sesi darat; kalibrasi ulang di kolam (warna di air berubah)."""
+POST_HSV_LOW = (5, 40, 35)   # kolam 29 Des: oranye tiang di air S median ~90 (10 %: 66); darat S >= 90
+POST_HSV_HIGH = (35, 255, 255)
+
+
+def find_post_pair(crop, min_len=.3, max_tilt=30., min_aspect=4.):
+    """Pasangan tiang oranye di potongan kotak YOLO. Tiang = komponen oranye memanjang (panjang >= min_len
+    tinggi potongan, >= min_aspect x tebalnya) yang miring <= max_tilt derajat dari vertikal: di kolam tiang
+    tampak miring/melengkung (fisheye), proyeksi kolom lama gagal (29 Des: 214/349 frame ditolak).
+    Kaki diagonal (~60 derajat) dan benda oranye gemuk tersaring. Hasil: [dict(u_left_inner, u_right_inner)]
+    dinilai di baris tengah tumpang-tindih kedua tiang, atau []."""
+    import cv2
+    import numpy as np
+    h = crop.shape[0]
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, POST_HSV_LOW, POST_HSV_HIGH)
+    # buang yang mendatar (kaki tiang, tepi garis lantai): di kolam menyatu dengan tiang jadi satu komponen
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 21)))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 15)))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+    posts = []
+    for i in range(1, count):
+        if stats[i, cv2.CC_STAT_HEIGHT] < min_len * h:
+            continue
+        ys, xs = np.nonzero(labels[stats[i, 1]:stats[i, 1] + stats[i, 3], stats[i, 0]:stats[i, 0] + stats[i, 2]] == i)
+        ys, xs = ys + stats[i, 1], xs + stats[i, 0]
+        slope, x0 = np.polyfit(ys, xs, 1)  # x = slope*y + x0 (tiang hampir vertikal: aman)
+        length = (ys.max() - ys.min()) * np.hypot(1, slope)
+        thick = len(xs) / max(1., length)
+        if np.degrees(np.arctan(abs(slope))) > max_tilt or length < min_aspect * thick:
+            continue
+        sat, val = np.median(hsv[ys, xs], axis=0)[1:]
+        posts.append((slope, x0, int(ys.min()), int(ys.max()), thick, sat, val))
+    best = None
+    for a in range(len(posts)):
+        for b in range(a + 1, len(posts)):
+            p, q = posts[a], posts[b]
+            top, bottom = max(p[2], q[2]), min(p[3], q[3])
+            if bottom - top < .5 * min(p[3] - p[2], q[3] - q[2]):
+                continue
+            v = (top + bottom) / 2
+            (lx, l), (rx, r) = sorted([(p[0] * v + p[1], p), (q[0] * v + q[1], q)])
+            left, right = lx + l[4] / 2, rx - r[4] / 2
+            if right - left < 4 * max(l[4], r[4]):
+                continue
+            score = (bottom - top) + (right - left)  # tiang terpanjang dan bukaan terlebar
+            if best is None or score > best[0]:
+                best = (score, left, right, l, r)
+    if best is None:
+        return []
+    _, left, right, l, r = best
+    return [dict(u_left_inner=left, u_right_inner=right, colours=[(l[5], l[6]), (r[5], r[6])])]
+
+
+def colour_ok(sat, val, min_sat=55, min_val=110):
+    """Median S/V piksel satu tiang (find_post_pair); ambang sama dengan post_colour_ok."""
+    return sat >= min_sat and val >= min_val
+
+
+def post_colour_ok(crop, u, side, min_sat=55, min_val=110, strip=14):
+    """Median S dan V piksel oranye di strip tiang (side -1 = kiri dari u, +1 = kanan dari u), kamera kapal.
+    Tiang: darat 16 Des S~150 V~175; kolam 29 Des S~90 (10 %: 66) V~190 (10 %: 153).
+    Lengan/kulit dalam bayangan (16 Des) S~100 V~85: dulu ditolak lewat S >= 120, kini lewat V
+    (S kolam lebih rendah dari kulit). Video HP (V~95) tidak lagi lolos: hanya untuk kamera kapal."""
     import cv2
     import numpy as np
     band = crop[:, max(0, u - strip):u] if side < 0 else crop[:, u:u + strip]
     if not band.size:
         return False
     hsv = cv2.cvtColor(band, cv2.COLOR_BGR2HSV).reshape(-1, 3)
-    hsv = hsv[(hsv[:, 0] >= 5) & (hsv[:, 0] <= 35) & (hsv[:, 1] >= 90) & (hsv[:, 2] >= 35)]  # = hsv opencv_gate
-    return len(hsv) > 0 and np.median(hsv[:, 1]) >= min_sat
+    hsv = hsv[(hsv[:, 0] >= POST_HSV_LOW[0]) & (hsv[:, 0] <= POST_HSV_HIGH[0]) & (hsv[:, 1] >= POST_HSV_LOW[1]) & (hsv[:, 2] >= POST_HSV_LOW[2])]
+    return len(hsv) > 0 and np.median(hsv[:, 1]) >= min_sat and np.median(hsv[:, 2]) >= min_val
 
 
 def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
@@ -57,7 +115,8 @@ def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
             left, right = pairs[0]['u_left_inner'] + cx1, pairs[0]['u_right_inner'] + cx1
             if right - left < min_span * (x2 - x1):
                 row['alignment_reason'] = 'opening_too_narrow'
-            elif not (post_colour_ok(image, int(left), -1) and post_colour_ok(image, int(right), +1)):
+            elif not (all(colour_ok(*c) for c in pairs[0]['colours']) if 'colours' in pairs[0] else
+                      post_colour_ok(image, int(left), -1) and post_colour_ok(image, int(right), +1)):
                 row['alignment_reason'] = 'post_colour_dull'
             else:
                 row.update(alignment_valid=True, target_u=(left + right) / 2, alignment_reason='post_pair_in_box')
@@ -73,9 +132,8 @@ class YoloDetector:
         from benchmark_device import sha
         from vision_preprocessing import make_predictor
         self.verify = None
-        if verify:  # dua tiang oranye vertikal harus ada DI DALAM kotak (opencv_gate dari vision-test)
-            from opencv_gate import detect_gate
-            self.verify = lambda image, raw: verify_in_box(image, raw, lambda crop: detect_gate(crop, min_column_ratio=.15))
+        if verify:  # dua tiang oranye vertikal harus ada DI DALAM kotak (find_post_pair; tiang boleh miring di kolam)
+            self.verify = lambda image, raw: verify_in_box(image, raw, find_post_pair)
         weights = Path(engine).expanduser() / 'best.engine' if engine else VISION / f'reports/jetson-export-{model}-160-fp16-v1/best.engine'
         info = json.loads(weights.with_suffix('.engine.json').read_text())
         if sha(weights) != info['engine_sha256']:
