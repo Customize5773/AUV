@@ -113,3 +113,22 @@ $VV ~/AUV/tools/tlog_report.py ~/AUV/mav.tlog                         # log MAVP
 Kalibrasi (10 Des): firmware `CUSTOM_7T` (`FRAME_CONFIG=7`) menukar sway/yaw; dikoreksi di `pixhawk_link.py` (`Y_FROM, R_FROM`), termasuk loop heading. Motor N = MAIN OUT N.
 
 Lainnya: model arena-v3 (9 kelas), autostart `auv-video.service`, Gazebo `video_run_sim.py` → lihat riwayat git file ini (`git log -p Command-Kapal.md`).
+
+## ROS 2 + MAVROS (auv_real) — pengganti run.py, belum lulus uji kolam
+
+Sekali di Jetson (perlu sudo):
+```bash
+sudo apt install -y ros-humble-mavros ros-humble-mavros-extras
+sudo /opt/ros/humble/lib/mavros/install_geographiclib_datasets.sh
+cd ~/AUV/ros2_ws && source /opt/ros/humble/setup.bash && colcon build --symlink-install --packages-select auv_real
+```
+Tiap terminal: `source /opt/ros/humble/setup.bash && source ~/AUV/ros2_ws/install/setup.bash`
+```bash
+ros2 launch auv_real qual.launch.py                                   # kering: MAVROS + kamera + misi, tidak pernah ARM
+ros2 launch auv_real qual.launch.py camera:=$HOME/AUV/logs/video/dwe-20261229-140358.mkv   # vision dari rekaman
+ros2 launch auv_real qual.launch.py send:=true depth:=0.35            # kolam: switch ON = ARM + misi, OFF = stop + DISARM
+ros2 topic echo /auv/state          # DIVE / QUAL:CRUISE:0 / ...
+ros2 topic echo /mavros/state       # connected, mode ALT_HOLD, armed
+ros2 bag record /auv/state /auv/depth /auv/cmd_vel /auv/detections /auv/image/compressed /mavros/state
+```
+Jangan jalankan run.py bersamaan: keduanya memakai port 14551.
