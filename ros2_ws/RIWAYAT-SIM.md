@@ -125,3 +125,7 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 ## 2026-12-29 — winch dari satu sumber
 - `kWinchZ`/`kWinchMax` di contact_monitor.cc kini dibaca dari SDF (`winch_z`, `winch_max`) yang ditulis arena.py dari `vehicle_geometry.py`. Ukuran kapal asli cukup diisi di satu file. Tes cek nilai SDF. pytest 258.
 - `evidence/winch-sdf-1229` (extended vision + magnet): **lulus**, acq 30, reacq 60, flare 60 + urutan 60.
+
+## 2026-12-31 — hull ukuran kapal asli 48 × 40,5 × 20 cm
+- Mesh sauvc_2027_v1 diskala x,y (tinggi 20 cm tetap); provenance + tes ikut. pytest 258.
+- Regresi kualifikasi `evidence/reliability-1231-hull48`: **11/11 lulus** (q-current-91 terhenti manual, belum jalan), finish ~61 s (arus ~63,5 s), sama dengan 1223-gatehang. Kontak hanya start di dinding (normal).
