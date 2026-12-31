@@ -128,4 +128,4 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 
 ## 2026-12-31 — hull ukuran kapal asli 48 × 40,5 × 20 cm
 - Mesh sauvc_2027_v1 diskala x,y (tinggi 20 cm tetap); provenance + tes ikut. pytest 258.
-- Regresi kualifikasi `evidence/reliability-1231-hull48`: **11/11 lulus** (q-current-91 terhenti manual, belum jalan), finish ~61 s (arus ~63,5 s), sama dengan 1223-gatehang. Kontak hanya start di dinding (normal).
+- Regresi kualifikasi `evidence/reliability-1231-hull48`: **12/12 lulus** (q-current-91 diulang terpisah: `evidence/reliability-1231-hull48-current91`, kualifikasi 60,6 s), finish ~61 s (arus ~63,5 s), sama dengan 1223-gatehang. Kontak hanya start di dinding (normal).
