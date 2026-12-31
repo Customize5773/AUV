@@ -90,6 +90,7 @@ class ArenaController:
         self.aligned_since = None
         self.release = False
         self.scan = []
+        self.hint_tried = False
         self.prefer_pinger=prefer_pinger  # 23 Des: kapal asli tanpa hydrophone; extended default vision (drum biru)
         self.selected_drum=None
         self.extended=extended
@@ -375,7 +376,7 @@ class ArenaController:
                 self.change('ABORT',t,'flare_contact_did_not_drop_ball')
                 return zero
             seen=self.bearings.get(label)
-            # Tiang 8 mm: arahkan haluan ke bearing kamera terbaru, jangan maju buta.
+            # Tiang 2,6 cm (dulu 1,6): arahkan haluan ke bearing kamera terbaru, jangan maju buta.
             turn=max(-.3,min(.3,1.5*seen[1])) if seen and t-seen[0]<.5 else 0.
             return .18,0.,max(-.2,min(.2,(self.flare_depth-z)*1.5)),turn
         if self.state == 'BACK_OFF':
@@ -410,6 +411,16 @@ class ArenaController:
                 self.goal=list(self.targets['blue_drum'])
                 self.change('ALIGN_DRUM',t)
                 return zero
+            hint=self.targets.get('blue_drum_hint')
+            if hint is not None and not self.hint_tried:
+                # Kamera depan melihat drum biru: datangi dulu, kamera bawah yang memastikan.
+                self.hint_tried,self.scan_resume_goal=True,self.goal
+                self.history.append(dict(state='SCAN_DRUMS',time=t,reason='front_blue_drum_hint'))
+            if self.hint_tried and self.scan_resume_goal is not None:
+                self.goal=list(hint[:2])
+                if math.dist(pose[:2],self.goal) < .08:
+                    self.goal,self.scan_resume_goal=self.scan_resume_goal,None  # salah petunjuk: lanjut scan
+                return self.go(pose,self.goal,.15,depth=self.cruise_depth)
             if math.dist(pose[:2],self.goal) < .08:
                 if not self.scan:
                     self.change('ABORT',t,'blue_drum_not_found')

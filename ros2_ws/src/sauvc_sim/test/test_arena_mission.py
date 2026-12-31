@@ -195,3 +195,16 @@ class ArenaJudgeTest(unittest.TestCase):
         self.assertEqual(judge.phase,'COMPLETE')
         judge.fail('stale_clock',6.)
         self.assertTrue(judge.result()['passed'])
+
+    def test_front_blue_drum_hint_steers_scan_but_never_aligns(self):
+        ctrl=ArenaController();ctrl.started=1.;ctrl.state='TO_TARGET_ZONE';ctrl.since=2.
+        ctrl.goal=[22.5,.4]
+        ctrl.command((22.5,.4,-.12,0.),3.,{})
+        first=list(ctrl.goal)
+        ctrl.targets['blue_drum_hint']=[23.,6.,-1.9]
+        ctrl.command((22.5,.4,-.12,0.),4.,{})
+        self.assertEqual((ctrl.state,ctrl.goal),('SCAN_DRUMS',[23.,6.]))
+        ctrl.command((23.,6.,-.12,0.),5.,{})  # tiba, kamera bawah tak melihat drum -> lanjut scan
+        self.assertEqual((ctrl.state,ctrl.goal),('SCAN_DRUMS',first))
+        ctrl.command((23.,6.,-.12,0.),6.,{})
+        self.assertEqual(ctrl.goal,first)  # petunjuk dicoba sekali saja

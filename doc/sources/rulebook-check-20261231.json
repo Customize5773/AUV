@@ -1,0 +1,17 @@
+{
+  "checked_on": "2026-12-31",
+  "timezone": "Asia/Jakarta",
+  "published_url": "https://sauvc.org/rulebook/",
+  "published_version": "2027.6.1",
+  "published_last_updated": "2026-12-08",
+  "newest_commit": {"sha": "2579d4e", "date": "2026-12-30", "message": "Merge PR #31 rulebook-clarifications"},
+  "rule_changes_since_2027.4.1": [
+    "2027.5.1 s9.4: red/yellow/blue flare diameter ~1.6 cm -> ~2.6 cm (80 cm tall unchanged)",
+    "2027.6.1 s8: positions and distances indicative, set at venue; diagrams not to scale",
+    "2027.6.1 s8 figure alt: 1.28 m depth at end wall (was 'at qualification gate')",
+    "2027.6.1 s9.2: drum pinger attached to the drum, exact position not disclosed",
+    "2027.6.1 s10.4: top-side communication equipment touching pool bottom = same penalty as AUV"
+  ],
+  "simulator_rule_migration_required": true,
+  "simulator_migration": "flare radius 0.008 -> 0.013 m (arena.py), VERSION 2027.6.1"
+}

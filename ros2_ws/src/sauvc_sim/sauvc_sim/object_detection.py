@@ -109,6 +109,14 @@ def drum_floor_edge(rgb, red):
     return points
 
 
+def floor_line(crop, taper=2.):
+    """Garis lantai kolam ke arah depan: perspektif membuatnya melebar ke bawah; tiang flare lebarnya tetap."""
+    rows = crop.sum(1)
+    q = max(1, len(rows)//4)
+    top, bottom = rows[:q].mean(), rows[-q:].mean()
+    return bottom >= 6 and bottom > taper*max(top, 1.)
+
+
 def detect_objects(data, width, height, step, encoding='rgb8', camera='front', arena='finals',
                    pickup_geometry=False):
     if camera not in ('front', 'bottom') or arena not in ('qualification', 'finals'):
@@ -183,9 +191,17 @@ def detect_objects(data, width, height, step, encoding='rgb8', camera='front', a
             for part in parts[colour]:
                 if colour=='blue' and id(part) in square_parts:continue
                 l,t,r,b = part['bbox']
-                if b-t >= 15 and (b-t)/(r-l) >= 5 and part['area_px']/((r-l)*(b-t)) > .45:
+                if b-t >= 15 and (b-t)/(r-l) >= 5 and part['area_px']/((r-l)*(b-t)) > .45 \
+                        and not floor_line(masks[colour][t:b, l:r]):
                     detections.append(candidate(colour+'_flare', part['bbox'], width, height,
                                                 area_px=part['area_px']))
+        # Drum biru dari depan (sisi silinder, blob padat). Hanya petunjuk arah scan; drop tetap dari kamera bawah.
+        for part in parts['blue']:
+            if id(part) in square_parts:continue
+            l,t,r,b = part['bbox']
+            if min(r-l,b-t) >= 24 and .65 <= (r-l)/(b-t) <= 1.8 and part['area_px']/((r-l)*(b-t)) >= .6:
+                obj = candidate('blue_drum_hint', part['bbox'], width, height, area_px=part['area_px'])
+                if not obj['partial']:detections.append(obj)
     elif arena == 'finals':
         r,g,b = (rgb[:,:,i] for i in range(3))
         lo = np.minimum(np.minimum(r,g),b)

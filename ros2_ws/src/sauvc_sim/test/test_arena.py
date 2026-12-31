@@ -110,7 +110,7 @@ class ArenaTest(unittest.TestCase):
                                 for s in solids[1:]))
         for name in ('red', 'blue', 'yellow'):
             flare = world.find(f"model[@name='{name}_flare']")
-            self.assertEqual(float(flare.findtext('link/collision/geometry/cylinder/radius')), 0.008)
+            self.assertEqual(float(flare.findtext('link/collision/geometry/cylinder/radius')), 0.013)  # 2027.5.1: diameter 2,6 cm
             self.assertEqual(float(flare.findtext('link/collision/geometry/cylinder/length')), 0.8)
 
     def test_visual_markers_do_not_block_vehicle(self):

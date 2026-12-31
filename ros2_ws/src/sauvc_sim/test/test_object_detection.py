@@ -99,6 +99,26 @@ class ObjectsTest(unittest.TestCase):
                          {'orange_flare','blue_flare','red_flare','yellow_flare'})
         self.assertFalse(any(x['label'].endswith('_flare') for x in self.detect(self.gate())['detections']))
 
+    def test_floor_lane_line_is_not_blue_flare(self):
+        a = self.frame()
+        for y in range(120, 240):  # garis lantai: lebar 3 px di ujung jauh -> 24 px di bawah gambar
+            w = 3 + (y-120)*21//119
+            a[y, 160-w//2:160-w//2+w] = (5, 45, 210)
+        self.assertFalse(any(x['label'].endswith('_flare') for x in self.detect(a)['detections']))
+        a[60:180, 250:254] = (5, 45, 210)
+        self.assertEqual([x['label'] for x in self.detect(a)['detections']], ['blue_flare'])
+
+    def test_front_blue_drum_hint_from_solid_blob_only(self):
+        a = self.frame()
+        a[150:190, 100:150] = (5, 45, 210)
+        self.assertIn('blue_drum_hint', [x['label'] for x in self.detect(a)['detections']])
+        self.assertNotIn('blue_drum_hint', [x['label'] for x in self.detect(a, 'bottom')['detections']])
+        b = self.frame()
+        for y in range(120, 240):
+            w = 3 + (y-120)*21//119
+            b[y, 160-w//2:160-w//2+w] = (5, 45, 210)
+        self.assertNotIn('blue_drum_hint', [x['label'] for x in self.detect(b)['detections']])
+
     def test_qualification_reuses_orange_gate_without_flare_labels(self):
         d = self.detect(self.gate(((220,90,5),(220,90,5))), arena='qualification')
         self.assertEqual([x['label'] for x in d['detections']], ['qualification_gate'])

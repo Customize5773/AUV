@@ -68,6 +68,9 @@ class CameraModel:
         elif label.endswith('_flare') and not obj['partial'] and b-t >= 30:
             depth = self.focal*.8/(b-t)
             method = 'known_flare_height'
+        elif label == 'blue_drum_hint' and not obj['partial']:
+            depth = self.focal*.6/(r-l)  # lebar sisi silinder = diameter 0,6 m
+            method = 'known_drum_diameter_side'
         elif label.endswith('_drum') and not obj['partial']:
             depth = self.focal*.6/max(r-l, b-t)
             method = 'known_drum_diameter'

@@ -1,6 +1,6 @@
 """Procedural primitive geometry; metres, z=0 at the water surface.
 
-Reference: https://sauvc.org/rulebook/ (default 2027.4.1; explicit 2026 legacy profile).
+Reference: https://sauvc.org/rulebook/ (default 2027.6.1; explicit 2026 legacy profile).
 Prop positions are fixed training choices within the diagram's zones.
 """
 
@@ -144,7 +144,7 @@ def props(world, arena, scene_variant=0, blue_drum=1):
         ('yellow_flare', *scene['yellow'], YELLOW),
     ]:
         link = model(world, name, (x, y, floor_z(x), 0, 0, 0))
-        part(link, 'pole', (0, 0, 0.4, 0, 0, 0), 'cylinder', (0.008, 0.8), color)
+        part(link, 'pole', (0, 0, 0.4, 0, 0, 0), 'cylinder', (0.013, 0.8), color)
         ball(world, name+'_ball', (x,y,floor_z(x)+.82135), .02135)
     for i, y in enumerate((12.5, 9.5, 6.5, 3.5)):
         drum(world, f'drum_{i + 1}', 24, y, BLUE if i+1 == blue_drum else RED)
@@ -505,7 +505,7 @@ def props2027(world,arena,variant,blue_drum):
     gx,gy,_,_=to_world(GATE_U,scene['gate_y'])
     gate(world,'navigation_gate',gx,gy,bottom=depth(gx),height=1.5,yaw=math.pi/2)
     for name,point,height,radius,color in [('orange_flare',scene['orange'],1.5,.075,ORANGE),
-        ('blue_flare',scene['blue'],.8,.008,BLUE),('red_flare',scene['red'],.8,.008,RED),('yellow_flare',scene['yellow'],.8,.008,YELLOW)]:
+        ('blue_flare',scene['blue'],.8,.013,BLUE),('red_flare',scene['red'],.8,.013,RED),('yellow_flare',scene['yellow'],.8,.013,YELLOW)]:
         x,y,_,_=to_world(*point)
         part(model(world,name,(x,y,depth(x),0,0,0)),'pole',(0,0,height/2,0,0,0),'cylinder',(radius,height),color)
         if name!='orange_flare':ball(world,name+'_ball',(x,y,depth(x)+.82135),.02135)

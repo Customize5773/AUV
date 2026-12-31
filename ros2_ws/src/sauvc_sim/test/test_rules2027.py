@@ -14,7 +14,7 @@ from sauvc_sim.camera_geometry import CameraModel
 class Rules2027Test(unittest.TestCase):
     def test_rulebook_version_is_consistent_and_legacy_remains_distinct(self):
         from sauvc_sim.rules2027 import VERSION
-        self.assertEqual(VERSION,'2027.4.1')
+        self.assertEqual(VERSION,'2027.6.1')
         current=ArenaJudge(edition='2027').result()
         self.assertEqual(current['rulebook'],VERSION)
         self.assertEqual(current['score']['rulebook'],VERSION)
