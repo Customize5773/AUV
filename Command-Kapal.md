@@ -39,7 +39,7 @@ sudo nmcli con modify roverhyd 802-11-wireless.powersave 2   # permanen (2 = off
 sudo nmcli con up roverhyd                  # terapkan (SSH putus sebentar)
 ```
 Sambung ulang cepat (31 Des, terpasang di Jetson): NetworkManager memblokir autoconnect 300 s setelah WiFi gagal, dan scan awal boot bisa 90 s.
-`wifi-watchdog.service` (`/usr/local/bin/wifi-watchdog`) memindai ulang dan menyambung tiap 5 s saat terputus; uji 31 Des: putus → tersambung lagi ±5 s.
+`wifi-watchdog.service` (`/usr/local/bin/wifi-watchdog`) memindai ulang dan menyambung tiap 5 s saat terputus; uji 31 Des: putus → tersambung lagi ±5 s; setelah boot tersambung di detik 15,8 (dulu 117). `force-pcie-wifi.sh` (cron @reboot) kini hanya reset kartu bila `wlP1p1s0` tidak muncul (backup `.bak`).
 Cek: `systemctl is-active wifi-watchdog`, `journalctl -t wifi-watchdog`. Cabut: `sudo systemctl disable --now wifi-watchdog`.
 
 Laptop `~/.ssh/config` di blok `Host auv-wifi`: `ServerAliveInterval 2` dan `ServerAliveCountMax 3` (putus cepat terdeteksi → ssh ulang).
