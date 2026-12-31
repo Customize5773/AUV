@@ -13,9 +13,9 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 HOME = os.path.expanduser('~')
-ARGS = dict(send='false', depth='0.5', dive_push='380.0', speed='0.15', pass_s='4.0',
+ARGS = dict(send='false', depth='0.5', dive_push='380.0', speed='0.15', pass_s='4.0', leg_s='90.0', turn_s='25.0',
             threshold='0.5', view_port='8090', camera='',
-            engine=f'{HOME}/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v2',
+            engine=f'{HOME}/AUV/vision-test/reports/jetson-export-gate-mix-320-fp16-v3',
             fcu_url='udp://127.0.0.1:14551@',  # output MAVProxy yang dulu dipakai run.py
             vision_python=f'{HOME}/AUV/vision-test/.venv-jetson/bin/python')
 
@@ -36,7 +36,7 @@ def generate_launch_description():
         Node(package='auv_real', executable='pixhawk_node', output='screen', parameters=[dict(send=v('send', bool))]),
         Node(package='auv_real', executable='mission_node', output='screen',
              parameters=[dict(depth=v('depth', float), dive_push=v('dive_push', float), speed=v('speed', float),
-                              pass_s=v('pass_s', float))]),
+                              pass_s=v('pass_s', float), leg_s=v('leg_s', float), turn_s=v('turn_s', float))]),
         # TensorRT/ultralytics ada di venv vision, bukan python sistem
         Node(package='auv_real', executable='camera_node', output='screen', prefix=[C('vision_python'), ' '],
              parameters=[camera | dict(camera=C('camera'))]),

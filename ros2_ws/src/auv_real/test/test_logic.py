@@ -36,3 +36,10 @@ def test_mission_dive_then_qual_then_finish():
     o = ms.step(50., True, .5, 0., [], 9.)  # heading tak berubah > turn_s -> ABORT -> finished
     assert o['finished'] and 'ABORT' in o['state']
     assert ms.step(201., False, None, 0., [], 9.)['state'] == 'IDLE'  # switch OFF -> siap run baru
+
+
+def test_mission_turn_s_knob():
+    ms = Mission(depth=.5, turn_s=60.)
+    ms.step(0., True, 0., 0., [], 9.)
+    ms.step(1., True, .5, 0., [], 9.)
+    assert ms.qual.turn_s == 60. and ms.qual.leg_s == 90.

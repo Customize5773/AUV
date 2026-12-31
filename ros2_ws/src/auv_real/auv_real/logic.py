@@ -55,8 +55,9 @@ class StickMixer:
 class Mission:
     """Switch ON (run naik) -> DIVE (dorongan tetap) -> QUAL (Qualifier) -> DONE/ABORT -> finished."""
 
-    def __init__(self, depth=.5, dive_push=380., dive_timeout=20., pass_s=4., params=Params()):
+    def __init__(self, depth=.5, dive_push=380., dive_timeout=20., pass_s=4., params=Params(), leg_s=90., turn_s=25.):
         self.depth, self.dive_push, self.dive_timeout, self.pass_s, self.params = depth, dive_push, dive_timeout, pass_s, params
+        self.leg_s, self.turn_s = leg_s, turn_s  # kalibrasi kolam: turn_s ~ 180 deg / laju putar asli
         self.phase, self.qual, self.t0 = 'IDLE', None, 0.
 
     def step(self, now, running, depth, heading, detections, det_age):
@@ -66,7 +67,7 @@ class Mission:
             self.phase = 'IDLE'
             return dict(idle, state='IDLE')
         if self.phase == 'IDLE':
-            self.phase, self.t0, self.qual = 'DIVE', now, Qualifier(self.params, pass_s=self.pass_s)
+            self.phase, self.t0, self.qual = 'DIVE', now, Qualifier(self.params, pass_s=self.pass_s, leg_s=self.leg_s, turn_s=self.turn_s)
         if self.phase == 'DIVE':
             # lepas 0,15 m sebelum target: momentum (kolam 29 Des lewat 0,34 m)
             if (depth is not None and depth > self.depth - .15) or now - self.t0 > self.dive_timeout:

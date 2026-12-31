@@ -20,7 +20,9 @@ class MissionNode(Node):
         if not .1 <= depth <= 2.:  # kolam 1,28-2 m; cegah salah ketik (29 Des: --depth 8.0)
             raise SystemExit('depth harus 0,1..2,0 m')
         self.mission = Mission(depth, self.declare_parameter('dive_push', 380.).value,
-                               pass_s=self.declare_parameter('pass_s', 4.).value, params=Params(**p))
+                               pass_s=self.declare_parameter('pass_s', 4.).value, params=Params(**p),
+                               leg_s=self.declare_parameter('leg_s', 90.).value,
+                               turn_s=self.declare_parameter('turn_s', 25.).value)
         self.running, self.depth, self.heading, self.dets, self.det_stamp, self.last_state = False, None, None, [], 0., ''
         self.pub_cmd = self.create_publisher(Twist, '/auv/cmd_vel', 10)
         self.pub_dt = self.create_publisher(Float32, '/auv/depth_target', 10)

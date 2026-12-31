@@ -127,6 +127,7 @@ Tiap terminal: `source /opt/ros/humble/setup.bash && source ~/AUV/ros2_ws/instal
 ros2 launch auv_real qual.launch.py                                   # kering: MAVROS + kamera + misi, tidak pernah ARM
 ros2 launch auv_real qual.launch.py camera:=$HOME/AUV/logs/video/dwe-20261229-140358.mkv   # vision dari rekaman
 ros2 launch auv_real qual.launch.py send:=true depth:=0.35            # kolam: switch ON = ARM + misi, OFF = stop + DISARM
+ros2 launch auv_real qual.launch.py send:=true depth:=0.35 turn_s:=40.0   # kalau kapal putar lambat: turn_s ≈ 180° / laju putar (°/s) + 5 s
 ros2 topic echo /auv/state          # DIVE / QUAL:CRUISE:0 / ...
 ros2 topic echo /mavros/state       # connected, mode ALT_HOLD, armed
 ros2 bag record /auv/state /auv/depth /auv/cmd_vel /auv/detections /auv/image/compressed /mavros/state
