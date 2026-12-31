@@ -39,17 +39,17 @@
   ],
   "output_bounds": [
     [
-      -0.25924334044315506,
-      -0.19343764886636253,
-      -0.10000002142893595
+      -0.24,
+      -0.2025,
+      -0.1
     ],
     [
-      0.25924334044315506,
-      0.19343764886636253,
+      0.24,
+      0.2025,
       0.1
     ]
   ],
-  "output_sha256": "9c29fcf50080139e68795a778e7ac425e8aaa3ac5864b65f1e86545ac2527776",
+  "output_sha256": "1513a0d51a5f54958cc7756190487965a8b19bf38fbf5b143fc6c0b92ba95c3b",
   "normal_smoothing_angle_deg": 30,
   "simplification_aggression": 5,
   "target_faces": 300000,
@@ -367,6 +367,7 @@
       "bound_error_m": 5.334693592901063e-06
     }
   ],
-  "physical_dimensions_calibrated": false,
-  "nose_direction_confirmed": false
+  "physical_dimensions_calibrated": true,
+  "nose_direction_confirmed": false,
+  "physical_calibration": "31 Des 2026: x,y diskala ke ukuran kapal asli 48 x 40,5 cm (tinggi 20 cm = ukur 4..24 cm, z tetap); normal tidak diskala ulang"
 }

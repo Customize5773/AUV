@@ -2,10 +2,10 @@
 from itertools import product
 import math
 
-# Batas badan AUV (FLU, meter) dari mesh sauvc_2027_v1, 6 desimal seperti ekspor OBJ.
+# Batas badan AUV (FLU, meter) dari mesh sauvc_2027_v1; 31 Des mesh diskala ke ukuran kapal asli 48 x 40,5 x 20 cm.
 # Simulator memverifikasi kecocokan dengan mesh pada test_vehicle_geometry.
-HULL_MIN=(-0.259243,-0.193438,-0.1)
-HULL_MAX=(0.259243,0.193438,0.1)
+HULL_MIN=(-0.24,-0.2025,-0.1)
+HULL_MAX=(0.24,0.2025,0.1)
 HULL_SIZE=tuple(b-a for a,b in zip(HULL_MIN,HULL_MAX))
 HULL_CENTER=tuple((a+b)/2 for a,b in zip(HULL_MIN,HULL_MAX))
 HULL_CORNERS=tuple(product(*zip(HULL_MIN,HULL_MAX)))

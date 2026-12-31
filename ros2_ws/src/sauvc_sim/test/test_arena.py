@@ -39,7 +39,7 @@ class ArenaTest(unittest.TestCase):
         for arena in ('qualification', 'finals'):
             world = ET.fromstring(build_world(arena)).find('world')
             link = world.find("model[@name='sauvc_auv']/link")
-            self.assertEqual(link.findtext("collision[@name='hull']/geometry/box/size"), '0.518486 0.386876 0.2')
+            self.assertEqual(link.findtext("collision[@name='hull']/geometry/box/size"), '0.48 0.405 0.2')
             self.assertEqual(len(link.findall('collision')), 1)  # hull saja: kapal asli tanpa gripper
             uri = link.findtext('visual/geometry/mesh/uri')
             path = Path(unquote(urlparse(uri).path))
@@ -54,7 +54,7 @@ class ArenaTest(unittest.TestCase):
             metadata = json.loads(path.with_suffix('.json').read_text())
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), metadata['output_sha256'])
             low, high = metadata['output_bounds']
-            for a, b, limit in zip(low, high, (.6, .4, .2)):
+            for a, b, limit in zip(low, high, (.48, .405, .2)):  # ukuran kapal asli 31 Des (dulu kotak skala sementara .6 .4 .2)
                 self.assertLessEqual(b-a, limit+1e-6)
             self.assertLess(metadata['output_triangles'], 900000)
             self.assertLess(path.stat().st_size,100000000)

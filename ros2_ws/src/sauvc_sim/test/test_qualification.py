@@ -106,8 +106,8 @@ class JudgeTest(unittest.TestCase):
     def test_envelope_rotates_hull_without_counting_virtual_camera(self):
         flat = envelope((10, 4, -.6, 0))
         pitched = envelope((10, 4, -.6, 0, math.pi/2, 0))
-        self.assertAlmostEqual(flat[1], 10.259243)
-        self.assertAlmostEqual(pitched[4], -.859243)
+        self.assertAlmostEqual(flat[1], 10.24)
+        self.assertAlmostEqual(pitched[4], -.84)
 
 
 class VisionTest(unittest.TestCase):

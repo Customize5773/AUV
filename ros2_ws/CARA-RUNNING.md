@@ -116,8 +116,8 @@ bash tools/ros.sh bag record -o evidence/bag-$(date +%H%M%S) /sauvc/camera_botto
 
 | Knob | Isi |
 |---|---|
-| `HULL_MIN` / `HULL_MAX` | batas hull (m, dari mesh) |
-| `MAGNET_WINCH_Z` | tinggi winch (dasar hull) |
-| `MAGNET_MAX` | panjang kabel maks (juga `kWinchMax` di `contact_monitor.cc`) |
+| `HULL_MIN` / `HULL_MAX` | batas hull (m, dari mesh); **31 Des: ukuran asli 48 × 40,5 × 20 cm** (mesh diskala) |
+| `MAGNET_WINCH_Z` | tinggi winch (dasar hull) — posisi keluar kabel asli belum diukur |
+| `MAGNET_MAX` | panjang kabel maks (juga `kWinchMax` di `contact_monitor.cc`) — asli belum diukur, sim 0,6 m |
 | `MAGNET_HOVER` | celah dasar hull di atas bibir drum |
-| `BOTTOM_CAMERA_POSITION` | posisi kamera bawah |
+| `BOTTOM_CAMERA_POSITION` | posisi kamera bawah (hadap bawah; tempat di kapal asli belum ditentukan) |
