@@ -92,6 +92,26 @@ class T(unittest.TestCase):
         row, = verify_in_box(dull, [dict(bbox=[780, 390, 1135, 850], score=.9)], crop)
         self.assertEqual(row['alignment_reason'], 'post_colour_dull')
 
+    def test_find_post_pair_far_faint_posts(self):
+        # gate jauh kolam 29 Des: tiang 5 px, S~45 (mask HSV kosong) tapi lebih merah (Lab a) dari air
+        import numpy as np
+        import cv2
+        from auv_autonomy.perception import find_post_pair, verify_in_box
+        hsv = lambda h, s, v: cv2.cvtColor(np.uint8([[[h, s, v]]]), cv2.COLOR_HSV2BGR)[0, 0].tolist()
+        img = np.full((1080, 1920, 3), hsv(88, 70, 150), np.uint8)
+        for x in (900, 1080):
+            img[300:700, x:x + 5] = hsv(10, 30, 135)
+        box = [dict(bbox=[890, 290, 1090, 710], score=.9)]
+        row, = verify_in_box(img, box, find_post_pair)
+        self.assertTrue(row['alignment_valid'], row['alignment_reason'])
+        self.assertAlmostEqual(row['target_u'], 992, delta=10)
+        row, = verify_in_box(img, box, lambda c: find_post_pair(c, faint=0))
+        self.assertFalse(row['alignment_valid'])
+        img[300:700, 1080:1085] = hsv(88, 70, 150)  # satu tiang + kaki perenang di tengah kotak
+        img[300:700, 990:995] = hsv(10, 30, 135)
+        row, = verify_in_box(img, box, find_post_pair)
+        self.assertFalse(row['alignment_valid'])
+
     def test_find_post_pair_pool_tilted_posts(self):
         # kolam 29 Des: tiang pucat (S~90) miring, kaki + tepi garis lantai menyatu dengan tiang
         import numpy as np

@@ -30,7 +30,7 @@ POST_HSV_LOW = (5, 40, 35)   # kolam 29 Des: oranye tiang di air S median ~90 (1
 POST_HSV_HIGH = (35, 255, 255)
 
 
-def find_post_pair(crop, min_len=.3, max_tilt=30., min_aspect=4.):
+def find_post_pair(crop, min_len=.3, max_tilt=30., min_aspect=4., faint=6):
     """Pasangan tiang oranye di potongan kotak YOLO. Tiang = komponen oranye memanjang (panjang >= min_len
     tinggi potongan, >= min_aspect x tebalnya) yang miring <= max_tilt derajat dari vertikal: di kolam tiang
     tampak miring/melengkung (fisheye), proyeksi kolom lama gagal (29 Des: 214/349 frame ditolak).
@@ -38,9 +38,24 @@ def find_post_pair(crop, min_len=.3, max_tilt=30., min_aspect=4.):
     dinilai di baris tengah tumpang-tindih kedua tiang, atau []."""
     import cv2
     import numpy as np
-    h = crop.shape[0]
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
-    mask = cv2.inRange(hsv, POST_HSV_LOW, POST_HSV_HIGH)
+    pairs = _post_pair(cv2.inRange(hsv, POST_HSV_LOW, POST_HSV_HIGH), hsv, min_len, max_tilt, min_aspect)
+    if pairs or not faint:
+        return pairs
+    # gate jauh di kolam (29 Des): tiang 3-6 px, S 13-57 (warna tertutup air), mask HSV kosong. Lab a tiang
+    # tetap ~10-20 di atas air di baris yang sama: tiang = lebih merah dari latar kiri-kanannya.
+    a = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB)[:, :, 1].astype(np.int16)
+    bg = cv2.blur(a, (61, 1))
+    pairs = _post_pair(((a - bg >= faint) & (a >= 118)).astype(np.uint8) * 255, hsv, min_len, max_tilt, min_aspect)
+    for p in pairs:
+        p['faint'] = True
+    return pairs
+
+
+def _post_pair(mask, hsv, min_len, max_tilt, min_aspect):
+    import cv2
+    import numpy as np
+    h = mask.shape[0]
     # buang yang mendatar (kaki tiang, tepi garis lantai): di kolam menyatu dengan tiang jadi satu komponen
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 21)))
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 15)))
@@ -101,7 +116,7 @@ def post_colour_ok(crop, u, side, min_sat=52, min_val=110, strip=14):
     return len(hsv) > 0 and np.median(hsv[:, 1]) >= min_sat and np.median(hsv[:, 2]) >= min_val
 
 
-def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
+def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4, edge=.2):
     """Cari pasangan tiang oranye di potongan tiap kotak (bukan seluruh gambar, agar benda oranye lain
     tidak mengalahkan gate). Lolos bila bukaan tiang >= min_span lebar kotak dan kedua tiang oranye jenuh
     (bukan kulit/benda kusam). target_u = tengah bukaan."""
@@ -117,7 +132,9 @@ def verify_in_box(image, raw, detect_gate, margin=.1, min_span=.4):
             left, right = pairs[0]['u_left_inner'] + cx1, pairs[0]['u_right_inner'] + cx1
             if right - left < min_span * (x2 - x1):
                 row['alignment_reason'] = 'opening_too_narrow'
-            elif not (all(colour_ok(*c) for c in pairs[0]['colours']) if 'colours' in pairs[0] else
+            elif pairs[0].get('faint') and max(left - x1, x2 - right) > edge * (x2 - x1):
+                row['alignment_reason'] = 'faint_posts_not_at_box_edges'  # tiang + kaki perenang, bukan gate
+            elif not pairs[0].get('faint') and not (all(colour_ok(*c) for c in pairs[0]['colours']) if 'colours' in pairs[0] else
                       post_colour_ok(image, int(left), -1) and post_colour_ok(image, int(right), +1)):
                 row['alignment_reason'] = 'post_colour_dull'
             else:
