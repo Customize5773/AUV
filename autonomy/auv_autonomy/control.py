@@ -15,6 +15,7 @@ class Detection:
     x: float        # piksel dari tengah gambar: KANAN NEGATIF, kiri positif (konvensi tim 10 Des)
     width: float    # lebar gambar (piksel), untuk normalisasi yaw
     score: float = 1.
+    height: float = 0.  # tinggi kotak (piksel); isyarat dekat untuk FlareBumper (0 = tak diketahui)
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,7 @@ class Tracker:
                 if near:
                     pick = min(near, key=lambda d: abs(d.x - prev[0].x))
                     x = prev[0].x + self.alpha * (pick.x - prev[0].x)
-                    prev = (Detection(label, x, pick.width, pick.score), now)
+                    prev = (Detection(label, x, pick.width, pick.score, pick.height), now)
                     self.last[label] = prev
                 kept.append(prev[0])  # tidak terlihat sebentar: tahan posisi terakhir
             else:
@@ -172,4 +173,64 @@ class Qualifier:
                 self.leg = (self.leg + 180) % 360; self.change('CRUISE', now)
                 return Command(), None
             return Command(), target
+        return Command(), None
+
+
+class FlareBumper:
+    """Final: tabrak flare berurutan hanya dari bearing kamera (tanpa peta XY/DVL; sim 2 Jan: peta meleset 0,4 m).
+
+    SEARCH  : flare belum terlihat -> putar kanan pelan. > search_s -> ABORT.
+    APPROACH: yaw mengikuti bearing; maju hanya bila flare dekat tengah (|x| < w/4).
+              Hilang > lost_s: kotak terakhir tinggi >= near*lebar gambar -> RAM (tiang sudah di depan hidung,
+              keluar FOV), kecil -> SEARCH lagi (hilang karena jauh/keruh).
+    RAM     : maju ram_s detik, tetap mengikuti bearing bila terlihat lagi.
+    BACK    : mundur back_s detik, lalu flare berikutnya. Semua selesai -> DONE.
+    Tak ada sensor "bola jatuh": RAM = percobaan tabrak, bukan bukti flare jatuh.
+    """
+    def __init__(self, order, speed=.15, gain=.3, near=.25, lost_s=.5, ram_s=3., back_s=3., search_s=60., search_yaw=.15):  # satu putaran penuh di laju putar kasar 60°/s penuh
+        self.order, self.speed, self.gain, self.near, self.lost_s = list(order), speed, gain, near, lost_s
+        self.ram_s, self.back_s, self.search_s, self.search_yaw = ram_s, back_s, search_s, search_yaw
+        self.state, self.passes, self.since, self.last = 'SEARCH', 0, None, None  # passes = flare yang sudah ditabrak
+
+    def change(self, state, now):
+        self.state, self.since = state, now
+
+    def steer(self, d, forward):
+        return Command(forward=forward, yaw=self.gain * max(-1., min(1., -d.x / (d.width / 2))))  # x<0 (kanan) -> yaw +
+
+    def step(self, detections, age, heading, now):
+        if self.since is None:
+            self.since = now
+        if self.state in ('DONE', 'ABORT'):
+            return Command(), None
+        label = self.order[self.passes]
+        d = nearest(detections, label) if age <= .5 else None
+        if d:
+            self.last = (d, now)
+        if self.state == 'SEARCH':
+            if d:
+                self.change('APPROACH', now)
+            elif now - self.since > self.search_s:
+                self.change('ABORT', now); return Command(), None
+            else:
+                return Command(yaw=self.search_yaw), None
+        if self.state == 'APPROACH':
+            if d:
+                return self.steer(d, self.speed if abs(d.x) < d.width / 4 else 0.), None
+            seen, t = self.last
+            if now - t <= self.lost_s:
+                return Command(forward=self.speed), None
+            if seen.height >= self.near * seen.width:
+                self.change('RAM', now)
+            else:
+                self.change('SEARCH', now); return Command(), None
+        if self.state == 'RAM':
+            if now - self.since < self.ram_s:
+                return self.steer(d, self.speed) if d else Command(forward=self.speed), None
+            self.change('BACK', now)
+        if self.state == 'BACK':
+            if now - self.since < self.back_s:
+                return Command(forward=-self.speed), None
+            self.passes += 1
+            self.change('DONE' if self.passes >= len(self.order) else 'SEARCH', now)
         return Command(), None

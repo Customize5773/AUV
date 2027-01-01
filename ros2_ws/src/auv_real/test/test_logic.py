@@ -43,3 +43,12 @@ def test_mission_turn_s_knob():
     ms.step(0., True, 0., 0., [], 9.)
     ms.step(1., True, .5, 0., [], 9.)
     assert ms.qual.turn_s == 60. and ms.qual.leg_s == 90.
+
+
+def test_mission_flare_task_is_opt_in():
+    from auv_real.logic import detections_from
+    assert Mission().task == 'qual'
+    ms = Mission(depth=.5, task='flare', order=['blue_flare'])
+    ms.step(0., True, 0., 0., [], 9.)
+    o = ms.step(1., True, .5, 0., detections_from([dict(label='blue_flare', x=0., width=1920., h=900.)]), 0.)
+    assert o['state'] == 'FLARE:APPROACH:0' and o['cmd'][0] > 0 and ms.qual.last[0].height == 900.

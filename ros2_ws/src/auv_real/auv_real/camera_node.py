@@ -55,7 +55,7 @@ class CameraNode(Node):
             dets = self.tracker.update(raw, stamp, self.det.candidates)
             self.pub.publish(String(data=json.dumps(dict(
                 stamp=stamp, raw=len(raw), rejected=sorted(set(getattr(self.det, 'rejected', []) or [])),
-                dets=[dict(label=d.label, x=d.x, width=d.width, score=d.score) for d in dets]))))
+                dets=[dict(label=d.label, x=d.x, width=d.width, score=d.score, h=d.height) for d in dets]))))
             frames += 1
             if time.monotonic() - t0 >= 5:
                 self.get_logger().info(f'{frames / (time.monotonic() - t0):.1f} fps, {len(raw)} det, ikut '

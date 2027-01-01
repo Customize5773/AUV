@@ -23,7 +23,8 @@ def to_detections(raw, label='gate', width=WIDTH):
     """raw: dict bbox [x1,y1,x2,y2] piksel + score (format project_boxes) -> Detection.
     label: str untuk semua kotak, atau dict class_id -> label."""
     name = (lambda d: label[d['class_id']]) if isinstance(label, dict) else (lambda d: label)
-    return [Detection(name(d), width / 2 - (d['bbox'][0] + d['bbox'][2]) / 2, width, d['score']) for d in raw]
+    return [Detection(name(d), width / 2 - (d['bbox'][0] + d['bbox'][2]) / 2, width, d['score'], d['bbox'][3] - d['bbox'][1])
+            for d in raw]
 
 
 POST_HSV_LOW = (5, 40, 35)   # kolam 29 Des: oranye tiang di air S median ~90 (10 %: 66); darat S >= 90

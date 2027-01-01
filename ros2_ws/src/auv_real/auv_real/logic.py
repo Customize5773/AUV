@@ -10,7 +10,7 @@ import sys
 # ponytail: repo di ~/AUV pada laptop dan Jetson; ganti dengan paket terpasang bila letak repo berubah
 sys.path.insert(0, os.path.expanduser(os.environ.get('AUV_AUTONOMY', '~/AUV/autonomy')))
 
-from auv_autonomy.control import Command, Detection, Params, Qualifier  # noqa: E402
+from auv_autonomy.control import Command, Detection, FlareBumper, Params, Qualifier  # noqa: E402
 from auv_autonomy.pixhawk_link import (DEPTH_DEADBAND, DEPTH_KP, DEPTH_SLEW, DEPTH_Z_MAX, DEPTH_Z_MIN,  # noqa: E402
                                        HEADING_DEADBAND, HEADING_KP, HEADING_R_MAX, NEUTRAL, Y_FROM, R_FROM,
                                        depth_stick, heading_stick, slew, stick, wrap)
@@ -55,7 +55,11 @@ class StickMixer:
 class Mission:
     """Switch ON (run naik) -> DIVE (dorongan tetap) -> QUAL (Qualifier) -> DONE/ABORT -> finished."""
 
-    def __init__(self, depth=.5, dive_push=380., dive_timeout=20., pass_s=4., params=Params(), leg_s=90., turn_s=25.):
+    def __init__(self, depth=.5, dive_push=380., dive_timeout=20., pass_s=4., params=Params(), leg_s=90., turn_s=25.,
+                 task='qual', order=('red_flare', 'yellow_flare', 'blue_flare')):
+        if task not in ('qual', 'flare'):
+            raise ValueError("task harus 'qual' atau 'flare'")
+        self.task, self.order = task, tuple(order)
         self.depth, self.dive_push, self.dive_timeout, self.pass_s, self.params = depth, dive_push, dive_timeout, pass_s, params
         self.leg_s, self.turn_s = leg_s, turn_s  # kalibrasi kolam: turn_s ~ 180 deg / laju putar asli
         self.phase, self.qual, self.t0 = 'IDLE', None, 0.
@@ -67,7 +71,9 @@ class Mission:
             self.phase = 'IDLE'
             return dict(idle, state='IDLE')
         if self.phase == 'IDLE':
-            self.phase, self.t0, self.qual = 'DIVE', now, Qualifier(self.params, pass_s=self.pass_s, leg_s=self.leg_s, turn_s=self.turn_s)
+            self.phase, self.t0 = 'DIVE', now
+            self.qual = (Qualifier(self.params, pass_s=self.pass_s, leg_s=self.leg_s, turn_s=self.turn_s) if self.task == 'qual'
+                         else FlareBumper(self.order, speed=self.params.speed))
         if self.phase == 'DIVE':
             # lepas 0,15 m sebelum target: momentum (kolam 29 Des lewat 0,34 m)
             if (depth is not None and depth > self.depth - .15) or now - self.t0 > self.dive_timeout:
@@ -77,7 +83,7 @@ class Mission:
         if self.phase == 'QUAL':
             cmd, heading_target = self.qual.step(detections, det_age, heading, now)
             out = dict(idle, cmd=(cmd.forward, cmd.lateral, cmd.yaw), depth_target=self.depth,
-                       heading_target=heading_target, state=f'QUAL:{self.qual.state}:{self.qual.passes}')
+                       heading_target=heading_target, state=f'{self.task.upper()}:{self.qual.state}:{self.qual.passes}')
             if self.qual.state in ('DONE', 'ABORT'):
                 self.phase = 'END'
                 out['finished'] = True
@@ -86,7 +92,7 @@ class Mission:
 
 
 def detections_from(items):
-    return [Detection(d['label'], float(d['x']), float(d['width']), float(d.get('score', 1.))) for d in items]
+    return [Detection(d['label'], float(d['x']), float(d['width']), float(d.get('score', 1.)), float(d.get('h', 0.))) for d in items]
 
 
 __all__ = ['Command', 'Mission', 'StickMixer', 'NEUTRAL', 'nan_none', 'detections_from']

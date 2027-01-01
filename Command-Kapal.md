@@ -132,6 +132,8 @@ ros2 launch auv_real qual.launch.py                                   # kering: 
 ros2 launch auv_real qual.launch.py camera:=$HOME/AUV/logs/video_test.mp4 # vision dari rekaman
 ros2 launch auv_real qual.launch.py send:=true depth:=0.35            # kolam: switch ON = ARM + misi, OFF = stop + DISARM
 ros2 launch auv_real qual.launch.py send:=true depth:=0.35 turn_s:=40.0   # kalau kapal putar lambat: turn_s ≈ 180° / laju putar (°/s) + 5 s
+# BELUM DIUJI KOLAM: final tabrak flare (bearing kamera, tanpa peta). Butuh engine arena-v3 (model render, lihat catatan validasi).
+ros2 launch auv_real qual.launch.py task:=flare order:=yellow_flare,blue_flare,red_flare engine:=$HOME/AUV/vision-test/reports/jetson-export-arena-v3   # kering dulu (send:=false)
 ros2 topic echo /auv/state          # DIVE / QUAL:CRUISE:0 / ...
 ros2 topic echo /mavros/state       # connected, mode ALT_HOLD, armed
 ros2 bag record /auv/state /auv/depth /auv/cmd_vel /auv/detections /auv/image/compressed /mavros/state
