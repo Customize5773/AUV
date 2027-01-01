@@ -118,6 +118,7 @@ Cukup diisi di file ini; nilai winch diteruskan ke plugin lewat SDF. Lalu build 
 | `MAGNET_WINCH_Z` | tinggi keluar kabel winch: **belum diukur** |
 | `MAGNET_MAX` | panjang kabel maks: **belum diukur**, sim 0,6 m |
 | `MAGNET_HOVER` | celah dasar hull di atas bibir drum |
+| `ANCHOR_RANGE` (arena_mission.py) | landmark lebih jauh dari ini (15 m) tidak mengoreksi posisi; jarak monokular kasar |
 | `BOTTOM_CAMERA_POSITION` | posisi kamera bawah (hadap bawah): **tempat di kapal asli belum ditentukan** |
 
 ## 9. Sim vs kapal asli (yang belum sama)

@@ -32,6 +32,15 @@ class ArenaMissionTest(unittest.TestCase):
         self.assertLess(abs(ctrl.targets['blue_flare'][0]-16.5),.02)
         self.assertEqual(ctrl.bearings['blue_flare'][1],.1)
 
+    def test_far_landmark_is_not_anchor(self):
+        # 2 Jan a-vision-91: orange_flare dari ~19 m menggeser kerangka 0,9 m.
+        ctrl=ArenaController(edition='2027',physical=True);ctrl.anchor=True
+        ctrl.targets['orange_flare']=[5.65,7.79,-1.28]
+        obj=dict(label='orange_flare',confirmed=True,position_body_m=[-17.,-8.,-1.],bbox=[100,100,102,180])
+        packet=dict(fresh=True,valid_image=True,detections=[obj])
+        self.assertEqual(ctrl.observe(packet,(22.,17.,-.9,0.)),[])
+        self.assertEqual(ctrl.targets['orange_flare'],[5.65,7.79,-1.28])
+
     def test_square_switches_from_far_marker_to_near_marker(self):
         from sauvc_sim.arena_mission import square_near_marker
         pose=(11.,31.,-.6,math.pi)

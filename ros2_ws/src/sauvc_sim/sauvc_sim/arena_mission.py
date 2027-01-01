@@ -10,6 +10,8 @@ from sauvc_sim.rules2027 import floor_z as floor2027
 from sauvc_sim.onboard_evidence import GateCrossing, outside_target_zone
 
 
+ANCHOR_RANGE=15.  # m (flare 14,5 m masih jangkar baik di test); jangkar lebih jauh dari ini jaraknya terlalu kasar untuk koreksi posisi
+
 def pose_time(packet):
     stamp=packet.get('stamp',{})
     return stamp.get('sec',0)+stamp.get('nanosec',0)*1e-9
@@ -121,6 +123,7 @@ class ArenaController:
         self.navigation_passed=False
         self.anchor=False  # True tanpa DVL: koreksi posisi dari landmark
         self.square_log=[]  # diagnosis: pengamatan square mentah
+        self.innovation_log=[]  # diagnosis: koreksi jangkar >0,15 m (label, selisih) untuk melacak lompatan kerangka
         self.magnet_log=[]  # diagnosis: penyelarasan magnet tiap 1 s (dx,dy,z-hover,kunci,fix segar)
         self.bearings={}  # label -> (stamp, bearing kamera depan)
         self.reacquisition_crossed=False
@@ -193,12 +196,15 @@ class ArenaController:
                 # Static props cannot jump metres when a thin pole fragments in the image.
                 # Square: jarak dari jauh kasar, harus terus diperbaiki saat mendekat -> bukan jangkar.
                 anchor=self.anchor and label!='surfacing_square'
+                # 2 Jan a-vision-91: orange_flare dari ~19 m (jarak monokular kasar) menggeser kerangka 0,9 m -> bola dicari 54 s.
+                if anchor and math.dist(pose[:2],point[:2])>ANCHOR_RANGE:continue
                 # Jangkar boleh selisih lebih besar (hanyutan dikoreksi); target biasa tetap ketat.
                 if math.dist(old[:2],point[:2])>(1.5 if anchor else .75): continue
                 if 'bearing' in obj:self.bearings[label]=(pose_time(packet),obj['bearing'])
                 if anchor:
                     # Tanpa DVL: prop statis = jangkar; selisihnya mengoreksi posisi kapal, peta hampir tetap.
                     innovations.append((old[0]-point[0],old[1]-point[1]))
+                    if math.dist(old[:2],point[:2])>.15 and len(self.innovation_log)<400:self.innovation_log.append(dict(t=pose_time(packet),state=self.state,label=label,e=[round(old[0]-point[0],2),round(old[1]-point[1],2)]))
                     self.targets[label]=[a*.97+b*.03 for a,b in zip(old,point)]
                 else:self.targets[label]=[a*.75+b*.25 for a,b in zip(old,point)]
             else:

@@ -129,3 +129,9 @@ Lanjutan 19 Des (semua lewat `tools/sim_safe.sh`, puncak RAM sim ±1,6–1,9 GB)
 ## 2026-12-31 — hull ukuran kapal asli 48 × 40,5 × 20 cm
 - Mesh sauvc_2027_v1 diskala x,y (tinggi 20 cm tetap); provenance + tes ikut. pytest 258.
 - Regresi kualifikasi `evidence/reliability-1231-hull48`: **12/12 lulus** (q-current-91 diulang terpisah: `evidence/reliability-1231-hull48-current91`, kualifikasi 60,6 s), finish ~61 s (arus ~63,5 s), sama dengan 1223-gatehang. Kontak hanya start di dinding (normal).
+
+## 2027-01-02 — drum hint, flare 2,6 cm, batas jarak jangkar
+- Regresi arena `evidence/reliability-0102-0221-drumhint-arena`: 7/8 (a-current `stale_sensors` karena jaringan laptop putus, 750× `Network is unreachable`); ulang `evidence/case-0102-0327-a-current` lulus 226,9 s.
+- MAGNET_ALIGN lama (GUI 100 s, a-vision-91 54 s): log inovasi baru (`innovation_log` di controller.json) menunjukkan **orange_flare dari ~19 m** jadi jangkar → kerangka geser 0,9 m saat keluar zona drum → bola dicari di titik salah. Fix: `ANCHOR_RANGE=15` m di arena_mission.py (landmark lebih jauh diabaikan). Tes `test_far_landmark_is_not_anchor`. pytest 262.
+- `evidence/reliability-0102-0341-range15-arena`: 7/8; MAGNET_ALIGN 8 s (a-vision-91 surface 264→216 s, a-pinger-91 211→196 s).
+- **Belum beres: a-flare2** gagal `flare_contact_did_not_drop_ball` (blue_flare estimasi x 13,1–13,25 vs lulus 13,44–13,51; tiang 2,6 cm terlewat di samping). A/B: dengan batas 1/2 gagal, **tanpa batas 2/2 gagal** (`case-0102-04*-flare2-*`) → bukan dari fix ini; masalah lama estimasi awal flare.
