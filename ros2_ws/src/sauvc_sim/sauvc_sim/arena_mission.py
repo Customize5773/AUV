@@ -167,6 +167,9 @@ class ArenaController:
             if not obj.get('confirmed') or 'position_body_m' not in obj:
                 continue
             label = obj['label']
+            # Bearing (kolom piksel) tetap sahih dari dekat walau tiang terpotong/jarak <1 m dibuang di bawah;
+            # 2 Jan a-flare2: tanpa ini BUMP_FLARE maju buta dan lewat di samping tiang 2,6 cm.
+            if label.endswith('_flare') and 'bearing' in obj:self.bearings[label]=(pose_time(packet),obj['bearing'])
             if label=='surfacing_square' and self.edition=='2027' and (self.state not in ('TO_SQUARE','FIND_SQUARE','ALIGN_SQUARE') or abs(math.sin(pose[3]))>.15):continue
             body=obj['position_body_m']
             if label in ('navigation_gate','surfacing_square'):

@@ -32,6 +32,12 @@ class ArenaMissionTest(unittest.TestCase):
         self.assertLess(abs(ctrl.targets['blue_flare'][0]-16.5),.02)
         self.assertEqual(ctrl.bearings['blue_flare'][1],.1)
 
+    def test_close_flare_still_updates_bearing(self):
+        ctrl=ArenaController(edition='2027',physical=True)
+        obj=dict(label='blue_flare',confirmed=True,position_body_m=[.5,.2,-1.],bbox=[300,0,340,480],bearing=-.4)
+        ctrl.observe(dict(fresh=True,valid_image=True,stamp=dict(sec=5,nanosec=0),detections=[obj]),(13.,11.,-1.45,1.57))
+        self.assertEqual(ctrl.bearings['blue_flare'][1],-.4)
+
     def test_far_landmark_is_not_anchor(self):
         # 2 Jan a-vision-91: orange_flare dari ~19 m menggeser kerangka 0,9 m.
         ctrl=ArenaController(edition='2027',physical=True);ctrl.anchor=True
