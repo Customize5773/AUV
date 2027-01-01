@@ -71,10 +71,40 @@ pkill -INT -f "gst-launch-1.0 -e v4l2src"  # STOP
 ```
 Catatan: index2 (H.264) dipakai gst; camera_node pakai index0, jadi keduanya bisa jalan bersama.
 
+## 7b. Rekam flare untuk data latih (thruster MATI, kapal DISARM)
+Tujuan: model flare asli (arena-v3 hanya render) + ambang `near` tahap flare. Kapal dipegang/diikat, digeser tangan.
+
+**Bawa:**
+- [ ] 3 tiang Ø ±2,6 cm, tinggi 80 cm: merah, kuning, biru (+ 1 oranye untuk negatif/pembeda)
+- [ ] Pemberat dasar tiap tiang (tiang harus tegak di dasar)
+- [ ] Bola tenis/bola kecil di puncak tiang (seperti rulebook)
+- [ ] Meteran / tali bertanda 0,5 m
+
+**Rekam** (pakai perintah §7; satu file per skenario, sebut nama skenario keras-keras di awal atau catat jamnya):
+- [ ] 1. Tiap warna sendiri, kapal mendekat lurus pelan dari 5 m → 0,3 m (sampai tiang keluar layar)
+- [ ] 2. Sama, tapi tiang di kiri lalu di kanan tepi gambar
+- [ ] 3. Kapal putar 360° di tempat, tiang di 1, 2, 4 m (uji SEARCH)
+- [ ] 4. Tiga warna sekaligus, berjajar dan bertumpuk (satu di belakang yang lain)
+- [ ] 5. Di kedalaman kerja 0,35 m dan dekat permukaan
+- [ ] 6. Tiang disenggol sampai bola jatuh (apa yang terlihat kamera saat "flare jatuh")
+- [ ] 7. Negatif: kolam tanpa tiang 60 s (garis lantai, bayangan, gate oranye)
+- [ ] 8. Kondisi lain bila ada: lampu kolam berbeda, air teraduk/keruh
+
+**Catat tiap rekaman** (jam, skenario, jarak, warna, kedalaman, kondisi air): tulis di `~/AUV/logs/video/CATATAN.txt`
+```bash
+echo "$(date +%H:%M) skenario=1 warna=merah jarak=5-0.3m depth=0.35 air=jernih" >> ~/AUV/logs/video/CATATAN.txt
+```
+
+**Cek setelah tiap rekaman** (file membesar = merekam):
+```bash
+ls -lh ~/AUV/logs/video/ | tail -3
+```
+Ambil ke laptop lewat §8 (`*.mkv` + `CATATAN.txt`). Frame berisi anggota tim: **jangan** unggah ke Roboflow publik tanpa persetujuan tim.
+
 ## 8. Laptop: ambil log setelah uji
 ```bash
 mkdir -p ~/AUV/logs/pool-$(date +%Y%m%d)
-scp -r 'auv-wifi:AUV/logs/ros-pool-*.log' 'auv-wifi:AUV/logs/bag' 'auv-wifi:AUV/logs/video/*.mkv' ~/AUV/logs/pool-$(date +%Y%m%d)/
+scp -r 'auv-wifi:AUV/logs/ros-pool-*.log' 'auv-wifi:AUV/logs/bag' 'auv-wifi:AUV/logs/video/*.mkv' 'auv-wifi:AUV/logs/video/CATATAN.txt' ~/AUV/logs/pool-$(date +%Y%m%d)/
 ```
 Lalu bilang ke Claude: **"cek log uji kolam"**.
 
